@@ -102,6 +102,7 @@
   list-style: none;
 }
 .fgrid li {
+  scroll-margin-top: calc(var(--header-h) + 12px);
   display: grid;
   min-width: 0;
 }

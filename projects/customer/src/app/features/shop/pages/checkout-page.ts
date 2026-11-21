@@ -24,6 +24,7 @@ import {
   problemsForStep,
   stepOf,
 } from '../data-access/checkout-rules';
+import { cartNotice } from '../data-access/cart-notice';
 import { CheckoutFormContext, isCheckoutContext } from '../data-access/checkout-context';
 import { OrderApi, unavailableDishIds } from '../data-access/order-api';
 import { isUuid } from '../data-access/shop-cookies';
@@ -107,6 +108,11 @@ export class CheckoutPage {
   protected readonly enhanced = signal(false);
   /** Cơ sở do SSR tải (resolver `options`); chỉ có khi render trên máy chủ. */
   protected readonly serverOptions = this.readServerOptions();
+  /** Thông báo sau khi BFF sửa giỏ (`?gio=`), chỉ cho form HTML thuần. */
+  protected readonly cartNotice = cartNotice(
+    inject(ActivatedRoute).snapshot.queryParamMap.get('gio') ?? undefined,
+    null,
+  );
   /** Có khi BFF render lại sau một POST /dat-hang lỗi (chỉ SSR, từ REQUEST_CONTEXT). */
   protected readonly failure = this.readFailure();
   /**

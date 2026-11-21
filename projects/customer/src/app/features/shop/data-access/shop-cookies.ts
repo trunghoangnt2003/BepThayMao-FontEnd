@@ -94,16 +94,93 @@ export function parseLastOrder(value: string | undefined): { key: string; code: 
 
 export type CartNotice = 'ok' | 'max-qty' | 'max-lines' | 'invalid';
 
-/** Khung chưa có hành vi: giỏ giữ nguyên (GREEN thay bằng bản thật). */
+export interface CartOpResult {
+  readonly items: CartCookieLine[];
+  readonly notice: CartNotice;
+  /** Món mà thao tác nhắm tới; chỉ có khi `op` hợp lệ. */
+  readonly dishId?: string;
+}
+
+const MAX_QUANTITY = 99;
+const CART_OP = /^(inc|dec|remove|add):([0-9a-fA-F-]{36})$/;
+
+/** Số phần thêm của `add`: thiếu thì 1, 1..4 chữ số thì lấy, còn lại không hợp lệ (null). */
+function addedPortions(qty: string | undefined): number | null {
+  if (qty === undefined || qty === '') return 1;
+  const portions = /^[0-9]{1,4}$/.test(qty) ? Number(qty) : 0;
+  return portions >= 1 ? portions : null;
+}
+
+/** Số lượng mong muốn sau thao tác (`remove` về 0, `dec` có thể về 0 hoặc âm = bỏ dòng). */
+function wantedQuantity(verb: string, current: number, qty: string | undefined): number | null {
+  switch (verb) {
+    case 'inc':
+      return current + 1;
+    case 'dec':
+      return current - 1;
+    case 'remove':
+      return 0;
+    default: {
+      const portions = addedPortions(qty);
+      return portions === null ? null : current + portions;
+    }
+  }
+}
+
+function sameDish(left: string, right: string): boolean {
+  return left.toLowerCase() === right.toLowerCase();
+}
+
+function parseOp(op: string): { verb: string; dishId: string } | null {
+  const match = CART_OP.exec(op);
+  const verb = match?.[1];
+  const dishId = match?.[2];
+  return verb !== undefined && dishId !== undefined && isUuid(dishId) ? { verb, dishId } : null;
+}
+
+/** Đặt số lượng mong muốn cho một món: về 0 thì bỏ dòng, kẹp ở 99, từ chối dòng thứ 31. */
+function setQuantity(
+  items: readonly CartCookieLine[],
+  dishId: string,
+  wanted: number,
+): CartOpResult {
+  const current = items.find((line) => sameDish(line.dishId, dishId));
+  if (wanted <= 0) {
+    return { items: items.filter((line) => !sameDish(line.dishId, dishId)), notice: 'ok', dishId };
+  }
+  if (current === undefined && items.length >= MAX_CART_LINES) {
+    return { items: [...items], notice: 'max-lines', dishId };
+  }
+  const next = { dishId: current?.dishId ?? dishId, quantity: Math.min(wanted, MAX_QUANTITY) };
+  const updated =
+    current === undefined
+      ? [...items, next]
+      : items.map((line) => (sameDish(line.dishId, dishId) ? next : line));
+  return { items: updated, notice: wanted > MAX_QUANTITY ? 'max-qty' : 'ok', dishId };
+}
+
+/**
+ * Áp một thao tác giỏ của form không JS (`inc|dec|remove|add:<uuid>`) lên giỏ hiện có, không đổi giỏ gốc.
+ * Chạm giới hạn thì giữ nguyên hoặc kẹp rồi báo bằng `notice`, không bỏ âm thầm (ORD-04).
+ */
 export function applyCartOp(
   items: readonly CartCookieLine[],
   op: string,
   qty?: string,
-): { items: CartCookieLine[]; notice: CartNotice; dishId?: string } {
-  return { items: items.slice(0, op.length * 0 + MAX_CART_LINES + (qty ? 0 : 0)), notice: 'ok' };
+): CartOpResult {
+  const parsed = parseOp(op);
+  const current = items.find((line) => sameDish(line.dishId, parsed?.dishId ?? ''))?.quantity ?? 0;
+  const wanted = parsed === null ? null : wantedQuantity(parsed.verb, current, qty);
+  return parsed === null || wanted === null
+    ? { items: [...items], notice: 'invalid' }
+    : setQuantity(items, parsed.dishId, wanted);
 }
 
-/** Khung chưa có hành vi (GREEN thay bằng bản thật). */
+/** Đường về sau `POST /gio-hang`: chỉ ba dạng đường dẫn nội bộ, mọi giá trị khác về `/dat-mon` (T-02-22). */
 export function safeReturnTo(value: unknown): string {
-  return typeof value === 'string' ? '/dat-mon' : '/dat-mon';
+  if (typeof value !== 'string') return '/dat-mon';
+  const known = value === '/dat-mon' || value === '/dat-hang';
+  return known || (value.startsWith('/mon/') && isUuid(value.slice('/mon/'.length)))
+    ? value
+    : '/dat-mon';
 }

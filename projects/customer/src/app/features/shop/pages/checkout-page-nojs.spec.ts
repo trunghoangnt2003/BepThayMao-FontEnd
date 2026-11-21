@@ -80,7 +80,7 @@ describe('CheckoutPage without JavaScript', () => {
     expect(radios.every((radio) => radio.required)).toBe(true);
     expect(radios[2]?.disabled).toBe(true);
     expect(root.querySelector('input[name="nextDayAcknowledged"][value="true"]')).not.toBeNull();
-    expect(root.querySelector('button[type="submit"]')?.textContent).toContain(
+    expect(root.querySelector('.stepbar button[type="submit"]')?.textContent).toContain(
       'Đặt đơn và lấy mã QR',
     );
   });
@@ -162,7 +162,7 @@ describe('CheckoutPage without JavaScript: editing the cart', () => {
     expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual([
       'Bớt một phần Xôi xéo',
       'Thêm một phần Xôi xéo',
-      'Bỏ Xôi xéo khỏi giỏ',
+      'Bỏ món Xôi xéo khỏi giỏ',
     ]);
     expect(buttons.every((button) => button.type === 'submit')).toBe(true);
     expect(root.querySelector('form[action="/dat-hang"] button[form="cart-form"]')).not.toBeNull();

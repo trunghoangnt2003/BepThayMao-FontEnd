@@ -2,6 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { MotionPreference } from '../../../shared/motion/motion-preference';
 import { PageMeta } from '../../../shared/seo/page-meta';
+import { cartNotice } from '../data-access/cart-notice';
 import { CATEGORY_LABELS, CATEGORY_ORDER, HomeData, Loaded } from '../data-access/shop-data';
 import { BannerStrip } from '../ui/banner-strip';
 import { FoodCard } from '../ui/food-card';
@@ -19,6 +20,9 @@ import { CartBar } from '../ui/shop-ui';
 })
 export class HomePage {
   readonly data = input.required<Loaded<HomeData>>();
+  /** Kết quả của `POST /gio-hang` (không JS): `?gio=them|sua|gioi-han|loi` và `?mon=<id>` (input binding của router). */
+  readonly gio = input<string>();
+  readonly mon = input<string>();
   protected readonly status = signal('');
   private readonly document = inject(DOCUMENT);
   private readonly motion = inject(MotionPreference);
@@ -26,6 +30,17 @@ export class HomePage {
   protected readonly home = computed(() => {
     const data = this.data();
     return data.kind === 'loaded' ? data.value : null;
+  });
+  /** Thông báo từ máy chủ; id món lạ thì không gọi tên (không phản chiếu chuỗi từ URL). */
+  private readonly notice = computed(() => {
+    const id = this.mon()?.toLowerCase();
+    const dish = this.home()?.menu.find((item) => item.id.toLowerCase() === id);
+    return cartNotice(this.gio(), dish?.name ?? null);
+  });
+  protected readonly statusText = computed(() => this.status() || (this.notice()?.text ?? ''));
+  protected readonly warning = computed(() => {
+    const notice = this.notice();
+    return notice?.warning ? notice.text : null;
   });
   protected readonly featured = computed(
     () => this.home()?.menu.filter((dish) => dish.isFeatured) ?? [],
@@ -68,6 +83,6 @@ export class HomePage {
   }
 
   protected announce(name: string): void {
-    this.status.set(`Đã thêm ${name} vào giỏ`);
+    this.status.set(`Đã thêm ${name} vào giỏ.`);
   }
 }

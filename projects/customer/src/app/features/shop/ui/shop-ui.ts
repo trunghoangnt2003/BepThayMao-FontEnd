@@ -253,6 +253,10 @@ export class DishRow {
   imports: [RouterLink],
   template: `
     @if (cart.count() > 0) {
+      @if (notice(); as note) {
+        <!-- Bản thấy được của thông báo; trình đọc màn hình đã nghe nó ở vùng role="status" của trang. -->
+        <p class="limit" aria-hidden="true">{{ note }}</p>
+      }
       <div class="bar">
         <div class="sum" role="status" aria-atomic="true">
           <span>{{ cart.count() }} món</span>
@@ -277,8 +281,18 @@ export class DishRow {
     :host:empty {
       display: none;
     }
-    .bar {
+    .bar,
+    .limit {
       pointer-events: auto;
+    }
+    .limit {
+      margin: 0 0 var(--space-xs);
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--radius-card);
+      background: var(--color-warn-bg);
+      color: var(--color-warn);
+      font-size: var(--text-sm);
+      font-weight: var(--weight-strong);
     }
     .bar {
       display: flex;
@@ -314,5 +328,7 @@ export class DishRow {
 })
 export class CartBar {
   protected readonly cart = inject(CartStore);
+  /** Cảnh báo thấy được (chạm giới hạn giỏ); chỉ hiện khi giỏ có món. */
+  readonly notice = input<string | null>(null);
   protected readonly total = computed(() => formatVnd(this.cart.total()));
 }

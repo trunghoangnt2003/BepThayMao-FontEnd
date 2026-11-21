@@ -1,6 +1,7 @@
 import { writeResponseToNodeResponse } from '@angular/ssr/node';
 import express, {
   type Express,
+  type NextFunction,
   type Request as ExpressRequest,
   type Response as ExpressResponse,
 } from 'express';
@@ -11,9 +12,12 @@ import type {
   CheckoutFormValues,
 } from '../app/features/shop/data-access/checkout-context';
 import {
+  applyCartOp,
   CART_COOKIE,
+  type CartOpResult,
   cartCookieOptions,
   decodeCart,
+  encodeCart,
   isAccessCookieValue,
   isOrderCode,
   isUuid,
@@ -21,6 +25,7 @@ import {
   ORDER_ACCESS_COOKIE,
   parseCookieHeader,
   parseLastOrder,
+  safeReturnTo,
 } from '../app/features/shop/data-access/shop-cookies';
 
 export interface FormRouteDeps {
@@ -335,15 +340,66 @@ function finishOrder(
   redirectToOrder(response, code);
 }
 
+/** Chống CSRF (T-02-16, T-02-25): chặn mọi POST khác nguồn trước khi đọc thân form. */
+function requireSameOrigin(
+  request: ExpressRequest,
+  response: ExpressResponse,
+  next: NextFunction,
+): void {
+  if (isSameOrigin(request)) next();
+  else response.status(403).type('text/plain').send('Yêu cầu không hợp lệ.');
+}
+
+/** Phần sau `?` và `#` của đường về: thông báo cho trang đích và neo về đúng chỗ khách đang đứng. */
+function cartReturnSuffix(returnTo: string, verb: string, result: CartOpResult): string {
+  if (result.notice === 'invalid') return '?gio=loi';
+  const dishId = result.dishId ?? '';
+  const anchor = returnTo === '/dat-mon' ? `#m-${dishId}` : returnTo === '/dat-hang' ? '#cart' : '';
+  if (result.notice !== 'ok') return `?gio=gioi-han${anchor}`;
+  const added = (verb === 'inc' || verb === 'add') && returnTo !== '/dat-hang';
+  return `${added ? `?gio=them&mon=${dishId}` : '?gio=sua'}${anchor}`;
+}
+
+/**
+ * `POST /gio-hang` (D-11): đổi giỏ trong cookie `btm_gio` rồi 303 về trang cũ. Không gọi API:
+ * giá và món còn hay hết vẫn do API kiểm lúc đặt đơn (T-02-23).
+ */
+function handleCartPost(
+  request: ExpressRequest,
+  response: ExpressResponse,
+  deps: FormRouteDeps,
+): void {
+  const body: unknown = request.body;
+  const cookies = parseCookieHeader(request.headers.cookie);
+  const op = field(body, 'op');
+  const result = applyCartOp(decodeCart(cookies.get(CART_COOKIE)).items, op, field(body, 'qty'));
+  if (result.notice !== 'invalid') {
+    const options = cartCookieOptions(deps.secureCookies);
+    if (result.items.length === 0) response.clearCookie(CART_COOKIE, options);
+    else response.cookie(CART_COOKIE, encodeCart(result.items), options);
+  }
+  const returnTo = safeReturnTo(field(body, 'returnTo'));
+  response.set('Cache-Control', 'no-store');
+  response.redirect(
+    303,
+    `${returnTo}${cartReturnSuffix(returnTo, op.split(':')[0] ?? '', result)}`,
+  );
+}
+
 /** BFF cho form HTML thuần của khách tắt JavaScript (P2-NOJS); đăng ký trước static và catch-all. */
 export function registerFormRoutes(app: Express, deps: FormRouteDeps): void {
   app.post(
     '/dat-hang',
-    (request, response, next) => {
-      if (isSameOrigin(request)) next();
-      else response.status(403).type('text/plain').send('Yêu cầu không hợp lệ.');
-    },
+    requireSameOrigin,
     express.urlencoded({ extended: false, limit: '16kb', parameterLimit: 50 }),
     (request, response) => handleCheckoutPost(request, response, deps),
+  );
+  app.post(
+    '/gio-hang',
+    requireSameOrigin,
+    express.urlencoded({ extended: false, limit: '4kb', parameterLimit: 10 }),
+    (request, response) => {
+      handleCartPost(request, response, deps);
+    },
   );
 }

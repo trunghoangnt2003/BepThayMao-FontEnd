@@ -17,12 +17,12 @@ export const routes: Routes = [
   },
   {
     path: 'dat-mon',
-    resolve: { data: homeResolver },
+    resolve: { data: homeResolver, cart: cartCookieResolver },
     loadComponent: () => import('./features/shop/pages/home-page').then((m) => m.HomePage),
   },
   {
     path: 'mon/:dishId',
-    resolve: { dish: dishResolver },
+    resolve: { dish: dishResolver, cart: cartCookieResolver },
     loadComponent: () => import('./features/shop/pages/dish-page').then((m) => m.DishPage),
   },
   {

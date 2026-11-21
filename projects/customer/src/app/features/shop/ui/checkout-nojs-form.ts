@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BranchOptionDto } from '@bepthaymao/api-client';
+import { CartNotice } from '../data-access/cart-notice';
 import { CheckoutFormContext, CheckoutFormValues } from '../data-access/checkout-context';
 import { CartLine, formatVnd, Loaded } from '../data-access/shop-data';
 
@@ -31,6 +32,10 @@ interface SummaryItem {
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <!-- Form sửa giỏ nằm NGOÀI form đặt hàng; nút +, −, bỏ món gắn vào đây bằng form="cart-form". -->
+    <form id="cart-form" method="post" action="/gio-hang" hidden>
+      <input type="hidden" name="returnTo" value="/dat-hang" />
+    </form>
     <form method="post" action="/dat-hang">
       <div class="head">
         <h1 tabindex="-1">Đặt hàng</h1>
@@ -70,11 +75,48 @@ interface SummaryItem {
 
       <section class="card" id="cart" tabindex="-1" aria-labelledby="nj-cart">
         <h2 id="nj-cart">Món đã chọn</h2>
+        @if (cartNotice(); as notice) {
+          <p class="cart-notice" [class.cart-notice--warn]="notice.warning" role="status">
+            {{ notice.text }}
+          </p>
+        }
         <ul class="lines">
           @for (line of lines(); track line.dishId) {
             <li>
               <span class="name">{{ line.name }} × {{ line.quantity }}</span>
               <span class="num">{{ formatVnd(line.price * line.quantity) }}</span>
+              <span class="ops" role="group" [attr.aria-label]="'Sửa số lượng ' + line.name">
+                <button
+                  type="submit"
+                  form="cart-form"
+                  name="op"
+                  class="op"
+                  [attr.value]="'dec:' + line.dishId"
+                  [attr.aria-label]="'Bớt một phần ' + line.name"
+                >
+                  −
+                </button>
+                <button
+                  type="submit"
+                  form="cart-form"
+                  name="op"
+                  class="op"
+                  [attr.value]="'inc:' + line.dishId"
+                  [attr.aria-label]="'Thêm một phần ' + line.name"
+                >
+                  +
+                </button>
+                <button
+                  type="submit"
+                  form="cart-form"
+                  name="op"
+                  class="op op--remove"
+                  [attr.value]="'remove:' + line.dishId"
+                  [attr.aria-label]="'Bỏ món ' + line.name + ' khỏi giỏ'"
+                >
+                  Bỏ món
+                </button>
+              </span>
             </li>
           }
         </ul>
@@ -260,6 +302,8 @@ export class CheckoutNojsForm {
   readonly options = input<Loaded<BranchOptionDto[]> | null>(null);
   readonly missingCount = input(0);
   readonly idempotencyKey = input.required<string>();
+  /** Thông báo sau khi BFF sửa giỏ (`?gio=` của trang); chạm giới hạn thì báo rõ, không bỏ âm thầm. */
+  readonly cartNotice = input<CartNotice | null>(null);
   /** Có khi trang được render lại sau một POST lỗi (REQUEST_CONTEXT, chỉ SSR). */
   readonly context = input<CheckoutFormContext | null>(null);
 

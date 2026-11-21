@@ -1,11 +1,12 @@
 import { Component, inject, input, output } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { MenuDishDto } from '@bepthaymao/api-client';
 import { CartStore, formatVnd } from '../data-access/shop-data';
 import { DishThumb } from './shop-ui';
 
 /**
  * Thẻ món dạng lưới của màn Đặt món (theo bản thử): ảnh trên, tên, giá đỏ, nút + tròn thêm một phần vào giỏ.
+ * Nút + là form HTML thật gửi `POST /gio-hang` (khách tắt JavaScript, D-11); có JS thì chặn gửi và dùng CartStore.
  * Món tủ (isFeatured) có tem "Món tủ"; món hết ở vài cơ sở có nhãn cảnh báo.
  */
 @Component({
@@ -26,19 +27,21 @@ import { DishThumb } from './shop-ui';
       @if (d.unavailableBranchIds.length > 0) {
         <span class="pill num">Hết ở {{ d.unavailableBranchIds.length }} cơ sở</span>
       }
-      <div class="fft">
+      <form class="fft" method="post" action="/gio-hang" (submit)="onAdd($event)">
         <span class="fprice num">{{ formatVnd(d.price) }}</span>
+        <input type="hidden" name="returnTo" [attr.value]="returnTo" />
         <button
           class="fadd"
-          type="button"
+          type="submit"
+          name="op"
+          [attr.value]="'inc:' + d.id"
           [attr.aria-label]="'Thêm ' + d.name + ' vào giỏ'"
-          (click)="add()"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <path d="M12 5v14M5 12h14" />
           </svg>
         </button>
-      </div>
+      </form>
     </div>
   `,
   styles: `
@@ -109,6 +112,7 @@ import { DishThumb } from './shop-ui';
       font-weight: 700;
     }
     .fft {
+      margin: 0;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -168,6 +172,13 @@ export class FoodCard {
   readonly added = output<string>();
   protected readonly formatVnd = formatVnd;
   private readonly cart = inject(CartStore);
+  /** Trang hiện tại không kèm query/fragment; BFF kiểm lại bằng danh sách cho phép trước khi chuyển về. */
+  protected readonly returnTo = inject(Router).url.split(/[?#]/)[0];
+
+  protected onAdd(event: Event): void {
+    event.preventDefault();
+    this.add();
+  }
 
   protected add(): void {
     const dish = this.dish();

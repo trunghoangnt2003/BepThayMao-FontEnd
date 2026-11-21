@@ -3,6 +3,7 @@ import { Component, computed, effect, inject, input, signal } from '@angular/cor
 import { Router, RouterLink } from '@angular/router';
 import { MenuDishDetailDto } from '@bepthaymao/api-client';
 import { PageMeta } from '../../../shared/seo/page-meta';
+import { cartNotice } from '../data-access/cart-notice';
 import { CartStore, CATEGORY_LABELS, formatVnd, Loaded } from '../data-access/shop-data';
 import { DishThumb } from '../ui/shop-ui';
 
@@ -66,6 +67,7 @@ import { DishThumb } from '../ui/shop-ui';
           <p class="muted">Bạn chọn cơ sở ở bước đặt hàng.</p>
         </section>
         <div class="add">
+          <!-- Bộ chọn số lượng cần JavaScript; không JS thì ẩn và mỗi lần bấm thêm một phần. -->
           <span class="stepper" role="group" [attr.aria-label]="'Số lượng ' + value.name">
             <button
               type="button"
@@ -85,13 +87,27 @@ import { DishThumb } from '../ui/shop-ui';
               +
             </button>
           </span>
-          <button type="button" class="btn btn--primary" (click)="add(value)">
-            {{ added() ? 'Đã thêm vào giỏ' : 'Thêm vào giỏ' }}
-            <span class="num">{{ formatVnd(value.price * qty()) }}</span>
-          </button>
+          <form class="add-form" method="post" action="/gio-hang" (submit)="onAdd($event, value)">
+            <input type="hidden" name="returnTo" [attr.value]="'/mon/' + value.id" />
+            <input type="hidden" name="qty" [attr.value]="qty()" />
+            <button
+              type="submit"
+              name="op"
+              [attr.value]="'add:' + value.id"
+              class="btn btn--primary"
+            >
+              {{ added() ? 'Đã thêm vào giỏ' : 'Thêm vào giỏ' }}
+              <span class="num">{{ formatVnd(value.price * qty()) }}</span>
+            </button>
+          </form>
         </div>
-        <p class="visually-hidden" role="status">
-          {{ added() ? 'Đã thêm ' + value.name + ' vào giỏ.' : '' }}
+        <p
+          role="status"
+          [class.visually-hidden]="!warning()"
+          [class.limit-note]="warning()"
+          [attr.data-added]="added() ? '' : null"
+        >
+          {{ statusText(value) }}
         </p>
       </article>
     }
@@ -222,11 +238,31 @@ import { DishThumb } from '../ui/shop-ui';
         0 0 0 12px var(--color-paper-2),
         var(--shadow-lift);
     }
+    .add-form {
+      display: flex;
+      flex: 1;
+      min-width: 0;
+      margin: 0;
+    }
     .add .btn {
       flex: 1;
       min-width: 0;
       padding-inline: var(--space-md);
       font-size: 0.9375rem;
+    }
+    .limit-note {
+      margin: 0;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--radius-card);
+      background: var(--color-warn-bg);
+      color: var(--color-warn);
+      font-size: var(--text-sm);
+      font-weight: var(--weight-strong);
+    }
+    @media (scripting: none) {
+      .stepper {
+        display: none;
+      }
     }
     .stepper {
       display: inline-flex;
@@ -252,6 +288,9 @@ import { DishThumb } from '../ui/shop-ui';
 })
 export class DishPage {
   readonly dish = input.required<Loaded<MenuDishDetailDto>>();
+  /** Kết quả của `POST /gio-hang` (không JS): `?gio=` và `?mon=<id>` (input binding của router). */
+  readonly gio = input<string>();
+  readonly mon = input<string>();
   private readonly cart = inject(CartStore);
   private readonly meta = inject(PageMeta);
   private readonly router = inject(Router);
@@ -260,6 +299,13 @@ export class DishPage {
   protected readonly formatVnd = formatVnd;
   protected readonly qty = signal(1);
   protected readonly added = signal(false);
+  private readonly notice = computed(() => {
+    const state = this.dish();
+    const sameDish =
+      state.kind === 'loaded' && state.value.id.toLowerCase() === this.mon()?.toLowerCase();
+    return cartNotice(this.gio(), sameDish ? state.value.name : null);
+  });
+  protected readonly warning = computed(() => this.notice()?.warning ?? false);
   protected readonly categoryLabel = computed(() => {
     const state = this.dish();
     return state.kind === 'loaded' ? CATEGORY_LABELS[state.value.category] : '';
@@ -287,6 +333,16 @@ export class DishPage {
       return;
     }
     void this.router.navigateByUrl('/dat-mon');
+  }
+
+  /** Chữ cho vùng role="status": vừa thêm bằng JS thì đọc ngay, không thì lấy kết quả của máy chủ. */
+  protected statusText(value: MenuDishDetailDto): string {
+    return this.added() ? `Đã thêm ${value.name} vào giỏ.` : (this.notice()?.text ?? '');
+  }
+
+  protected onAdd(event: Event, value: MenuDishDetailDto): void {
+    event.preventDefault();
+    this.add(value);
   }
 
   protected add(value: MenuDishDetailDto): void {
