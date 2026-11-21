@@ -167,6 +167,7 @@
             }
             <div class="image-tools">
               <input
+                #imageFile
                 id="d-img-file"
                 class="image-file"
                 type="file"
@@ -177,6 +178,17 @@
                 (change)="onImagePicked($event)"
               />
               <label class="btn image-pick" for="d-img-file">Tải ảnh lên</label>
+              @if (hasImage()) {
+                <button
+                  hlmBtn
+                  variant="outline"
+                  type="button"
+                  [disabled]="imageState() === 'uploading'"
+                  (click)="removeImage()"
+                >
+                  Bỏ ảnh
+                </button>
+              }
             </div>
           </div>
           <p class="image-status" aria-live="polite">

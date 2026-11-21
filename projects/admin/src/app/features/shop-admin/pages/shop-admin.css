@@ -31,6 +31,7 @@
   box-shadow: var(--shadow-card);
 }
 .scroll {
+  position: relative;
   overflow-x: auto;
 }
 table {
@@ -223,6 +224,7 @@ tr:last-child td {
 }
 .layout {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-md);
   align-items: start;
 }

@@ -1,9 +1,11 @@
 import {
+  afterNextRender,
   Component,
   computed,
   DestroyRef,
   ElementRef,
   inject,
+  Injector,
   signal,
   viewChild,
 } from '@angular/core';
@@ -15,6 +17,7 @@ import { HlmButton } from '@bepthaymao/ui';
 import { Subscription } from 'rxjs';
 import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
 import { IconComponent } from '../../../shared/icon/icon';
+import { checkDishImage, uploadErrorMessage } from '../data-access/dish-image-rules';
 import { CATEGORY_LABELS, formatVnd, ShopAdminService } from '../data-access/shop-admin.service';
 
 const EMPTY_DISH = {
@@ -51,6 +54,7 @@ export class DishesPage {
   private readonly service = inject(ShopAdminService);
   private readonly confirm = inject(ConfirmDialog);
   private readonly destroy = inject(DestroyRef);
+  private readonly injector = inject(Injector);
   protected readonly categories = Object.entries(CATEGORY_LABELS) as [DishCategory, string][];
   protected readonly labels = CATEGORY_LABELS;
   protected readonly formatVnd = formatVnd;
@@ -64,6 +68,7 @@ export class DishesPage {
   protected readonly imageError = signal<string | null>(null);
   private upload: Subscription | null = null;
   private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
+  private readonly imageFile = viewChild<ElementRef<HTMLInputElement>>('imageFile');
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     name: [''],
@@ -83,6 +88,8 @@ export class DishesPage {
     const url = this.imageUrl().trim();
     return url.startsWith('/') && !url.startsWith('//') ? url : null;
   });
+
+  protected readonly hasImage = computed(() => this.imageUrl().trim() !== '');
 
   constructor() {
     this.load();
@@ -204,6 +211,11 @@ export class DishesPage {
     input.value = '';
     if (!file) return;
     this.upload?.unsubscribe();
+    const problem = checkDishImage(file);
+    if (problem) {
+      this.failImage(problem);
+      return;
+    }
     this.imageError.set(null);
     this.imageState.set('uploading');
     this.upload = this.service
@@ -214,12 +226,31 @@ export class DishesPage {
           this.form.controls.imageUrl.setValue(url);
           this.form.controls.imageUrl.markAsDirty();
           this.imageState.set('done');
+          this.focusPicker();
         },
-        error: () => {
-          this.imageState.set('error');
-          this.imageError.set('Không tải được ảnh. Thử lại sau ít phút.');
+        error: (error: unknown) => {
+          this.failImage(uploadErrorMessage(error));
+          this.focusPicker();
         },
       });
+  }
+
+  /** Bỏ ảnh khỏi biểu mẫu; món chỉ mất ảnh khi bấm Lưu món. */
+  protected removeImage(): void {
+    this.resetImage();
+    this.form.controls.imageUrl.setValue('');
+    this.form.controls.imageUrl.markAsDirty();
+    this.imageFile()?.nativeElement.focus();
+  }
+
+  private failImage(message: string): void {
+    this.imageState.set('error');
+    this.imageError.set(message);
+  }
+
+  /** Ô chọn tệp bị khóa lúc đang tải nên mất focus; trả lại sau khi nó mở khóa. */
+  private focusPicker(): void {
+    afterNextRender(() => this.imageFile()?.nativeElement.focus(), { injector: this.injector });
   }
 
   private resetImage(): void {
