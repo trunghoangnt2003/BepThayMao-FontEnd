@@ -372,16 +372,25 @@ async function fillCheckoutByKeyboard(
   await page.keyboard.press('Enter');
 }
 
+/** Mở trang; cổng Traefik dev giới hạn 50 req/s nên gặp 429 thì chờ một nhịp rồi thử lại (tối đa 5 lần). */
+async function gotoPatiently(page: Page, path: string): Promise<void> {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const response = await page.goto(path);
+    if (response?.status() !== 429) return;
+    await page.waitForTimeout(2000);
+  }
+}
+
 /** Giỏ có món: thêm ở /dat-mon và /mon/{id}, rồi tăng một phần và giảm một phần ở /dat-hang. */
 async function buildCartWithoutScript(page: Page, dishId: string): Promise<void> {
-  await page.goto('/dat-mon');
+  await gotoPatiently(page, '/dat-mon');
   await expectMobileFit(page);
   await page.locator(`button[name="op"][value="inc:${dishId}"]`).first().click();
   await expect(page.locator('cus-cart-bar')).toContainText('1 món');
-  await page.goto(`/mon/${dishId}`);
+  await gotoPatiently(page, `/mon/${dishId}`);
   await expectMobileFit(page);
   await page.getByRole('button', { name: /Thêm vào giỏ/ }).click();
-  await page.goto('/dat-hang');
+  await gotoPatiently(page, '/dat-hang');
   await expectMobileFit(page);
   await page.locator(`button[form="cart-form"][value="inc:${dishId}"]`).click();
   await expect(page.locator('.lines li').first()).toContainText('× 3');
