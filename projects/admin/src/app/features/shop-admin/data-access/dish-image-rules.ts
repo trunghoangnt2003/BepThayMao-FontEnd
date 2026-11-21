@@ -1,7 +1,7 @@
 import { toApiError } from '@bepthaymao/core';
 
 /** 2 MB của hợp đồng là 2 MiB (khớp giới hạn server ở 02-04). */
-export const DISH_IMAGE_MAX_BYTES = 2_097_152;
+export const DISH_IMAGE_MAX_BYTES = 2097152;
 export const DISH_IMAGE_TYPES: readonly string[] = ['image/jpeg', 'image/png', 'image/webp'];
 
 const TOO_BIG = 'Ảnh lớn hơn 2 MB. Chọn ảnh nhỏ hơn.';
