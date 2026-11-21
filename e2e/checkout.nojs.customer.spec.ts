@@ -1,4 +1,5 @@
 import { APIRequestContext, expect, test } from '@playwright/test';
+import { expectNoA11yViolations } from './support/a11y';
 
 test.use({ javaScriptEnabled: false });
 
@@ -138,3 +139,61 @@ for (const viewport of [
     await expect(page).toHaveURL(/\/don\/BTM[A-Z0-9]{6}$/);
   });
 }
+
+test('lỗi không JS giữ giá trị và hiện tóm tắt lỗi', async ({
+  page,
+  context,
+  request,
+  baseURL,
+}) => {
+  const picked = await pickOrder(request);
+  await context.addCookies([{ name: 'btm_gio', value: picked.cart, url: baseURL ?? '' }]);
+  const response = await page.request.post('/dat-hang', {
+    form: { ...formFor(picked, randomPhone(), crypto.randomUUID()), customerName: '' },
+    maxRedirects: 0,
+  });
+  expect(response.status()).toBe(400);
+  expect(response.headers()['location']).toBeUndefined();
+  expect(response.headers()['cache-control']).toContain('no-store');
+  const html = await response.text();
+  expect(html).toContain('Có 1 chỗ cần sửa');
+  expect(html).toContain('12 Ngõ Test');
+});
+
+test('trang cá nhân không bị cache chung', async ({ page, context, request, baseURL }) => {
+  const picked = await pickOrder(request);
+  await context.addCookies([{ name: 'btm_gio', value: picked.cart, url: baseURL ?? '' }]);
+  const checkout = await page.request.get('/dat-hang');
+  expect(checkout.headers()['cache-control']).toContain('no-store');
+  const created = await page.request.post('/dat-hang', {
+    form: formFor(picked, randomPhone(), crypto.randomUUID()),
+    maxRedirects: 0,
+  });
+  const order = await page.request.get(created.headers()['location'] ?? '/');
+  expect(order.headers()['cache-control']).toContain('no-store');
+  const lookup = await page.request.get('/tra-don');
+  expect(lookup.headers()['cache-control']).toContain('no-store');
+});
+
+test('@a11y form không JS và trang lỗi đạt WCAG 2.2 AA', async ({
+  page,
+  context,
+  request,
+  baseURL,
+}) => {
+  const picked = await pickOrder(request);
+  await context.addCookies([{ name: 'btm_gio', value: picked.cart, url: baseURL ?? '' }]);
+  await page.goto('/dat-hang');
+  await expectNoA11yViolations(page);
+  const failed = await page.request.post('/dat-hang', {
+    form: { ...formFor(picked, randomPhone(), crypto.randomUUID()), customerName: '' },
+    maxRedirects: 0,
+  });
+  const html = await failed.text();
+  // Đưa phản hồi lỗi vào một địa chỉ GET cùng gốc để tải đủ CSS rồi mới chạy axe.
+  await page.route('**/loi-dat-hang', (route) =>
+    route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html }),
+  );
+  await page.goto('/loi-dat-hang');
+  await expectNoA11yViolations(page);
+});

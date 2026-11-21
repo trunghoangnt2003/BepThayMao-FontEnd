@@ -2,7 +2,8 @@
 import express from 'express';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { registerFormRoutes, type FormRouteDeps } from './form-routes';
+import { registerFormRoutes, toCheckoutContext, type FormRouteDeps } from './form-routes';
+import type { CheckoutFormValues } from '../app/features/shop/data-access/checkout-context';
 
 const API = 'http://api.test';
 const CODE = 'BTMABC123';
@@ -240,7 +241,8 @@ describe('POST /dat-hang errors', () => {
     expect(context).toMatchObject({
       kind: 'checkout',
       status: 409,
-      problem: { unavailableDishIds: [DISH_A] },
+      unavailableDishIds: [DISH_A],
+      values: { customerName: '  Lan  ', branchId: BRANCH, idempotencyKey: KEY },
     });
     expect(await res.text()).toContain('form');
   });
@@ -255,5 +257,100 @@ describe('POST /dat-hang errors', () => {
       kind: 'checkout',
       status: 503,
     });
+  });
+});
+
+const VALUES: CheckoutFormValues = {
+  customerName: '',
+  customerPhone: PHONE,
+  deliveryAddress: '2 Đường Thử',
+  note: 'ít hành',
+  branchId: BRANCH,
+  nextDayAcknowledged: '',
+  idempotencyKey: KEY,
+};
+
+describe('toCheckoutContext field errors', () => {
+  it('maps API validation keys to the id of the field on the form', () => {
+    const context = toCheckoutContext(
+      400,
+      {
+        errors: {
+          customerName: ['Nhập họ và tên.'],
+          CustomerPhone: ['Số điện thoại không hợp lệ.'],
+          deliveryAddress: ['Nhập địa chỉ.'],
+          note: ['Ghi chú quá dài.'],
+          branchId: ['Chọn cơ sở.'],
+          'items[0].quantity': ['Số lượng không hợp lệ.'],
+        },
+      },
+      VALUES,
+    );
+    expect(context.fieldErrors).toEqual({
+      'f-name': 'Nhập họ và tên.',
+      'f-phone': 'Số điện thoại không hợp lệ.',
+      'f-address': 'Nhập địa chỉ.',
+      'f-note': 'Ghi chú quá dài.',
+      'branch-first': 'Chọn cơ sở.',
+      cart: 'Số lượng không hợp lệ.',
+    });
+    expect(context.status).toBe(400);
+    expect(context.message).toBeNull();
+  });
+
+  it('keeps the unavailable dish ids of a 409 and maps the next-day acknowledgement to f-ack', () => {
+    const dishes = toCheckoutContext(
+      409,
+      { errors: { items: ['Món đang hết.'] }, unavailableDishIds: [DISH_A, 7, DISH_B] },
+      VALUES,
+    );
+    expect(dishes.unavailableDishIds).toEqual([DISH_A, DISH_B]);
+    expect(dishes.fieldErrors['cart']).toBe('Món đang hết.');
+    const nextDay = toCheckoutContext(
+      409,
+      { errors: { nextDayAcknowledged: ['Hãy xác nhận giao ngày hôm sau.'] } },
+      VALUES,
+    );
+    expect(nextDay.fieldErrors['f-ack']).toBe('Hãy xác nhận giao ngày hôm sau.');
+  });
+
+  it('keeps only the seven form values and the idempotency key', () => {
+    const context = toCheckoutContext(400, null, { ...VALUES, nextDayAcknowledged: 'true' });
+    expect(Object.keys(context.values).sort()).toEqual([
+      'branchId',
+      'customerName',
+      'customerPhone',
+      'deliveryAddress',
+      'idempotencyKey',
+      'nextDayAcknowledged',
+      'note',
+    ]);
+    expect(context.values.idempotencyKey).toBe(KEY);
+  });
+});
+
+describe('toCheckoutContext general messages', () => {
+  it('uses the rate-limit sentence for 429', () => {
+    expect(toCheckoutContext(429, null, VALUES).message).toBe(
+      'Bạn thử quá nhiều lần. Đợi vài phút rồi thử lại.',
+    );
+  });
+
+  it('uses a generic sentence with the correlation id for server and network errors', () => {
+    const server = toCheckoutContext(500, { correlationId: 'abc123' }, VALUES);
+    expect(server.message).toBe('Không gửi được đơn. Thử lại sau ít phút. Mã lỗi: abc123');
+    const network = toCheckoutContext(503, null, VALUES);
+    expect(network.message).toBe('Không gửi được đơn. Thử lại sau ít phút.');
+    expect(network.fieldErrors).toEqual({});
+  });
+
+  it('shows an error that has no field on the form as the general message', () => {
+    const context = toCheckoutContext(
+      409,
+      { errors: { idempotencyKey: ['Mã chống gửi trùng đã dùng cho một đơn khác.'] } },
+      VALUES,
+    );
+    expect(context.message).toBe('Mã chống gửi trùng đã dùng cho một đơn khác.');
+    expect(context.fieldErrors).toEqual({});
   });
 });

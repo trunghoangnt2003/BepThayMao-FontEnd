@@ -6,6 +6,10 @@ import express, {
 } from 'express';
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
+import type {
+  CheckoutFormContext,
+  CheckoutFormValues,
+} from '../app/features/shop/data-access/checkout-context';
 import {
   CART_COOKIE,
   cartCookieOptions,
@@ -74,6 +78,35 @@ async function readJson(response: Response): Promise<unknown> {
   }
 }
 
+/** Giá trị form để điền lại khi lỗi; khóa chống trùng là khóa đã dùng cho request này. */
+export function readCheckoutValues(body: unknown, idempotencyKey: string): CheckoutFormValues {
+  return {
+    customerName: field(body, 'customerName'),
+    customerPhone: field(body, 'customerPhone'),
+    deliveryAddress: field(body, 'deliveryAddress'),
+    note: field(body, 'note'),
+    branchId: field(body, 'branchId'),
+    nextDayAcknowledged: field(body, 'nextDayAcknowledged'),
+    idempotencyKey,
+  };
+}
+
+/** Chuyển lỗi API thành ngữ cảnh cho SSR (bản khung cho vòng RED). */
+export function toCheckoutContext(
+  status: number,
+  problem: unknown,
+  values: CheckoutFormValues,
+): CheckoutFormContext {
+  return {
+    kind: 'checkout',
+    status,
+    message: status < 0 && problem ? 'RED-STUB' : null,
+    fieldErrors: {},
+    unavailableDishIds: [],
+    values,
+  };
+}
+
 function redirectToOrder(response: ExpressResponse, code: string): void {
   response.set('Cache-Control', 'no-store');
   response.redirect(303, `/don/${code}`);
@@ -101,10 +134,14 @@ async function renderCheckout(
   deps: FormRouteDeps,
   status: number,
   problem: unknown,
+  idempotencyKey: string,
 ): Promise<void> {
-  const rendered = await deps
-    .angularHandle(request, { kind: 'checkout', status, problem })
-    .catch(() => null);
+  const context = toCheckoutContext(
+    status,
+    problem,
+    readCheckoutValues(request.body, idempotencyKey),
+  );
+  const rendered = await deps.angularHandle(request, context).catch(() => null);
   if (!rendered) {
     response.status(status).type('text/plain').send('Không hiển thị được trang đặt hàng.');
     return;
@@ -161,7 +198,7 @@ async function handleCheckoutPost(
       redirect: 'manual',
     });
   } catch {
-    await renderCheckout(request, response, deps, 503, null);
+    await renderCheckout(request, response, deps, 503, null, idempotencyKey);
     return;
   }
 
@@ -170,7 +207,14 @@ async function handleCheckoutPost(
   const code = created ? orderCodeOf(result) : null;
   if (code === null) {
     const failed = apiResponse.status >= 400 && apiResponse.status <= 599;
-    await renderCheckout(request, response, deps, failed ? apiResponse.status : 502, result);
+    await renderCheckout(
+      request,
+      response,
+      deps,
+      failed ? apiResponse.status : 502,
+      result,
+      idempotencyKey,
+    );
     return;
   }
   finishOrder(response, deps, apiResponse, idempotencyKey, code);
