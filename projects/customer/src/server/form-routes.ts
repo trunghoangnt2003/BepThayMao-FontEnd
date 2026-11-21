@@ -91,18 +91,79 @@ export function readCheckoutValues(body: unknown, idempotencyKey: string): Check
   };
 }
 
-/** Chuyển lỗi API thành ngữ cảnh cho SSR (bản khung cho vòng RED). */
+/** Khóa lỗi của API (không phân biệt hoa thường, bỏ phần sau dấu chấm hoặc ngoặc) sang id ô. */
+const FIELD_IDS: ReadonlyMap<string, string> = new Map([
+  ['customername', 'f-name'],
+  ['customerphone', 'f-phone'],
+  ['deliveryaddress', 'f-address'],
+  ['note', 'f-note'],
+  ['branchid', 'branch-first'],
+  ['items', 'cart'],
+  ['nextdayacknowledged', 'f-ack'],
+]);
+const RATE_LIMITED = 'Bạn thử quá nhiều lần. Đợi vài phút rồi thử lại.';
+
+/** Câu lỗi đầu tiên của từng khóa trong `errors` của ProblemDetails. */
+function firstMessages(problem: unknown): [string, string][] {
+  const errors: unknown = isObject(problem) ? Reflect.get(problem, 'errors') : null;
+  if (!isObject(errors)) return [];
+  return Object.entries(errors).flatMap(([key, value]): [string, string][] => {
+    const first: unknown = Array.isArray(value) ? value[0] : null;
+    return typeof first === 'string' ? [[key, first]] : [];
+  });
+}
+
+function isObject(value: unknown): value is object {
+  return typeof value === 'object' && value !== null;
+}
+
+function stringProperty(problem: unknown, name: string): string | null {
+  const value: unknown = isObject(problem) ? Reflect.get(problem, name) : null;
+  return typeof value === 'string' ? value : null;
+}
+
+function dishIdsOf(problem: unknown): string[] {
+  const ids: unknown = isObject(problem) ? Reflect.get(problem, 'unavailableDishIds') : null;
+  return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : [];
+}
+
+/** Câu lỗi chung: 429, lỗi không gắn được vào ô, hoặc lỗi không rõ (5xx, mạng) kèm mã tham chiếu. */
+function generalMessage(
+  status: number,
+  unmapped: string | null,
+  hasFieldErrors: boolean,
+  reference: string | null,
+): string | null {
+  if (status === 429) return RATE_LIMITED;
+  if (unmapped !== null) return unmapped;
+  if (hasFieldErrors) return null;
+  return `Không gửi được đơn. Thử lại sau ít phút.${reference ? ` Mã lỗi: ${reference}` : ''}`;
+}
+
+/** Chuyển lỗi API thành ngữ cảnh cho SSR: lỗi theo ô, câu lỗi chung, món hết và giá trị đã nhập. */
 export function toCheckoutContext(
   status: number,
   problem: unknown,
   values: CheckoutFormValues,
 ): CheckoutFormContext {
+  const fieldErrors = new Map<string, string>();
+  let unmapped: string | null = null;
+  for (const [key, message] of firstMessages(problem)) {
+    const id = FIELD_IDS.get(key.split(/[.[]/)[0]?.toLowerCase() ?? '');
+    if (id === undefined) unmapped ??= message;
+    else if (!fieldErrors.has(id)) fieldErrors.set(id, message);
+  }
   return {
     kind: 'checkout',
     status,
-    message: status < 0 && problem ? 'RED-STUB' : null,
-    fieldErrors: {},
-    unavailableDishIds: [],
+    message: generalMessage(
+      status,
+      unmapped,
+      fieldErrors.size > 0,
+      stringProperty(problem, 'correlationId'),
+    ),
+    fieldErrors: Object.fromEntries(fieldErrors),
+    unavailableDishIds: dishIdsOf(problem),
     values,
   };
 }
@@ -127,6 +188,14 @@ function createOrderPayload(body: unknown, cart: ReturnType<typeof decodeCart>) 
   };
 }
 
+/**
+ * Bản GET của chính POST này cho Angular: thân form đã bị `express.urlencoded` đọc hết nên
+ * Angular không được dựng `Request` có body từ luồng đó (sẽ ném "body disturbed or locked").
+ */
+function asGetRequest(request: ExpressRequest): IncomingMessage {
+  return Object.assign(Object.create(request) as IncomingMessage, { method: 'GET' });
+}
+
 /** Hiển thị lại trang đặt hàng với trạng thái lỗi (không redirect, không cookie flash). */
 async function renderCheckout(
   request: ExpressRequest,
@@ -141,7 +210,15 @@ async function renderCheckout(
     problem,
     readCheckoutValues(request.body, idempotencyKey),
   );
-  const rendered = await deps.angularHandle(request, context).catch(() => null);
+  const rendered = await deps
+    .angularHandle(asGetRequest(request), context)
+    .catch((error: unknown) => {
+      // Chỉ ghi tên lỗi, không ghi thân form hay dữ liệu cá nhân (SEC-01).
+      process.stderr.write(
+        `Không render được trang đặt hàng: ${error instanceof Error ? error.name : 'lỗi lạ'}\n`,
+      );
+      return null;
+    });
   if (!rendered) {
     response.status(status).type('text/plain').send('Không hiển thị được trang đặt hàng.');
     return;
@@ -171,6 +248,31 @@ function apiHeaders(
   return headers;
 }
 
+/** Gọi API tạo đơn; null khi lỗi mạng hoặc quá thời hạn. */
+async function postOrder(
+  request: ExpressRequest,
+  deps: FormRouteDeps,
+  cookies: ReadonlyMap<string, string>,
+  idempotencyKey: string,
+): Promise<Response | null> {
+  try {
+    return await deps.fetch(`${deps.apiBase}/api/v1/orders`, {
+      method: 'POST',
+      headers: apiHeaders(request, cookies, idempotencyKey),
+      body: JSON.stringify(createOrderPayload(request.body, decodeCart(cookies.get(CART_COOKIE)))),
+      signal: AbortSignal.timeout(API_TIMEOUT_MS),
+      redirect: 'manual',
+    });
+  } catch {
+    return null;
+  }
+}
+
+/** Mã trạng thái hiển thị khi API không trả đơn: giữ mã lỗi 4xx/5xx, còn lại coi là 502. */
+function failureStatus(apiStatus: number): number {
+  return apiStatus >= 400 && apiStatus <= 599 ? apiStatus : 502;
+}
+
 async function handleCheckoutPost(
   request: ExpressRequest,
   response: ExpressResponse,
@@ -188,33 +290,24 @@ async function handleCheckoutPost(
     return;
   }
 
-  let apiResponse: Response;
-  try {
-    apiResponse = await deps.fetch(`${deps.apiBase}/api/v1/orders`, {
-      method: 'POST',
-      headers: apiHeaders(request, cookies, idempotencyKey),
-      body: JSON.stringify(createOrderPayload(body, decodeCart(cookies.get(CART_COOKIE)))),
-      signal: AbortSignal.timeout(API_TIMEOUT_MS),
-      redirect: 'manual',
-    });
-  } catch {
-    await renderCheckout(request, response, deps, 503, null, idempotencyKey);
+  // API trả 500 khi branchId không phải UUID (trình duyệt đã kiểm `required`): báo ngay, không gọi API.
+  if (!isUuid(field(body, 'branchId').trim())) {
+    const problem = { errors: { branchId: ['Chọn một cơ sở nhận đơn.'] } };
+    await renderCheckout(request, response, deps, 400, problem, idempotencyKey);
     return;
   }
 
+  const apiResponse = await postOrder(request, deps, cookies, idempotencyKey);
+  if (apiResponse === null) {
+    await renderCheckout(request, response, deps, 503, null, idempotencyKey);
+    return;
+  }
   const result = await readJson(apiResponse);
   const created = apiResponse.status === 200 || apiResponse.status === 201;
   const code = created ? orderCodeOf(result) : null;
   if (code === null) {
-    const failed = apiResponse.status >= 400 && apiResponse.status <= 599;
-    await renderCheckout(
-      request,
-      response,
-      deps,
-      failed ? apiResponse.status : 502,
-      result,
-      idempotencyKey,
-    );
+    const status = failureStatus(apiResponse.status);
+    await renderCheckout(request, response, deps, status, result, idempotencyKey);
     return;
   }
   finishOrder(response, deps, apiResponse, idempotencyKey, code);

@@ -7,6 +7,8 @@ import {
   ElementRef,
   inject,
   PLATFORM_ID,
+  REQUEST_CONTEXT,
+  RESPONSE_INIT,
   signal,
   viewChild,
 } from '@angular/core';
@@ -22,7 +24,9 @@ import {
   problemsForStep,
   stepOf,
 } from '../data-access/checkout-rules';
+import { CheckoutFormContext, isCheckoutContext } from '../data-access/checkout-context';
 import { OrderApi, unavailableDishIds } from '../data-access/order-api';
+import { isUuid } from '../data-access/shop-cookies';
 import { CartStore, formatVnd, Loaded } from '../data-access/shop-data';
 import { CheckoutNojsForm } from '../ui/checkout-nojs-form';
 import { DishThumb, QtyStepper } from '../ui/shop-ui';
@@ -103,8 +107,16 @@ export class CheckoutPage {
   protected readonly enhanced = signal(false);
   /** Cơ sở do SSR tải (resolver `options`); chỉ có khi render trên máy chủ. */
   protected readonly serverOptions = this.readServerOptions();
-  /** Khóa chống gửi trùng: một giá trị cho cả phiên trang, gửi lại sau lỗi mạng vẫn cùng khóa. */
-  protected readonly idempotencyKey = crypto.randomUUID();
+  /** Có khi BFF render lại sau một POST /dat-hang lỗi (chỉ SSR, từ REQUEST_CONTEXT). */
+  protected readonly failure = this.readFailure();
+  /**
+   * Khóa chống gửi trùng: một giá trị cho cả phiên trang, gửi lại sau lỗi mạng vẫn cùng khóa.
+   * Sau POST lỗi, form render lại giữ đúng khóa cũ (API chỉ lưu khóa khi đơn đã được tạo).
+   */
+  protected readonly idempotencyKey =
+    this.failure && isUuid(this.failure.values.idempotencyKey)
+      ? this.failure.values.idempotencyKey
+      : crypto.randomUUID();
 
   protected readonly selected = computed(
     () => this.options()?.find((option) => option.branchId === this.branchId()) ?? null,
@@ -127,7 +139,7 @@ export class CheckoutPage {
       });
     }
     inject(PageMeta).set({
-      title: 'Đặt hàng',
+      title: this.failure ? 'Có lỗi – Đặt hàng' : 'Đặt hàng',
       description: 'Xác nhận món, chọn cơ sở và nhập thông tin nhận hàng.',
       path: '/dat-hang',
       robots: 'noindex',
@@ -141,6 +153,14 @@ export class CheckoutPage {
       const location = this.location();
       if (this.browser && dishIds.length > 0) this.loadOptions(dishIds, location);
     });
+  }
+
+  private readFailure(): CheckoutFormContext | null {
+    const context: unknown = inject(REQUEST_CONTEXT, { optional: true });
+    if (!isCheckoutContext(context)) return null;
+    const init = inject(RESPONSE_INIT, { optional: true });
+    if (init) init.status = context.status;
+    return context;
   }
 
   private readServerOptions(): Loaded<BranchOptionDto[]> | null {

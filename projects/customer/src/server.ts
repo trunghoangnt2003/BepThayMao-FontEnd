@@ -11,7 +11,18 @@ import { registerFormRoutes } from './server/form-routes';
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
 const app = express();
-const angularApp = new AngularNodeAppEngine();
+// Tin riêng X-Forwarded-For (Traefik thêm IP khách) để SSR chuyển nó tới API cho rate limit
+// (T-02-19). Host, proto, port vẫn bị bỏ trừ khi NG_TRUST_PROXY_HEADERS cho phép.
+const trustedProxyHeaders = [
+  ...new Set([
+    'x-forwarded-for',
+    ...(process.env['NG_TRUST_PROXY_HEADERS'] ?? '')
+      .split(',')
+      .map((name) => name.trim().toLowerCase())
+      .filter((name) => name !== ''),
+  ]),
+];
+const angularApp = new AngularNodeAppEngine({ trustProxyHeaders: trustedProxyHeaders });
 app.get('/healthz', (_request, response) => response.type('text/plain').send('ok'));
 
 /**

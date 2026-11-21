@@ -247,6 +247,17 @@ describe('POST /dat-hang errors', () => {
     expect(await res.text()).toContain('form');
   });
 
+  it('does not call the API without a valid branch id and asks the customer to choose one', async () => {
+    harness = await start();
+    const res = await post(harness, form({ branchId: '' }));
+    expect(res.status).toBe(400);
+    expect(harness.fetchApi).not.toHaveBeenCalled();
+    expect(harness.angularHandle.mock.calls[0]?.[1]).toMatchObject({
+      status: 400,
+      fieldErrors: { 'branch-first': 'Chọn một cơ sở nhận đơn.' },
+    });
+  });
+
   it('renders the page again with status 503 when the network call throws', async () => {
     harness = await start(() => {
       throw new Error('boom');

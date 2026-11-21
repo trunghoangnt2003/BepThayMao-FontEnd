@@ -1,5 +1,5 @@
 /* Hallmark · shape: form HTML thuần · theme: Bếp Việt ấm · scope: đặt hàng khi tắt JavaScript */
-/* Hallmark · critique: một cột 320px, radio cơ sở cao 44px, nút gửi dính đáy, lỗi gắn ô và có tóm tắt */
+/* Hallmark · critique: một cột 320px, radio cơ sở cao 44px, nút gửi cuối form, lỗi gắn ô và có tóm tắt */
 :host {
   display: block;
 }
@@ -37,6 +37,22 @@ form {
   padding: 0;
   font-size: var(--text-md);
   font-weight: var(--weight-heavy);
+}
+.summary {
+  padding: var(--space-md);
+  border-radius: var(--radius-card);
+  background: var(--color-err-bg);
+  color: var(--color-error);
+}
+.summary h2 {
+  font-size: var(--text-md);
+}
+.summary ul {
+  margin: var(--space-xs) 0 0;
+  padding-left: var(--space-md);
+}
+.summary a {
+  color: inherit;
 }
 .lines {
   display: grid;
@@ -143,12 +159,6 @@ form {
   cursor: pointer;
 }
 .stepbar {
-  position: sticky;
-  bottom: calc(var(--space-sm) + env(safe-area-inset-bottom, 0px));
-  z-index: var(--z-sticky);
+  /* Không dính đáy: thanh dính che ô đang focus và ô nhập (WCAG 2.4.11, 2.5.8). */
   display: grid;
-  padding: var(--space-xs);
-  border-radius: var(--radius-pill);
-  background: var(--color-paper-2);
-  box-shadow: var(--shadow-lift);
 }

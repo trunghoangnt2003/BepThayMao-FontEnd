@@ -175,25 +175,35 @@ test('trang cá nhân không bị cache chung', async ({ page, context, request,
   expect(lookup.headers()['cache-control']).toContain('no-store');
 });
 
-test('@a11y form không JS và trang lỗi đạt WCAG 2.2 AA', async ({
-  page,
-  context,
-  request,
-  baseURL,
-}) => {
-  const picked = await pickOrder(request);
-  await context.addCookies([{ name: 'btm_gio', value: picked.cart, url: baseURL ?? '' }]);
-  await page.goto('/dat-hang');
-  await expectNoA11yViolations(page);
-  const failed = await page.request.post('/dat-hang', {
-    form: { ...formFor(picked, randomPhone(), crypto.randomUUID()), customerName: '' },
-    maxRedirects: 0,
+test.describe('@a11y form không JS', () => {
+  // axe cần chạy JavaScript trong trang; chặn mọi tệp script của ứng dụng để trang vẫn là HTML thuần của SSR.
+  test.use({ javaScriptEnabled: true });
+
+  test('form đặt hàng và trang lỗi đạt WCAG 2.2 AA', async ({
+    page,
+    context,
+    request,
+    baseURL,
+  }) => {
+    await page.route('**/*', (route) =>
+      route.request().resourceType() === 'script' ? route.abort() : route.continue(),
+    );
+    const picked = await pickOrder(request);
+    await context.addCookies([{ name: 'btm_gio', value: picked.cart, url: baseURL ?? '' }]);
+    await page.goto('/dat-hang');
+    await expect(page.locator('form[action="/dat-hang"]')).toBeVisible();
+    await expectNoA11yViolations(page);
+    const failed = await page.request.post('/dat-hang', {
+      form: { ...formFor(picked, randomPhone(), crypto.randomUUID()), customerName: '' },
+      maxRedirects: 0,
+    });
+    const html = await failed.text();
+    // Đưa phản hồi lỗi vào một địa chỉ GET cùng gốc để tải đủ CSS rồi mới chạy axe.
+    await page.route('**/loi-dat-hang', (route) =>
+      route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html }),
+    );
+    await page.goto('/loi-dat-hang');
+    await expect(page.getByRole('alert')).toContainText('Có 1 chỗ cần sửa');
+    await expectNoA11yViolations(page);
   });
-  const html = await failed.text();
-  // Đưa phản hồi lỗi vào một địa chỉ GET cùng gốc để tải đủ CSS rồi mới chạy axe.
-  await page.route('**/loi-dat-hang', (route) =>
-    route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html }),
-  );
-  await page.goto('/loi-dat-hang');
-  await expectNoA11yViolations(page);
 });

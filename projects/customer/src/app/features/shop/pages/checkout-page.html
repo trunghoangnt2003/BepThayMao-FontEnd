@@ -16,6 +16,7 @@
     [options]="serverOptions"
     [missingCount]="cart.missingCount()"
     [idempotencyKey]="idempotencyKey"
+    [context]="failure"
   />
 } @else {
   <cus-step-progress
