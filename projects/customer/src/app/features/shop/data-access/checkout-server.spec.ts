@@ -70,6 +70,11 @@ const cookieWith = (...parts: string[]) =>
   `btm_gio=${encodeURIComponent(parts.join('|'))}; other=1`;
 
 describe('cartCookieResolver', () => {
+  // CartStore trên trình duyệt đọc sessionStorage khi khởi tạo; spec khác cùng worker có thể để lại giỏ.
+  beforeEach(() => {
+    sessionStorage.clear();
+  });
+
   it('seeds the cart from btm_gio on the server and counts dishes missing from the menu', async () => {
     const { cart, getMenu } = setup('server', cookieWith(`${A}:2`, `${B}:1`, `${GONE}:3`));
     await run<true>(cartCookieResolver);
