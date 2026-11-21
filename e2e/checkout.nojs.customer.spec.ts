@@ -1,4 +1,4 @@
-import { APIRequestContext, expect, test } from '@playwright/test';
+import { APIRequestContext, BrowserContext, expect, Page, test } from '@playwright/test';
 import { expectNoA11yViolations } from './support/a11y';
 
 test.use({ javaScriptEnabled: false });
@@ -238,6 +238,95 @@ test('mở /dat-mon thấy giỏ nằm lại trong cookie phiên sau khi tải l
   await page.locator(`button[name="op"][value="inc:${first}"]`).first().click();
   await page.reload();
   await expect(page.locator('cus-cart-bar')).toContainText('1 món');
+});
+
+/** Đặt một đơn bằng POST không JS, trả mã đơn; cookie `btm_don` do API cấp nằm lại trong ngữ cảnh. */
+async function placeOrder(
+  page: Page,
+  context: BrowserContext,
+  request: APIRequestContext,
+  baseURL: string | undefined,
+  phone: string,
+): Promise<string> {
+  const picked = await pickOrder(request);
+  await context.addCookies([{ name: 'btm_gio', value: picked.cart, url: baseURL ?? '' }]);
+  const response = await page.request.post('/dat-hang', {
+    form: formFor(picked, phone, crypto.randomUUID()),
+    maxRedirects: 0,
+  });
+  expect(response.status()).toBe(303);
+  return (response.headers()['location'] ?? '').replace('/don/', '');
+}
+
+function isOrderPage(code: string): (url: URL) => boolean {
+  return (url) => url.pathname === `/don/${code}` && url.search === '';
+}
+
+test('mở đơn không có cookie hỏi số điện thoại, đúng số thì xem được QR rồi hủy bằng ô xác nhận', async ({
+  page,
+  context,
+  request,
+  baseURL,
+}) => {
+  const phone = randomPhone();
+  const code = await placeOrder(page, context, request, baseURL, phone);
+  await context.clearCookies({ name: 'btm_don' });
+
+  await page.goto(`/don/${code}`);
+  const ask = page.locator('form[action="/tra-don"]');
+  await expect(ask).toBeVisible();
+  await ask.getByLabel('Số điện thoại').fill(phone);
+  await ask.getByRole('button', { name: 'Xem đơn' }).click();
+  await expect(page).toHaveURL(isOrderPage(code));
+  await expect(page.getByRole('img', { name: /Mã QR chuyển khoản/ })).toBeVisible();
+  expect(page.url()).not.toContain(phone);
+
+  const cancel = page.locator('.cancel-nojs');
+  await cancel.getByRole('button', { name: 'Hủy đơn' }).click();
+  await expect(page).toHaveURL(isOrderPage(code));
+  await expect(page.getByRole('img', { name: /Mã QR chuyển khoản/ })).toBeVisible();
+  await expect(cancel.getByLabel('Tôi muốn hủy đơn này')).toBeFocused();
+
+  await cancel.getByLabel('Tôi muốn hủy đơn này').check();
+  await cancel.getByRole('button', { name: 'Hủy đơn' }).click();
+  await expect(page.getByText('Đã hủy', { exact: true })).toBeVisible();
+  await expect(page.getByRole('img', { name: /Mã QR chuyển khoản/ })).toHaveCount(0);
+});
+
+test('tra cứu ở /tra-don: đúng thì về đơn, sai thì lỗi 404 giữ mã và không lặp lại số', async ({
+  page,
+  context,
+  request,
+  baseURL,
+}) => {
+  const phone = randomPhone();
+  const code = await placeOrder(page, context, request, baseURL, phone);
+  await context.clearCookies({ name: 'btm_don' });
+  await page.goto('/tra-don');
+
+  const form = page.locator('form[action="/tra-don"]');
+  await form.getByLabel('Mã đơn').fill(code.toLowerCase());
+  await form.getByLabel('Số điện thoại').fill(randomPhone());
+  const [wrong] = await Promise.all([
+    page.waitForResponse(
+      (res) => res.url().endsWith('/tra-don') && res.request().method() === 'POST',
+    ),
+    form.getByRole('button', { name: 'Tra cứu đơn' }).click(),
+  ]);
+  expect(wrong.status()).toBe(404);
+  expect(wrong.headers()['cache-control']).toContain('no-store');
+  await expect(page.getByRole('alert')).toContainText(
+    'Không tìm thấy đơn với mã và số điện thoại này.',
+  );
+  await expect(page.getByLabel('Mã đơn')).toHaveValue(code);
+  await expect(page.getByLabel('Số điện thoại')).toHaveValue('');
+  expect(new URL(page.url()).pathname).toBe('/tra-don');
+  expect(page.url()).not.toContain('phone');
+
+  await page.getByLabel('Số điện thoại').fill(phone);
+  await page.getByRole('button', { name: 'Tra cứu đơn' }).click();
+  await expect(page).toHaveURL(isOrderPage(code));
+  await expect(page.getByRole('img', { name: /Mã QR chuyển khoản/ })).toBeVisible();
 });
 
 test.describe('@a11y form không JS', () => {
