@@ -60,3 +60,40 @@ describe('ShopAdminService', () => {
     expect(formatVnd(40000)).toBe('40.000\u00a0đ');
   });
 });
+
+describe('ShopAdminService dish image upload', () => {
+  let http: HttpTestingController;
+  let service: ShopAdminService;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    http = TestBed.inject(HttpTestingController);
+    service = TestBed.inject(ShopAdminService);
+    TestBed.inject(AccessTokenStore).set({
+      identifier: 'owner',
+      role: 'Owner',
+      accessToken: 'token',
+    });
+  });
+  afterEach(() => {
+    http.verify();
+  });
+
+  it('uploads a dish image as multipart "file" and returns the server imageUrl', () => {
+    const file = new File([new Uint8Array([1, 2, 3])], 'xoi.jpg', { type: 'image/jpeg' });
+    let imageUrl = '';
+    service.uploadDishImage(file).subscribe((url) => {
+      imageUrl = url;
+    });
+    const request = http.expectOne('/api/v1/owner/dish-images');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toBeInstanceOf(FormData);
+    const sent = (request.request.body as FormData).get('file');
+    expect(sent).toBeInstanceOf(File);
+    expect((sent as File).name).toBe('xoi.jpg');
+    request.flush({ imageUrl: '/media/mon/abc.webp' });
+    expect(imageUrl).toBe('/media/mon/abc.webp');
+  });
+});

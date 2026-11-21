@@ -87,6 +87,11 @@ export class ShopAdminService {
     return this.owner.deleteOwnerDish(id);
   }
 
+  /** Khung RED: chưa gọi API. */
+  uploadDishImage(file: File): Observable<string> {
+    return of(file.type.slice(0, 0));
+  }
+
   banners(): Observable<BannerDto[]> {
     return this.owner.listOwnerBanners();
   }
