@@ -1,10 +1,20 @@
-import { Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { DishCategory, DishDto, DishInputRequest } from '@bepthaymao/api-client';
 import { toApiError } from '@bepthaymao/core';
 import { HlmButton } from '@bepthaymao/ui';
+import { Subscription } from 'rxjs';
 import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
+import { IconComponent } from '../../../shared/icon/icon';
 import { CATEGORY_LABELS, formatVnd, ShopAdminService } from '../data-access/shop-admin.service';
 
 const EMPTY_DISH = {
@@ -33,9 +43,9 @@ function formValue(dish: DishDto | null): typeof EMPTY_DISH {
 
 @Component({
   selector: 'adm-dishes-page',
-  imports: [ReactiveFormsModule, HlmButton],
+  imports: [ReactiveFormsModule, HlmButton, IconComponent],
   templateUrl: './dishes-page.html',
-  styleUrl: './shop-admin.css',
+  styleUrls: ['./shop-admin.css', './dish-image.css'],
 })
 export class DishesPage {
   private readonly service = inject(ShopAdminService);
@@ -50,6 +60,9 @@ export class DishesPage {
   protected readonly saving = signal(false);
   protected readonly formError = signal<string | null>(null);
   protected readonly message = signal('');
+  protected readonly imageState = signal<'idle' | 'uploading' | 'done' | 'error'>('idle');
+  protected readonly imageError = signal<string | null>(null);
+  private upload: Subscription | null = null;
   private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
 
   protected readonly form = inject(NonNullableFormBuilder).group({
@@ -60,6 +73,15 @@ export class DishesPage {
     imageUrl: [''],
     isFeatured: [false],
     sortOrder: [0],
+  });
+
+  private readonly imageUrl = toSignal(this.form.controls.imageUrl.valueChanges, {
+    initialValue: '',
+  });
+  /** Chỉ xem trước đường dẫn cùng origin (ảnh server đã mã hóa lại); không tải link ngoài, không đọc tệp thô. */
+  protected readonly previewUrl = computed(() => {
+    const url = this.imageUrl().trim();
+    return url.startsWith('/') && !url.startsWith('//') ? url : null;
   });
 
   constructor() {
@@ -83,6 +105,7 @@ export class DishesPage {
   }
 
   protected open(dish: DishDto | null): void {
+    this.resetImage();
     this.formError.set(null);
     this.form.reset(formValue(dish));
     this.editing.set(dish ?? 'new');
@@ -169,7 +192,41 @@ export class DishesPage {
   }
 
   protected close(): void {
+    this.resetImage();
     this.editing.set(null);
+  }
+
+  /** Chọn ảnh: tải ngay lên server, nhưng chỉ điền ô đường dẫn; món chỉ đổi ảnh khi bấm Lưu món. */
+  protected onImagePicked(event: Event): void {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement)) return;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    this.upload?.unsubscribe();
+    this.imageError.set(null);
+    this.imageState.set('uploading');
+    this.upload = this.service
+      .uploadDishImage(file)
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: (url) => {
+          this.form.controls.imageUrl.setValue(url);
+          this.form.controls.imageUrl.markAsDirty();
+          this.imageState.set('done');
+        },
+        error: () => {
+          this.imageState.set('error');
+          this.imageError.set('Không tải được ảnh. Thử lại sau ít phút.');
+        },
+      });
+  }
+
+  private resetImage(): void {
+    this.upload?.unsubscribe();
+    this.upload = null;
+    this.imageState.set('idle');
+    this.imageError.set(null);
   }
 
   protected isEditing(dish: DishDto): boolean {

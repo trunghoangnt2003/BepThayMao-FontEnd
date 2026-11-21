@@ -1,5 +1,6 @@
 import express from 'express';
 import { spawn } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { resolve } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
 
@@ -206,6 +207,58 @@ app.post('/api/v1/owner/branches/:id/manager/reset-password', ownerOnly, (reques
     });
   return response.status(204).end();
 });
+// 1x1 lossless WebP, cùng loại với ảnh server trả sau khi mã hóa lại.
+const WEBP_1X1 = Buffer.from('UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==', 'base64');
+const ownerDishes = [
+  {
+    id: '019a5dc0-00d1-7000-8000-000000000001',
+    name: 'Xôi gà mẫu',
+    description: null,
+    price: 40000,
+    imageUrl: '/images/mon/xoi-ga-bat.jpg',
+    category: 'XoiMan',
+    isFeatured: false,
+    sortOrder: 1,
+    orderCount: 0,
+    unavailableBranchCount: 0,
+  },
+];
+app.get('/media/mon/:name', (_request, response) => response.type('image/webp').send(WEBP_1X1));
+app.get('/api/v1/owner/dishes', ownerOnly, (_request, response) => response.json(ownerDishes));
+app.post('/api/v1/owner/dishes', ownerOnly, (request, response) => {
+  const created = {
+    ...request.body,
+    id: '019a5dc0-00d2-7000-8000-' + String(ownerDishes.length + 1).padStart(12, '0'),
+    orderCount: 0,
+    unavailableBranchCount: 0,
+  };
+  ownerDishes.push(created);
+  return response.status(201).json(created);
+});
+app.put('/api/v1/owner/dishes/:id', ownerOnly, (request, response) => {
+  const found = ownerDishes.find((dish) => dish.id === request.params.id);
+  if (!found)
+    return response.status(404).json({ title: 'Not found.', correlationId: 'mock-missing' });
+  Object.assign(found, request.body);
+  return response.json(found);
+});
+app.delete('/api/v1/owner/dishes/:id', ownerOnly, (request, response) => {
+  const index = ownerDishes.findIndex((dish) => dish.id === request.params.id);
+  if (index >= 0) ownerDishes.splice(index, 1);
+  return response.status(204).end();
+});
+// Mô phỏng POST /owner/dish-images: chỉ kiểm có thân multipart, trả đường dẫn ảnh dạng server sinh.
+app.post(
+  '/api/v1/owner/dish-images',
+  ownerOnly,
+  express.raw({ type: () => true, limit: '3mb' }),
+  (request, response) =>
+    Buffer.isBuffer(request.body) && request.body.length > 0
+      ? response
+          .status(201)
+          .json({ imageUrl: '/media/mon/' + randomBytes(16).toString('hex') + '.webp' })
+      : response.status(400).json({ title: 'Bad Request', correlationId: 'mock-image-empty' }),
+);
 const managerOnly = (request, response, next) =>
   request.headers.authorization === 'Bearer mock-access-quanly1'
     ? next()

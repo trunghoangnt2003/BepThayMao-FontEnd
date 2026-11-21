@@ -87,9 +87,9 @@ export class ShopAdminService {
     return this.owner.deleteOwnerDish(id);
   }
 
-  /** Khung RED: chưa gọi API. */
+  /** Tải ảnh món lên server (Owner). Server kiểm lại nội dung, mã hóa WebP và trả đường dẫn ảnh. */
   uploadDishImage(file: File): Observable<string> {
-    return of(file.type.slice(0, 0));
+    return this.owner.uploadDishImage({ file }).pipe(map((uploaded) => uploaded.imageUrl));
   }
 
   banners(): Observable<BannerDto[]> {
