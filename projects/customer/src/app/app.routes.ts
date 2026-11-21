@@ -1,6 +1,10 @@
 import { Routes } from '@angular/router';
 import { policyResolver } from './features/legal/data-access/legal.service';
 import { publicBranchesResolver } from './features/branches/data-access/public-branches.resolver';
+import {
+  cartCookieResolver,
+  checkoutOptionsResolver,
+} from './features/shop/data-access/checkout-server';
 import { dishResolver, homeResolver } from './features/shop/data-access/shop-data';
 
 // / là trang giới thiệu; đặt món ở /dat-mon, chọn cơ sở ở /dat-hang (D-13). Mọi route SSR, có <title> riêng qua PageMeta.
@@ -23,6 +27,7 @@ export const routes: Routes = [
   },
   {
     path: 'dat-hang',
+    resolve: { cart: cartCookieResolver, options: checkoutOptionsResolver },
     loadComponent: () => import('./features/shop/pages/checkout-page').then((m) => m.CheckoutPage),
   },
   {

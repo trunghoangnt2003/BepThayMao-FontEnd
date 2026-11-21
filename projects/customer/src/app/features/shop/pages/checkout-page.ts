@@ -1,5 +1,6 @@
 import { isPlatformBrowser } from '@angular/common';
 import {
+  afterNextRender,
   Component,
   computed,
   effect,
@@ -10,7 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BranchOptionDto } from '@bepthaymao/api-client';
 import { toApiError } from '@bepthaymao/core';
 import { PageMeta } from '../../../shared/seo/page-meta';
@@ -22,7 +23,8 @@ import {
   stepOf,
 } from '../data-access/checkout-rules';
 import { OrderApi, unavailableDishIds } from '../data-access/order-api';
-import { CartStore, formatVnd } from '../data-access/shop-data';
+import { CartStore, formatVnd, Loaded } from '../data-access/shop-data';
+import { CheckoutNojsForm } from '../ui/checkout-nojs-form';
 import { DishThumb, QtyStepper } from '../ui/shop-ui';
 import { StepProgress } from '../ui/step-progress';
 import { KitchenLoader } from '../../../shared/loader/kitchen-loader';
@@ -45,9 +47,25 @@ function serverMessage(error: unknown): string {
   return `Không gửi được đơn. Thử lại sau ít phút.${reference}`;
 }
 
+function isLoadedOptions(value: unknown): value is Loaded<BranchOptionDto[]> {
+  if (typeof value !== 'object' || value === null) return false;
+  const kind: unknown = Reflect.get(value, 'kind');
+  return kind === 'error' || (kind === 'loaded' && Array.isArray(Reflect.get(value, 'value')));
+}
+
 @Component({
   selector: 'cus-checkout-page',
-  imports: [ReactiveFormsModule, RouterLink, DishThumb, QtyStepper, StepProgress, KitchenLoader],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    DishThumb,
+    QtyStepper,
+    StepProgress,
+    KitchenLoader,
+    CheckoutNojsForm,
+  ],
+  // Form HTML thuần (SSR) và wizard (JS) khác nhau hẳn: dựng lại ở trình duyệt thay vì hydrate.
+  host: { ngSkipHydration: 'true' },
   templateUrl: './checkout-page.html',
   styleUrl: './checkout-page.css',
 })
@@ -81,6 +99,10 @@ export class CheckoutPage {
     note: [''],
   });
   private readonly branchId = signal('');
+  /** Chưa chạy afterNextRender (SSR, hoặc tắt JS): hiện form HTML thuần thay cho wizard. */
+  protected readonly enhanced = signal(false);
+  /** Cơ sở do SSR tải (resolver `options`); chỉ có khi render trên máy chủ. */
+  protected readonly serverOptions = this.readServerOptions();
   /** Khóa chống gửi trùng: một giá trị cho cả phiên trang, gửi lại sau lỗi mạng vẫn cùng khóa. */
   protected readonly idempotencyKey = crypto.randomUUID();
 
@@ -98,6 +120,12 @@ export class CheckoutPage {
   );
 
   constructor() {
+    // Chỉ trình duyệt có JS mới chuyển sang wizard; máy chủ giữ form HTML thuần.
+    if (this.browser) {
+      afterNextRender(() => {
+        this.enhanced.set(true);
+      });
+    }
     inject(PageMeta).set({
       title: 'Đặt hàng',
       description: 'Xác nhận món, chọn cơ sở và nhập thông tin nhận hàng.',
@@ -113,6 +141,11 @@ export class CheckoutPage {
       const location = this.location();
       if (this.browser && dishIds.length > 0) this.loadOptions(dishIds, location);
     });
+  }
+
+  private readServerOptions(): Loaded<BranchOptionDto[]> | null {
+    const data: unknown = inject(ActivatedRoute).snapshot.data['options'];
+    return isLoadedOptions(data) ? data : null;
   }
 
   private loadOptions(dishIds: string[], location: { lat: number; lng: number } | null): void {

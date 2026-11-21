@@ -1,9 +1,22 @@
 @if (cart.count() === 0 && !submitting()) {
   <section class="card empty">
     <h1 tabindex="-1">Giỏ hàng đang trống</h1>
+    @if (cart.missingCount() > 0) {
+      <p role="status">
+        Có {{ cart.missingCount() }} món trong giỏ không còn trong thực đơn và đã được bỏ ra.
+      </p>
+    }
     <p>Chọn món từ thực đơn để bắt đầu đặt hàng.</p>
     <a class="btn btn--primary" routerLink="/dat-mon">Xem thực đơn</a>
   </section>
+} @else if (!enhanced()) {
+  <cus-checkout-nojs-form
+    [lines]="cart.lines()"
+    [total]="cart.total()"
+    [options]="serverOptions"
+    [missingCount]="cart.missingCount()"
+    [idempotencyKey]="idempotencyKey"
+  />
 } @else {
   <cus-step-progress
     [labels]="stepLabels"

@@ -125,8 +125,9 @@ export class CartStore {
 
   /** SSR: nạp giỏ từ cookie `btm_gio`. Không có tác dụng ở trình duyệt, nơi sessionStorage là nguồn. */
   seed(lines: readonly CartLine[], missing: number): void {
-    // Bản khung cho vòng RED: chưa nạp gì.
-    if (!this.browser && lines.length < 0) this.missing.set(missing);
+    if (this.browser) return;
+    this.state.set(lines);
+    this.missing.set(missing);
   }
 
   clear(): void {
