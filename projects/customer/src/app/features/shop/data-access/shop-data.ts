@@ -85,6 +85,9 @@ export class CartStore {
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly state = signal<readonly CartLine[]>(this.read());
   readonly lines = this.state.asReadonly();
+  private readonly missing = signal(0);
+  /** Số mục trong giỏ cookie bị loại vì không còn trong thực đơn (chỉ có giá trị khi SSR). */
+  readonly missingCount = this.missing.asReadonly();
   readonly count = computed(() => this.state().reduce((sum, line) => sum + line.quantity, 0));
   readonly total = computed(() =>
     this.state().reduce((sum, line) => sum + line.quantity * line.price, 0),
@@ -118,6 +121,12 @@ export class CartStore {
     const next = this.state().filter((line) => !dishIds.includes(line.dishId));
     this.state.set(next);
     this.write(CART_KEY, next);
+  }
+
+  /** SSR: nạp giỏ từ cookie `btm_gio`. Không có tác dụng ở trình duyệt, nơi sessionStorage là nguồn. */
+  seed(lines: readonly CartLine[], missing: number): void {
+    // Bản khung cho vòng RED: chưa nạp gì.
+    if (!this.browser && lines.length < 0) this.missing.set(missing);
   }
 
   clear(): void {

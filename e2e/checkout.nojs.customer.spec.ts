@@ -107,3 +107,34 @@ test('gửi hai lần không tạo hai đơn', async ({ page, context, request, 
   expect(fourth.status()).toBe(303);
   expect(fourth.headers()['location']).toBe(location);
 });
+
+for (const viewport of [
+  { width: 375, height: 812 },
+  { width: 320, height: 640 },
+]) {
+  test(`điền form không JS rồi đặt đơn ở ${String(viewport.width)}px`, async ({
+    page,
+    context,
+    request,
+    baseURL,
+  }) => {
+    await page.setViewportSize(viewport);
+    const picked = await pickOrder(request);
+    await context.addCookies([{ name: 'btm_gio', value: picked.cart, url: baseURL ?? '' }]);
+    await page.goto('/dat-hang');
+    await expect(page.locator('form[method="post"][action="/dat-hang"]')).toBeVisible();
+    await expect(page.getByText('Phí ship trả riêng khi nhận hàng').first()).toBeVisible();
+    await page.getByLabel('Họ và tên').fill('Khách Thử Nghiệm');
+    await page.getByLabel('Số điện thoại').fill(randomPhone());
+    await page.getByLabel('Địa chỉ giao hàng').fill('12 Ngõ Test, Phường Thử');
+    await page.locator(`input[name="branchId"][value="${picked.branchId}"]`).check();
+    const acknowledge = page.locator('input[name="nextDayAcknowledged"]');
+    if ((await acknowledge.count()) > 0) await acknowledge.check();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+    );
+    expect(overflow).toBe(true);
+    await page.getByRole('button', { name: 'Đặt đơn và lấy mã QR' }).click();
+    await expect(page).toHaveURL(/\/don\/BTM[A-Z0-9]{6}$/);
+  });
+}

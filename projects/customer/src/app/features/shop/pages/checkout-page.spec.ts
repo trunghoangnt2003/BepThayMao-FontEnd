@@ -179,3 +179,22 @@ describe('CheckoutPage sending', () => {
     expect(view.html.textContent).toContain('Giao vào ngày hôm sau');
   });
 });
+
+describe('CheckoutPage idempotency', () => {
+  beforeEach(setup);
+
+  it('keeps one Idempotency-Key for every attempt of the same page session', async () => {
+    const view = await toBranchStep();
+    await view.next();
+    await view.next();
+    const http = TestBed.inject(HttpTestingController);
+    const first = http.expectOne((req) => req.method === 'POST' && req.url.endsWith('/orders'));
+    const key = first.request.headers.get('Idempotency-Key') ?? '';
+    expect(key).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+    first.flush(null, { status: 503, statusText: 'Unavailable' });
+    await view.fixture.whenStable();
+    await view.next();
+    const second = http.expectOne((req) => req.method === 'POST' && req.url.endsWith('/orders'));
+    expect(second.request.headers.get('Idempotency-Key')).toBe(key);
+  });
+});
