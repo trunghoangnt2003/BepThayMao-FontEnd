@@ -35,6 +35,14 @@ import { DishThumb } from '../ui/shop-ui';
         }
       </div>
       <article class="body">
+        <p
+          role="status"
+          [class.visually-hidden]="!notice()"
+          [class.limit-note]="warning()"
+          [class.added-note]="notice() !== null && !warning()"
+        >
+          {{ statusText(value) }}
+        </p>
         <div class="title">
           <h1 tabindex="-1">{{ value.name }}</h1>
           <p class="price num">{{ formatVnd(value.price) }}</p>
@@ -101,14 +109,6 @@ import { DishThumb } from '../ui/shop-ui';
             </button>
           </form>
         </div>
-        <p
-          role="status"
-          [class.visually-hidden]="!warning()"
-          [class.limit-note]="warning()"
-          [attr.data-added]="added() ? '' : null"
-        >
-          {{ statusText(value) }}
-        </p>
       </article>
     }
   `,
@@ -250,7 +250,8 @@ import { DishThumb } from '../ui/shop-ui';
       padding-inline: var(--space-md);
       font-size: 0.9375rem;
     }
-    .limit-note {
+    .limit-note,
+    .added-note {
       margin: 0;
       padding: var(--space-xs) var(--space-sm);
       border-radius: var(--radius-card);
@@ -259,10 +260,9 @@ import { DishThumb } from '../ui/shop-ui';
       font-size: var(--text-sm);
       font-weight: var(--weight-strong);
     }
-    @media (scripting: none) {
-      .stepper {
-        display: none;
-      }
+    .added-note {
+      background: var(--color-tint);
+      color: var(--color-ink);
     }
     .stepper {
       display: inline-flex;
@@ -284,6 +284,12 @@ import { DishThumb } from '../ui/shop-ui';
       opacity: 0.4;
       cursor: not-allowed;
     }
+    /* Không JS: bộ chọn số lượng không chạy được nên ẩn; mỗi lần bấm thêm một phần. Đặt sau .stepper. */
+    @media (scripting: none) {
+      .stepper {
+        display: none;
+      }
+    }
   `,
 })
 export class DishPage {
@@ -299,7 +305,7 @@ export class DishPage {
   protected readonly formatVnd = formatVnd;
   protected readonly qty = signal(1);
   protected readonly added = signal(false);
-  private readonly notice = computed(() => {
+  protected readonly notice = computed(() => {
     const state = this.dish();
     const sameDish =
       state.kind === 'loaded' && state.value.id.toLowerCase() === this.mon()?.toLowerCase();

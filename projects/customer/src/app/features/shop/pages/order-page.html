@@ -92,27 +92,31 @@
           <dl>
             <div>
               <dt>Số tiền</dt>
-              <dd class="num">{{ formatVnd(payment.amount) }}</dd>
-              <button
-                type="button"
-                class="btn"
-                (click)="copy('amount', '' + payment.amount)"
-                aria-label="Sao chép số tiền"
-              >
-                {{ copied() === 'amount' ? 'Đã sao chép' : 'Sao chép' }}
-              </button>
+              <dd>
+                <span class="val num">{{ formatVnd(payment.amount) }}</span>
+                <button
+                  type="button"
+                  class="btn"
+                  (click)="copy('amount', '' + payment.amount)"
+                  aria-label="Sao chép số tiền"
+                >
+                  {{ copied() === 'amount' ? 'Đã sao chép' : 'Sao chép' }}
+                </button>
+              </dd>
             </div>
             <div>
               <dt>Nội dung chuyển khoản</dt>
-              <dd class="num">{{ payment.transferContent }}</dd>
-              <button
-                type="button"
-                class="btn"
-                (click)="copy('content', payment.transferContent)"
-                aria-label="Sao chép nội dung chuyển khoản"
-              >
-                {{ copied() === 'content' ? 'Đã sao chép' : 'Sao chép' }}
-              </button>
+              <dd>
+                <span class="val num">{{ payment.transferContent }}</span>
+                <button
+                  type="button"
+                  class="btn"
+                  (click)="copy('content', payment.transferContent)"
+                  aria-label="Sao chép nội dung chuyển khoản"
+                >
+                  {{ copied() === 'content' ? 'Đã sao chép' : 'Sao chép' }}
+                </button>
+              </dd>
             </div>
           </dl>
           <p class="small">Nhập đúng nội dung chuyển khoản để cơ sở nhận ra đơn của bạn.</p>
