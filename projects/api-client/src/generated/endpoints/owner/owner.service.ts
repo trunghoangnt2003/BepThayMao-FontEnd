@@ -43,7 +43,9 @@ import type {
   PolicyDto,
   PolicyInputRequest,
   ResetManagerPasswordRequest,
-  ShopContentDto
+  ShopContentDto,
+  UploadDishImageBody,
+  UploadedImageDto
 } from '../../models';
 
 import type {
@@ -726,6 +728,45 @@ export class OwnerService {
     );
   }
 /**
+ * Máy chủ kiểm định dạng bằng nội dung, bỏ EXIF, chuyển WebP, tự đặt tên; ảnh chỉ gắn vào món khi lưu món với imageUrl.
+ * @summary Tải ảnh món (JPEG, PNG, WebP, tối đa 2 MB)
+ */
+ uploadDishImage<TData = UploadedImageDto>(uploadDishImageBody: UploadDishImageBody, options?: HttpClientBodyOptions): Observable<TData>;
+ uploadDishImage<TData = UploadedImageDto>(uploadDishImageBody: UploadDishImageBody, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ uploadDishImage<TData = UploadedImageDto>(uploadDishImageBody: UploadDishImageBody, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  uploadDishImage<TData = UploadedImageDto>(
+    uploadDishImageBody: UploadDishImageBody, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {const formData = new FormData();
+formData.append(`file`, uploadDishImageBody.file);
+
+    if (options?.observe === 'events') {
+      return this.http.post<TData>(
+      `/api/v1/owner/dish-images`,
+      formData,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.post<TData>(
+      `/api/v1/owner/dish-images`,
+      formData,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.post<TData>(
+      `/api/v1/owner/dish-images`,
+      formData,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
  * Sửa, bật/tắt hoặc đổi thứ tự banner
  * @summary Sửa, bật/tắt hoặc đổi thứ tự banner
  */
@@ -966,6 +1007,7 @@ export type ListOwnerBranchDishesClientResult = NonNullable<BranchDishDto[]>
 export type SetOwnerDishAvailabilityClientResult = NonNullable<BranchDishDto>
 export type ListOwnerBannersClientResult = NonNullable<BannerDto[]>
 export type CreateOwnerBannerClientResult = NonNullable<BannerDto>
+export type UploadDishImageClientResult = NonNullable<UploadedImageDto>
 export type UpdateOwnerBannerClientResult = NonNullable<BannerDto>
 export type DeleteOwnerBannerClientResult = NonNullable<void>
 export type UpdateOwnerAboutClientResult = NonNullable<ShopContentDto>

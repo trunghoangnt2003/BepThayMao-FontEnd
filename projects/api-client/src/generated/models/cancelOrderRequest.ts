@@ -8,5 +8,6 @@
 
 export interface CancelOrderRequest {
   code: string;
-  phone: string;
+  /** @nullable */
+  phone?: string | null;
 }

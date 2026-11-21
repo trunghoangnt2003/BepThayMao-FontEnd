@@ -29,6 +29,7 @@ import type {
   CancelOrderRequest,
   CreateOrderRequest,
   GetOrderParams,
+  GrantOrderAccessRequest,
   OrderCreatedDto,
   OrderDto,
   OrderTrackingDto
@@ -196,7 +197,7 @@ export class OrdersService {
     );
   }
 /**
- * Đơn gán cho cơ sở khách chọn; 409 khi ngoài giờ chưa xác nhận, cơ sở không nhận đơn hoặc món đang hết (unavailableDishIds).
+ * Đơn gán cho cơ sở khách chọn; 409 khi ngoài giờ chưa xác nhận, cơ sở không nhận đơn hoặc món đang hết (unavailableDishIds). Gửi lặp cùng Idempotency-Key, hoặc trùng số điện thoại + cơ sở + món trong cửa sổ khi đơn trước còn chờ thanh toán: trả 200 kèm header Idempotent-Replayed thay vì tạo đơn mới.
  * @summary Tạo đơn (khách vãng lai hoặc đã đăng nhập)
  */
  createOrder<TData = OrderCreatedDto>(createOrderRequest: CreateOrderRequest, options?: HttpClientBodyOptions): Observable<TData>;
@@ -233,18 +234,18 @@ export class OrdersService {
     );
   }
 /**
- * Sai mã, sai số điện thoại hoặc đơn không tồn tại đều trả 404; payment chỉ có khi còn hạn thanh toán.
- * @summary Theo dõi đơn bằng mã đơn và số điện thoại
+ * Cần phone khớp hoặc cookie btm_don hợp lệ cho đơn này; mọi thất bại trả cùng một 404; payment chỉ có khi còn hạn thanh toán.
+ * @summary Theo dõi đơn bằng mã đơn và số điện thoại, hoặc bằng cookie btm_don
  */
  getOrder<TData = OrderTrackingDto>(code: string,
-    params: GetOrderParams, options?: HttpClientBodyOptions): Observable<TData>;
+    params?: GetOrderParams, options?: HttpClientBodyOptions): Observable<TData>;
  getOrder<TData = OrderTrackingDto>(code: string,
-    params: GetOrderParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+    params?: GetOrderParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
  getOrder<TData = OrderTrackingDto>(code: string,
-    params: GetOrderParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+    params?: GetOrderParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
   getOrder<TData = OrderTrackingDto>(
     code: string,
-    params: GetOrderParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    params?: GetOrderParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     const filteredParams = filterParams({...params, ...options?.params}, new Set<string>([]));
 
     if (options?.observe === 'events') {
@@ -273,8 +274,49 @@ export class OrdersService {
     );
   }
 /**
- * 409 khi đơn đã thanh toán hoặc không còn hủy được.
- * @summary Khách hủy đơn chưa thanh toán (xác thực bằng mã đơn và số điện thoại)
+ * Đổi mã đơn + số điện thoại đúng lấy cookie btm_don để xem/hủy đơn mà không cần đặt số điện thoại vào URL; sai mã hoặc sai số trả 404.
+ * @summary Khách tra đơn bằng mã và số điện thoại, nhận cookie xem đơn
+ */
+ grantOrderAccess<TData = void>(code: string,
+    grantOrderAccessRequest: GrantOrderAccessRequest, options?: HttpClientBodyOptions): Observable<TData>;
+ grantOrderAccess<TData = void>(code: string,
+    grantOrderAccessRequest: GrantOrderAccessRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ grantOrderAccess<TData = void>(code: string,
+    grantOrderAccessRequest: GrantOrderAccessRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  grantOrderAccess<TData = void>(
+    code: string,
+    grantOrderAccessRequest: GrantOrderAccessRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.post<TData>(
+      `/api/v1/orders/${code}/access`,
+      grantOrderAccessRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.post<TData>(
+      `/api/v1/orders/${code}/access`,
+      grantOrderAccessRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.post<TData>(
+      `/api/v1/orders/${code}/access`,
+      grantOrderAccessRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
+ * phone bắt buộc khi không có cookie btm_don hợp lệ; 409 khi đơn đã thanh toán hoặc không còn hủy được.
+ * @summary Khách hủy đơn chưa thanh toán (xác thực bằng mã đơn và số điện thoại, hoặc cookie btm_don)
  */
  cancelOrder<TData = OrderDto>(code: string,
     cancelOrderRequest: CancelOrderRequest, options?: HttpClientBodyOptions): Observable<TData>;
@@ -318,4 +360,5 @@ export class OrdersService {
 export type GetBranchOptionsClientResult = NonNullable<BranchOptionDto[]>
 export type CreateOrderClientResult = NonNullable<OrderCreatedDto>
 export type GetOrderClientResult = NonNullable<OrderTrackingDto>
+export type GrantOrderAccessClientResult = NonNullable<void>
 export type CancelOrderClientResult = NonNullable<OrderDto>

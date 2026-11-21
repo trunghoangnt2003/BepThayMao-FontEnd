@@ -7,5 +7,5 @@
  */
 
 export type GetOrderParams = {
-  phone: string;
+  phone?: string;
 };

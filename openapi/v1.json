@@ -456,8 +456,18 @@
           "Orders"
         ],
         "summary": "Tạo đơn (khách vãng lai hoặc đã đăng nhập)",
-        "description": "Đơn gán cho cơ sở khách chọn; 409 khi ngoài giờ chưa xác nhận, cơ sở không nhận đơn hoặc món đang hết (unavailableDishIds).",
+        "description": "Đơn gán cho cơ sở khách chọn; 409 khi ngoài giờ chưa xác nhận, cơ sở không nhận đơn hoặc món đang hết (unavailableDishIds). Gửi lặp cùng Idempotency-Key, hoặc trùng số điện thoại + cơ sở + món trong cửa sổ khi đơn trước còn chờ thanh toán: trả 200 kèm header Idempotent-Replayed thay vì tạo đơn mới.",
         "operationId": "createOrder",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -471,6 +481,16 @@
         "responses": {
           "201": {
             "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderCreatedDto"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
@@ -517,8 +537,8 @@
         "tags": [
           "Orders"
         ],
-        "summary": "Theo dõi đơn bằng mã đơn và số điện thoại",
-        "description": "Sai mã, sai số điện thoại hoặc đơn không tồn tại đều trả 404; payment chỉ có khi còn hạn thanh toán.",
+        "summary": "Theo dõi đơn bằng mã đơn và số điện thoại, hoặc bằng cookie btm_don",
+        "description": "Cần phone khớp hoặc cookie btm_don hợp lệ cho đơn này; mọi thất bại trả cùng một 404; payment chỉ có khi còn hạn thanh toán.",
         "operationId": "getOrder",
         "parameters": [
           {
@@ -534,7 +554,6 @@
             "name": "phone",
             "in": "query",
             "description": "",
-            "required": true,
             "schema": {
               "type": "string"
             }
@@ -574,13 +593,79 @@
         }
       }
     },
+    "/api/v1/orders/{code}/access": {
+      "post": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "Khách tra đơn bằng mã và số điện thoại, nhận cookie xem đơn",
+        "description": "Đổi mã đơn + số điện thoại đúng lấy cookie btm_don để xem/hủy đơn mà không cần đặt số điện thoại vào URL; sai mã hoặc sai số trả 404.",
+        "operationId": "grantOrderAccess",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "description": "",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrantOrderAccessRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/orders/{code}/cancel": {
       "post": {
         "tags": [
           "Orders"
         ],
-        "summary": "Khách hủy đơn chưa thanh toán (xác thực bằng mã đơn và số điện thoại)",
-        "description": "409 khi đơn đã thanh toán hoặc không còn hủy được.",
+        "summary": "Khách hủy đơn chưa thanh toán (xác thực bằng mã đơn và số điện thoại, hoặc cookie btm_don)",
+        "description": "phone bắt buộc khi không có cookie btm_don hợp lệ; 409 khi đơn đã thanh toán hoặc không còn hủy được.",
         "operationId": "cancelOrder",
         "parameters": [
           {
@@ -1950,6 +2035,111 @@
         ]
       }
     },
+    "/api/v1/owner/dish-images": {
+      "post": {
+        "tags": [
+          "Owner"
+        ],
+        "summary": "Tải ảnh món (JPEG, PNG, WebP, tối đa 2 MB)",
+        "description": "Máy chủ kiểm định dạng bằng nội dung, bỏ EXIF, chuyển WebP, tự đặt tên; ảnh chỉ gắn vào món khi lưu món với imageUrl.",
+        "operationId": "uploadDishImage",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "required": [
+                  "file"
+                ],
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "$ref": "#/components/schemas/IFormFile"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadedImageDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported Media Type",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/owner/shop-content/banners/{bannerId}": {
       "put": {
         "tags": [
@@ -2921,8 +3111,7 @@
       },
       "CancelOrderRequest": {
         "required": [
-          "code",
-          "phone"
+          "code"
         ],
         "type": "object",
         "properties": {
@@ -2930,7 +3119,10 @@
             "type": "string"
           },
           "phone": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -3143,6 +3335,22 @@
           }
         },
         "additionalProperties": false
+      },
+      "GrantOrderAccessRequest": {
+        "required": [
+          "phone"
+        ],
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "IFormFile": {
+        "type": "string",
+        "format": "binary"
       },
       "LegalInputRequest": {
         "type": "object",
@@ -4194,6 +4402,17 @@
             "$ref": "#/components/schemas/UserRole"
           },
           "identifier": {
+            "type": "string"
+          }
+        }
+      },
+      "UploadedImageDto": {
+        "required": [
+          "imageUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "imageUrl": {
             "type": "string"
           }
         }
