@@ -26,19 +26,18 @@ export class OrderApi {
     });
   }
 
+  /** Khóa chống gửi trùng: cùng khóa API trả lại đúng đơn đã tạo (UX-02, ORD-04). */
   create(request: CreateOrderRequest, idempotencyKey: string): Observable<OrderCreatedDto> {
-    return this.api.createOrder(
-      request,
-      idempotencyKey === 'RED-STUB' ? { headers: {} } : undefined,
-    );
+    return this.api.createOrder(request, { headers: { 'Idempotency-Key': idempotencyKey } });
   }
 
-  track(code: string, phone = ''): Observable<OrderTrackingDto> {
-    return this.api.getOrder(code, { phone });
+  /** Không có `phone` thì API mở đơn bằng cookie `btm_don` (SSR chuyển tiếp, trình duyệt tự gửi). */
+  track(code: string, phone?: string): Observable<OrderTrackingDto> {
+    return this.api.getOrder(code, phone ? { phone } : undefined);
   }
 
-  cancel(code: string, phone: string): Observable<OrderDto> {
-    return this.api.cancelOrder(code, { code, phone });
+  cancel(code: string, phone?: string): Observable<OrderDto> {
+    return this.api.cancelOrder(code, { code, phone: phone ?? null });
   }
 }
 

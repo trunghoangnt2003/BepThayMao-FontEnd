@@ -4,6 +4,7 @@ import { provideCore } from '@bepthaymao/core';
 import { mergeApplicationConfig, ApplicationConfig } from '@angular/core';
 import { provideServerRendering, withRoutes } from '@angular/ssr';
 import { SITE_URL } from './shared/seo/page-meta';
+import { apiForwardingInterceptor } from './core/api-forwarding.interceptor';
 import { appConfig } from './app.config';
 import { serverRoutes } from './app.routes.server';
 
@@ -18,7 +19,10 @@ const serverConfig: ApplicationConfig = {
       }),
     },
     { provide: SITE_URL, useValue: process.env['SITE_URL'] ?? 'http://localhost:8080' },
-    provideCore({ apiBaseUrl: process.env['API_INTERNAL_URL'] ?? 'http://127.0.0.1:5080' }),
+    provideCore({
+      apiBaseUrl: process.env['API_INTERNAL_URL'] ?? 'http://127.0.0.1:5080',
+      interceptors: [apiForwardingInterceptor],
+    }),
     provideServerRendering(withRoutes(serverRoutes)),
   ],
 };

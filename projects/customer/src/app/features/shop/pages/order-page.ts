@@ -6,8 +6,10 @@ import {
   inject,
   input,
   OnInit,
+  makeStateKey,
   PLATFORM_ID,
   signal,
+  TransferState,
 } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -27,6 +29,12 @@ const STATUS_LABELS: Record<OrderStatus, string> = {
   Completed: 'Đã hoàn thành',
   Cancelled: 'Đã hủy',
 };
+type PageState = 'loading' | 'ask-phone' | 'not-found' | 'error' | 'ready';
+
+/** Trạng thái lỗi SSR chuyển sang trình duyệt để hydrate không lệch (đơn mở được thì HTTP transfer cache lo). */
+const SERVER_STATE = makeStateKey<string>('order-page-state');
+const SERVER_ERROR_STATES: readonly PageState[] = ['ask-phone', 'not-found', 'error'];
+
 const STEPS: readonly OrderStatus[] = [
   'PendingPayment',
   'Paid',
@@ -50,9 +58,8 @@ export class OrderPage implements OnInit {
   protected readonly formatVnd = formatVnd;
   protected readonly labels = STATUS_LABELS;
   protected readonly tracking = signal<OrderTrackingDto | null>(null);
-  protected readonly state = signal<'loading' | 'ask-phone' | 'not-found' | 'error' | 'ready'>(
-    'loading',
-  );
+  private readonly transfer = inject(TransferState);
+  protected readonly state = signal<PageState>(this.initialState());
   protected readonly now = signal(Date.now());
   protected readonly copied = signal<string | null>(null);
   protected readonly confirmCancel = signal(false);
@@ -93,16 +100,44 @@ export class OrderPage implements OnInit {
   }
 
   ngOnInit(): void {
-    if (!this.browser) return;
-    const timer = setInterval(() => {
-      this.now.set(Date.now());
-    }, 1000);
-    this.destroyRef.onDestroy(() => {
-      clearInterval(timer);
+    if (this.browser) {
+      const timer = setInterval(() => {
+        this.now.set(Date.now());
+      }, 1000);
+      this.destroyRef.onDestroy(() => {
+        clearInterval(timer);
+      });
+    }
+    this.openByCookie();
+  }
+
+  private initialState(): PageState {
+    const transferred = this.transfer.get(SERVER_STATE, null);
+    return SERVER_ERROR_STATES.find((state) => state === transferred) ?? 'loading';
+  }
+
+  /**
+   * Mở đơn bằng cookie `btm_don` (SSR chuyển tiếp cookie tới API; trình duyệt phát lại kết quả SSR
+   * từ HTTP transfer cache). Không mở được thì dùng số điện thoại đã nhớ trong phiên, rồi mới hỏi.
+   */
+  private openByCookie(): void {
+    this.api.track(this.code()).subscribe({
+      next: (tracking) => {
+        this.tracking.set(tracking);
+        this.state.set('ready');
+      },
+      error: (error: unknown) => {
+        const notFound = toApiError(error).status === 404;
+        const remembered = this.browser ? this.cart.phoneFor(this.code().toUpperCase()) : null;
+        if (notFound && remembered) {
+          this.load(remembered);
+          return;
+        }
+        const next: PageState = notFound ? 'ask-phone' : 'error';
+        this.state.set(next);
+        if (!this.browser) this.transfer.set(SERVER_STATE, next);
+      },
     });
-    const remembered = this.cart.phoneFor(this.code().toUpperCase());
-    if (remembered) this.load(remembered);
-    else this.state.set('ask-phone');
   }
 
   protected submitPhone(): void {

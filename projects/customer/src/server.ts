@@ -6,12 +6,24 @@ import {
 } from '@angular/ssr/node';
 import express from 'express';
 import { join } from 'node:path';
+import { registerFormRoutes } from './server/form-routes';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
 const app = express();
 const angularApp = new AngularNodeAppEngine();
 app.get('/healthz', (_request, response) => response.type('text/plain').send('ok'));
+
+/**
+ * Form HTML thuần cho khách tắt JavaScript (POST /dat-hang). Đăng ký TRƯỚC express.static và
+ * catch-all: thứ tự middleware quyết định route nào khớp.
+ */
+registerFormRoutes(app, {
+  apiBase: process.env['API_INTERNAL_URL'] ?? 'http://127.0.0.1:5080',
+  fetch,
+  angularHandle: (request, context) => angularApp.handle(request, context),
+  secureCookies: process.env['COOKIE_SECURE'] !== 'false',
+});
 
 /**
  * Example Express Rest API endpoints can be defined here.

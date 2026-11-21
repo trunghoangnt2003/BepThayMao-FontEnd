@@ -54,10 +54,10 @@
             }
           </ol>
         }
-        @if (value.payment && remaining()) {
+        @if (value.payment && expireAt()) {
           <div class="timer">
-            <span role="timer" aria-live="off" class="num">{{ remaining() }}</span>
-            <span class="small">còn lại để chuyển khoản, hết hạn lúc {{ expireAt() }}</span>
+            <span role="timer" aria-live="off" class="num count">{{ remaining() }}</span>
+            <span class="small">Thanh toán trước {{ expireAt() }}</span>
           </div>
         }
         @if (order.isNextDay) {
