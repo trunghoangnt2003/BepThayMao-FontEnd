@@ -333,6 +333,165 @@ test('tra cứu ở /tra-don: đúng thì về đơn, sai thì lỗi 404 giữ m
   await expect(page.getByRole('img', { name: /Mã QR chuyển khoản/ })).toBeVisible();
 });
 
+/** Không tràn ngang và mọi nút gửi đang hiện đều đạt vùng chạm 44px (mobile-first-design.md). */
+async function expectMobileFit(page: Page): Promise<void> {
+  const fit = await page.evaluate(() => {
+    const small = Array.from(document.querySelectorAll('button[type="submit"]'))
+      .map((button) => button.getBoundingClientRect())
+      .filter((rect) => rect.width > 0 && rect.height > 0 && (rect.width < 44 || rect.height < 44));
+    return {
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      small: small.length,
+    };
+  });
+  expect(fit.overflow, 'tràn ngang').toBeLessThanOrEqual(0);
+  expect(fit.small, 'nút gửi nhỏ hơn 44px').toBe(0);
+}
+
+/** Điền form đặt hàng chỉ bằng bàn phím: gõ chữ, Tab giữa ô, Space chọn radio và ô đồng ý. */
+async function fillCheckoutByKeyboard(
+  page: Page,
+  picked: PickedOrder,
+  phone: string,
+): Promise<void> {
+  await page.getByLabel('Họ và tên').focus();
+  await page.keyboard.type('Khách Thử Nghiệm');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type(phone);
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('12 Ngõ Test, Phường Thử');
+  await page.locator(`input[name="branchId"][value="${picked.branchId}"]`).focus();
+  await page.keyboard.press('Space');
+  const acknowledge = page.locator('input[name="nextDayAcknowledged"]');
+  if ((await acknowledge.count()) > 0) {
+    await acknowledge.focus();
+    await page.keyboard.press('Space');
+  }
+  await expectMobileFit(page);
+  await page.getByLabel('Ghi chú cho bếp (không bắt buộc)').focus();
+  await page.keyboard.press('Enter');
+}
+
+/** Giỏ có món: thêm ở /dat-mon và /mon/{id}, rồi tăng một phần và giảm một phần ở /dat-hang. */
+async function buildCartWithoutScript(page: Page, dishId: string): Promise<void> {
+  await page.goto('/dat-mon');
+  await expectMobileFit(page);
+  await page.locator(`button[name="op"][value="inc:${dishId}"]`).first().click();
+  await expect(page.locator('cus-cart-bar')).toContainText('1 món');
+  await page.goto(`/mon/${dishId}`);
+  await expectMobileFit(page);
+  await page.getByRole('button', { name: /Thêm vào giỏ/ }).click();
+  await page.goto('/dat-hang');
+  await expectMobileFit(page);
+  await page.locator(`button[form="cart-form"][value="inc:${dishId}"]`).click();
+  await expect(page.locator('.lines li').first()).toContainText('× 3');
+  await page.locator(`button[form="cart-form"][value="dec:${dishId}"]`).click();
+  await expect(page.locator('.lines li').first()).toContainText('× 2');
+}
+
+for (const viewport of [
+  { width: 375, height: 812 },
+  { width: 320, height: 640 },
+]) {
+  test.describe(`hành trình không JS ở ${String(viewport.width)}px`, () => {
+    test.use({ viewport });
+    test.beforeEach(async ({ page, baseURL }) => {
+      // Ảnh món cùng nguồn không phải thứ cần kiểm; bỏ để hành trình không dồn quá giới hạn 50 req/s của Traefik dev.
+      const host = new URL(baseURL ?? 'http://127.0.0.1').host;
+      await page.route('**/*', (route) => {
+        const request = route.request();
+        const sameOriginImage =
+          request.resourceType() === 'image' && new URL(request.url()).host === host;
+        return sameOriginImage ? route.abort() : route.continue();
+      });
+    });
+
+    test('từ chọn món tới hủy đơn chỉ bằng thao tác trang, số điện thoại không vào URL', async ({
+      page,
+      request,
+    }) => {
+      const picked = await pickOrder(request);
+      const [dishId = ''] = dishIdsOf(picked);
+      const phone = randomPhone();
+      const seen: string[] = [];
+      page.on('response', (res) => {
+        seen.push(`${res.url()} ${res.headers()['location'] ?? ''}`);
+      });
+
+      await buildCartWithoutScript(page, dishId);
+      await fillCheckoutByKeyboard(page, picked, phone);
+
+      await expect(page).toHaveURL(/\/don\/BTM[A-Z0-9]{6}$/);
+      const code = new URL(page.url()).pathname.replace('/don/', '');
+      await expectMobileFit(page);
+      await expect(page.getByText(code).first()).toBeVisible();
+      await expect(page.getByRole('img', { name: /Mã QR chuyển khoản/ })).toBeVisible();
+      await expect(page.getByText('Phí ship trả riêng').first()).toBeVisible();
+      await expect(page.getByText(/Thanh toán trước \d{2}:\d{2}/)).toBeVisible();
+
+      await page.locator('.cancel-nojs').getByLabel('Tôi muốn hủy đơn này').check();
+      await page.locator('.cancel-nojs').getByRole('button', { name: 'Hủy đơn' }).click();
+      await expect(page.getByText('Đã hủy', { exact: true })).toBeVisible();
+      await expectMobileFit(page);
+
+      expect(seen.filter((entry) => entry.includes(phone))).toEqual([]);
+      expect(seen.some((entry) => entry.includes('/gio-hang'))).toBe(true);
+    });
+  });
+}
+
+test.describe('@a11y trang không JS', () => {
+  // axe cần JavaScript trong trang (khi tắt JS, frame.evaluate treo): chặn mọi tệp script của ứng dụng để còn
+  // HTML thuần của SSR. Playwright và CDP không ép được `scripting: none`, nên ép giao diện không JS bằng CSS:
+  // hiện phần chỉ dành cho không JS, ẩn phần chỉ dành cho JS (đúng các luật `@media (scripting: ...)` của trang).
+  test.use({ javaScriptEnabled: true });
+  test.beforeEach(async ({ page }) => {
+    await page.route('**/*', (route) =>
+      route.request().resourceType() === 'script' ? route.abort() : route.continue(),
+    );
+  });
+
+  async function audit(page: Page, path: string): Promise<void> {
+    await page.goto(path);
+    await page.addStyleTag({
+      content:
+        '.cancel-nojs{display:block !important}.cancel-js,dd .btn,.stepper{display:none !important}',
+    });
+    await expectNoA11yViolations(page);
+  }
+
+  test('/dat-mon, /dat-hang, /tra-don, /don/{code} và lỗi tra cứu đạt WCAG 2.2 AA', async ({
+    page,
+    context,
+    request,
+    baseURL,
+  }) => {
+    const phone = randomPhone();
+    const code = await placeOrder(page, context, request, baseURL, phone);
+    const picked = await pickOrder(request);
+    const [dishId = ''] = dishIdsOf(picked);
+    for (const path of ['/dat-mon', `/mon/${dishId}`, '/tra-don', `/don/${code}`]) {
+      await audit(page, path);
+    }
+    await context.addCookies([{ name: 'btm_gio', value: picked.cart, url: baseURL ?? '' }]);
+    await audit(page, '/dat-hang');
+    await expect(page.locator('button[form="cart-form"]').first()).toBeVisible();
+
+    const failed = await page.request.post('/tra-don', {
+      form: { code, phone: randomPhone() },
+      maxRedirects: 0,
+    });
+    expect(failed.status()).toBe(404);
+    const html = await failed.text();
+    await page.route('**/loi-tra-don', (route) =>
+      route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html }),
+    );
+    await page.goto('/loi-tra-don');
+    await expect(page.getByRole('alert')).toContainText('Không tìm thấy đơn');
+    await expectNoA11yViolations(page);
+  });
+});
+
 test.describe('@a11y form không JS', () => {
   // axe cần chạy JavaScript trong trang; chặn mọi tệp script của ứng dụng để trang vẫn là HTML thuần của SSR.
   test.use({ javaScriptEnabled: true });
