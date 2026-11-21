@@ -12,6 +12,7 @@ form {
   gap: 4px;
 }
 .head h1 {
+  text-wrap: balance;
   font-size: 2rem;
   font-weight: var(--weight-heavy);
 }
@@ -90,14 +91,14 @@ form {
 }
 .branches {
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
 .branch {
   display: grid;
   grid-template-columns: 24px minmax(0, 1fr);
   gap: var(--space-sm);
   min-height: 44px;
-  padding: 14px var(--space-md);
+  padding: 12px var(--space-md);
   border-radius: var(--radius-card);
   background: var(--color-paper);
   cursor: pointer;
@@ -131,7 +132,7 @@ form {
   gap: var(--space-xs);
 }
 .tag {
-  padding: 3px 10px;
+  padding: 4px 8px;
   border-radius: var(--radius-pill);
   background: var(--color-warn-bg);
   color: var(--color-warn);
@@ -161,4 +162,20 @@ form {
 .stepbar {
   /* Không dính đáy: thanh dính che ô đang focus và ô nhập (WCAG 2.4.11, 2.5.8). */
   display: grid;
+}
+
+/* Focus nhìn thấy ngay, không chuyển động; cùng token với :focus-visible toàn cục. */
+.branch:has(input:focus-visible),
+.check:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.edit:focus-visible,
+.summary a:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.branch:active:not(.branch--off),
+.edit:active {
+  transform: translateY(1px);
 }

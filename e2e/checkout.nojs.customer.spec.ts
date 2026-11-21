@@ -22,15 +22,17 @@ interface BranchOption {
 }
 
 /** Món còn ở mọi cơ sở và một cơ sở nhận đơn, lấy từ API thật (không gắn cứng id seed). */
-async function pickOrder(request: APIRequestContext): Promise<PickedOrder> {
-  const menu = (await (await request.get('/api/v1/menu')).json()) as MenuDish[];
+async function loadPick(request: APIRequestContext): Promise<PickedOrder> {
+  const menuResponse = await request.get('/api/v1/menu');
+  expect(menuResponse.ok(), `menu ${String(menuResponse.status())}`).toBe(true);
+  const menu = (await menuResponse.json()) as MenuDish[];
   const dishes = menu.filter((dish) => dish.unavailableBranchIds.length === 0).slice(0, 2);
   expect(dishes.length).toBeGreaterThan(0);
-  const options = (await (
-    await request.post('/api/v1/checkout/branch-options', {
-      data: { dishIds: dishes.map((dish) => dish.id), deliveryLat: null, deliveryLng: null },
-    })
-  ).json()) as BranchOption[];
+  const optionsResponse = await request.post('/api/v1/checkout/branch-options', {
+    data: { dishIds: dishes.map((dish) => dish.id), deliveryLat: null, deliveryLng: null },
+  });
+  expect(optionsResponse.ok(), `branch-options ${String(optionsResponse.status())}`).toBe(true);
+  const options = (await optionsResponse.json()) as BranchOption[];
   const usable = options.filter(
     (option) => option.acceptsOrders && option.unavailableDishIds.length === 0,
   );
@@ -43,6 +45,13 @@ async function pickOrder(request: APIRequestContext): Promise<PickedOrder> {
     branchId: branch?.branchId ?? '',
     open: branch?.isOpenNow ?? false,
   };
+}
+
+/** Mỗi worker chỉ hỏi API một lần: rate limit công khai theo IP, nhiều ca gọi liên tiếp sẽ bị 429. */
+let cachedPick: Promise<PickedOrder> | null = null;
+function pickOrder(request: APIRequestContext): Promise<PickedOrder> {
+  cachedPick ??= loadPick(request);
+  return cachedPick;
 }
 
 function randomPhone(): string {
