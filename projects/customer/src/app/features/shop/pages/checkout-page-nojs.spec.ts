@@ -39,6 +39,7 @@ async function renderServer(
   options: Loaded<BranchOptionDto[]> | null,
   missing = 0,
   lines: readonly CartLine[] = LINES,
+  query = '',
 ): Promise<HTMLElement> {
   TestBed.configureTestingModule({
     providers: [
@@ -53,7 +54,7 @@ async function renderServer(
   });
   TestBed.inject(CartStore).seed(lines, missing);
   const harness = await RouterTestingHarness.create();
-  await harness.navigateByUrl('/dat-hang', CheckoutPage);
+  await harness.navigateByUrl(`/dat-hang${query}`, CheckoutPage);
   const element = harness.routeNativeElement;
   if (!element) throw new Error('Không có phần tử route');
   return element;
@@ -136,5 +137,44 @@ describe('CheckoutPage without JavaScript: notices and key', () => {
     const root = await renderServer(null, 0, []);
     expect(root.querySelector('form[action="/dat-hang"]')).toBeNull();
     expect(root.textContent).toContain('Giỏ hàng đang trống');
+  });
+});
+
+describe('CheckoutPage without JavaScript: editing the cart', () => {
+  it('has a separate cart form outside the order form so forms are never nested', async () => {
+    const root = await renderServer(loaded(BASE));
+    const cartForm = root.querySelector('form#cart-form');
+    expect(cartForm?.getAttribute('method')).toBe('post');
+    expect(cartForm?.getAttribute('action')).toBe('/gio-hang');
+    expect(cartForm?.querySelector('input[name="returnTo"]')?.getAttribute('value')).toBe(
+      '/dat-hang',
+    );
+    expect(cartForm?.closest('form[action="/dat-hang"]')).toBeNull();
+    expect(root.querySelector('form[action="/dat-hang"] form')).toBeNull();
+  });
+
+  it('gives each line bớt, thêm and bỏ buttons bound to the cart form', async () => {
+    const root = await renderServer(loaded(BASE));
+    const buttons = Array.from(
+      root.querySelectorAll<HTMLButtonElement>('button[form="cart-form"][name="op"]'),
+    );
+    expect(buttons.map((button) => button.value)).toEqual(['dec:d1', 'inc:d1', 'remove:d1']);
+    expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual([
+      'Bớt một phần Xôi xéo',
+      'Thêm một phần Xôi xéo',
+      'Bỏ Xôi xéo khỏi giỏ',
+    ]);
+    expect(buttons.every((button) => button.type === 'submit')).toBe(true);
+    expect(root.querySelector('form[action="/dat-hang"] button[form="cart-form"]')).not.toBeNull();
+  });
+
+  it('says so when the cart limit stopped a change', async () => {
+    const root = await renderServer(loaded(BASE), 0, LINES, '?gio=gioi-han');
+    expect(root.querySelector('[role="status"]')?.textContent).toContain('Giỏ đã đạt giới hạn');
+  });
+
+  it('confirms an update without alarm', async () => {
+    const root = await renderServer(loaded(BASE), 0, LINES, '?gio=sua');
+    expect(root.querySelector('[role="status"]')?.textContent).toContain('Đã cập nhật giỏ.');
   });
 });

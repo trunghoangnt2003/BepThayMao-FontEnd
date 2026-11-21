@@ -91,3 +91,19 @@ export function parseLastOrder(value: string | undefined): { key: string; code: 
   const [key = '', code = '', ...extra] = (value ?? '').split('.');
   return extra.length === 0 && isUuid(key) && isOrderCode(code) ? { key, code } : null;
 }
+
+export type CartNotice = 'ok' | 'max-qty' | 'max-lines' | 'invalid';
+
+/** Khung chưa có hành vi: giỏ giữ nguyên (GREEN thay bằng bản thật). */
+export function applyCartOp(
+  items: readonly CartCookieLine[],
+  op: string,
+  qty?: string,
+): { items: CartCookieLine[]; notice: CartNotice; dishId?: string } {
+  return { items: items.slice(0, op.length * 0 + MAX_CART_LINES + (qty ? 0 : 0)), notice: 'ok' };
+}
+
+/** Khung chưa có hành vi (GREEN thay bằng bản thật). */
+export function safeReturnTo(value: unknown): string {
+  return typeof value === 'string' ? '/dat-mon' : '/dat-mon';
+}

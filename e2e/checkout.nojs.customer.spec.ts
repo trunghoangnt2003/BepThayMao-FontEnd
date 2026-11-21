@@ -184,6 +184,62 @@ test('trang cá nhân không bị cache chung', async ({ page, context, request,
   expect(lookup.headers()['cache-control']).toContain('no-store');
 });
 
+/** Id món của giỏ mẫu (`id:số|id:số`), để thao tác trên chính trang mà không gắn cứng id seed. */
+function dishIdsOf(picked: PickedOrder): string[] {
+  return decodeURIComponent(picked.cart)
+    .split('|')
+    .map((entry) => entry.split(':')[0] ?? '');
+}
+
+/** URL sau khi BFF thêm món: đúng trang, `gio=them`, `mon=<id>` (so sánh theo URL, không bằng regex). */
+function addedTo(path: string, dishId: string): (url: URL) => boolean {
+  return (url) =>
+    url.pathname === path &&
+    url.searchParams.get('gio') === 'them' &&
+    url.searchParams.get('mon') === dishId;
+}
+
+test('chọn món không JS: thêm ở /dat-mon và /mon/{id}, sửa và bỏ ở /dat-hang', async ({
+  page,
+  request,
+}) => {
+  const [first = ''] = dishIdsOf(await pickOrder(request));
+  const badge = page.locator('.bnav .badge');
+
+  await page.goto('/dat-mon');
+  await page.locator(`button[name="op"][value="inc:${first}"]`).first().click();
+  await expect(page).toHaveURL(addedTo('/dat-mon', first));
+  await expect(page.locator('cus-cart-bar')).toContainText('1 món');
+  await expect(page.getByRole('status').first()).toContainText('Đã thêm');
+  await expect(badge).toHaveText('1');
+
+  await page.goto(`/mon/${first}`);
+  await page.getByRole('button', { name: /Thêm vào giỏ/ }).click();
+  await expect(page).toHaveURL(addedTo(`/mon/${first}`, first));
+  await expect(page.getByRole('status').first()).toContainText('Đã thêm');
+  await expect(badge).toHaveText('2');
+
+  await page.goto('/dat-hang');
+  const line = page.locator('.lines li').first();
+  await expect(line).toContainText('× 2');
+  await page.locator(`button[form="cart-form"][value="inc:${first}"]`).click();
+  await expect(page).toHaveURL(/\/dat-hang\?gio=sua/);
+  await expect(page.locator('.lines li').first()).toContainText('× 3');
+  await page.locator(`button[form="cart-form"][value="remove:${first}"]`).click();
+  await expect(page.getByText('Giỏ hàng đang trống')).toBeVisible();
+});
+
+test('mở /dat-mon thấy giỏ nằm lại trong cookie phiên sau khi tải lại', async ({
+  page,
+  request,
+}) => {
+  const [first = ''] = dishIdsOf(await pickOrder(request));
+  await page.goto('/dat-mon');
+  await page.locator(`button[name="op"][value="inc:${first}"]`).first().click();
+  await page.reload();
+  await expect(page.locator('cus-cart-bar')).toContainText('1 món');
+});
+
 test.describe('@a11y form không JS', () => {
   // axe cần chạy JavaScript trong trang; chặn mọi tệp script của ứng dụng để trang vẫn là HTML thuần của SSR.
   test.use({ javaScriptEnabled: true });

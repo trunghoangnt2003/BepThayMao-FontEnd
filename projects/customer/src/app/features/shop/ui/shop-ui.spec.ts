@@ -110,3 +110,27 @@ describe('click spark', () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe('cart bar notice', () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+  });
+
+  it('shows a notice above the bar when the cart has items', async () => {
+    TestBed.inject(CartStore).set(dish, 1);
+    const fixture = TestBed.createComponent(CartBar);
+    fixture.componentRef.setInput('notice', 'Giỏ đã đạt giới hạn.');
+    await fixture.whenStable();
+    const html = fixture.nativeElement as HTMLElement;
+    expect(html.querySelector('.limit')?.textContent).toContain('Giỏ đã đạt giới hạn.');
+    expect(html.querySelector('.limit')?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('shows no notice element without one', async () => {
+    TestBed.inject(CartStore).set(dish, 1);
+    const fixture = TestBed.createComponent(CartBar);
+    await fixture.whenStable();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.limit')).toBeNull();
+  });
+});

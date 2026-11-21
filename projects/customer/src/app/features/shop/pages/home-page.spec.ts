@@ -134,3 +134,75 @@ describe('HomePage (Đặt món)', () => {
     expect(scroll).toHaveBeenCalled();
   });
 });
+
+async function renderWith(inputs: Record<string, string>) {
+  TestBed.configureTestingModule({ providers: [provideRouter([])] });
+  TestBed.inject(CartStore).set(menu[0], 99);
+  const fixture = TestBed.createComponent(HomePage);
+  fixture.componentRef.setInput('data', {
+    kind: 'loaded',
+    value: { menu, content: { about: null, banners } },
+  });
+  for (const [name, value] of Object.entries(inputs)) fixture.componentRef.setInput(name, value);
+  await fixture.whenStable();
+  return { fixture, html: fixture.nativeElement as HTMLElement };
+}
+
+describe('HomePage without JavaScript', () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+  });
+
+  it('wraps every add button in a real form that posts the op to /gio-hang', async () => {
+    const { html } = await render();
+    const forms = html.querySelectorAll('#g-XoiMan cus-food-card form');
+    expect(forms.length).toBe(2);
+    const form = forms[0];
+    expect(form.getAttribute('method')).toBe('post');
+    expect(form.getAttribute('action')).toBe('/gio-hang');
+    expect(form.querySelector('input[type="hidden"][name="returnTo"]')).not.toBeNull();
+    const button = form.querySelector('button[type="submit"][name="op"]');
+    expect(button?.getAttribute('value')).toBe('inc:d1');
+    expect(button?.getAttribute('aria-label')).toBe('Thêm Xôi gà xé vào giỏ');
+  });
+
+  it('keeps the browser from posting when JavaScript runs and adds through the cart store', async () => {
+    const { fixture, html } = await render();
+    const form = html.querySelector<HTMLFormElement>('#g-XoiMan cus-food-card form');
+    const submit = new SubmitEvent('submit', { bubbles: true, cancelable: true });
+    form?.dispatchEvent(submit);
+    await fixture.whenStable();
+    expect(submit.defaultPrevented).toBe(true);
+    expect(TestBed.inject(CartStore).quantityOf('d1')).toBe(1);
+  });
+
+  it('gives each dish in a group an anchor for the redirect back to its place', async () => {
+    const { html } = await render();
+    expect(html.querySelector('#g-XoiMan li#m-d1')).not.toBeNull();
+    expect(html.querySelector('#mon-yeu-thich li[id]')).toBeNull();
+  });
+});
+
+describe('HomePage notices after a form post', () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+  });
+
+  it('announces the dish that the server just added', async () => {
+    const { html } = await renderWith({ gio: 'them', mon: 'd2' });
+    expect(html.querySelector('[role="status"]')?.textContent).toContain(
+      'Đã thêm Xôi pate chả vào giỏ.',
+    );
+  });
+
+  it('does not name a dish it does not know', async () => {
+    const { html } = await renderWith({ gio: 'them', mon: 'khong-co' });
+    expect(html.querySelector('[role="status"]')?.textContent.trim()).toBe('Đã thêm món vào giỏ.');
+  });
+
+  it('shows the limit notice where the customer can see it, not only to screen readers', async () => {
+    const { html } = await renderWith({ gio: 'gioi-han' });
+    expect(html.querySelector('[role="status"]')?.textContent).toContain('Giỏ đã đạt giới hạn');
+    expect(html.querySelector('cus-cart-bar .limit')?.textContent).toContain('Giỏ đã đạt giới hạn');
+  });
+});
