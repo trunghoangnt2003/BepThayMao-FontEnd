@@ -5,7 +5,14 @@
   }
   @case ('ask-phone') {
     <h1 tabindex="-1">Đơn hàng {{ code().toUpperCase() }}</h1>
-    <form class="card" [formGroup]="phoneForm" (ngSubmit)="submitPhone()">
+    <form
+      class="card"
+      method="post"
+      action="/tra-don"
+      [formGroup]="phoneForm"
+      (ngSubmit)="submitPhone()"
+    >
+      <input type="hidden" name="code" [attr.value]="code().toUpperCase()" />
       <p>Nhập số điện thoại đã dùng khi đặt để xem đơn này.</p>
       <div class="field">
         <label class="field__label" for="o-phone">Số điện thoại</label>
@@ -15,6 +22,7 @@
           type="tel"
           inputmode="tel"
           autocomplete="tel-national"
+          name="phone"
           formControlName="phone"
         />
       </div>
@@ -44,6 +52,9 @@
           Đơn hàng của bạn
         }
       </h1>
+      @if (serverCancelError; as problem) {
+        <p class="card error" role="alert">{{ problem }}</p>
+      }
       <section class="status">
         <span class="small">Đơn {{ order.code }}, {{ order.branchName }}</span>
         <strong class="big">{{ labels[order.status] }}</strong>
@@ -127,31 +138,48 @@
 
       @if (value.payment) {
         <section class="danger">
-          @if (!confirmCancel()) {
-            <button type="button" class="btn" (click)="confirmCancel.set(true)">Hủy đơn</button>
-          } @else {
-            <div
-              class="card"
-              role="alertdialog"
-              aria-labelledby="cancel-h"
-              aria-describedby="cancel-d"
-            >
-              <h2 id="cancel-h">Hủy đơn {{ order.code }}?</h2>
-              <p id="cancel-d">
+          <!-- Có JS: nút và hộp xác nhận. Không JS: form HTML thật với ô xác nhận bắt buộc (CSS chọn một trong hai). -->
+          <div class="cancel-js">
+            @if (!confirmCancel()) {
+              <button type="button" class="btn" (click)="confirmCancel.set(true)">Hủy đơn</button>
+            } @else {
+              <div
+                class="card"
+                role="alertdialog"
+                aria-labelledby="cancel-h"
+                aria-describedby="cancel-d"
+              >
+                <h2 id="cancel-h">Hủy đơn {{ order.code }}?</h2>
+                <p id="cancel-d">
+                  Bạn sẽ không cần thanh toán đơn này. Nếu đã chuyển khoản, đừng hủy mà hãy liên hệ
+                  cơ sở.
+                </p>
+                @if (cancelError()) {
+                  <p role="alert" class="error">{{ cancelError() }}</p>
+                }
+                <div class="row">
+                  <button type="button" class="btn btn--primary" (click)="confirmCancel.set(false)">
+                    Giữ đơn
+                  </button>
+                  <button type="button" class="btn btn--danger" (click)="cancel()">Hủy đơn</button>
+                </div>
+              </div>
+            }
+          </div>
+          <div class="cancel-nojs">
+            <form class="card" method="post" [attr.action]="'/don/' + order.code + '/huy'">
+              <h2>Hủy đơn {{ order.code }}?</h2>
+              <p>
                 Bạn sẽ không cần thanh toán đơn này. Nếu đã chuyển khoản, đừng hủy mà hãy liên hệ cơ
                 sở.
               </p>
-              @if (cancelError()) {
-                <p role="alert" class="error">{{ cancelError() }}</p>
-              }
-              <div class="row">
-                <button type="button" class="btn btn--primary" (click)="confirmCancel.set(false)">
-                  Giữ đơn
-                </button>
-                <button type="button" class="btn btn--danger" (click)="cancel()">Hủy đơn</button>
-              </div>
-            </div>
-          }
+              <label class="check" for="cancel-confirm">
+                <input id="cancel-confirm" type="checkbox" name="confirm" value="yes" required />
+                Tôi muốn hủy đơn này
+              </label>
+              <button type="submit" class="btn btn--danger">Hủy đơn</button>
+            </form>
+          </div>
         </section>
       } @else if (order.status === 'Cancelled' || order.status === 'PendingPayment') {
         <a class="btn btn--primary" routerLink="/dat-mon">Đặt đơn mới</a>

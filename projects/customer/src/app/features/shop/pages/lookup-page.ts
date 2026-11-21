@@ -1,18 +1,46 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, makeStateKey, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { toApiError } from '@bepthaymao/core';
 import { PageMeta } from '../../../shared/seo/page-meta';
 import { OrderApi } from '../data-access/order-api';
+import { isLookupContext, readServerContext } from '../data-access/order-contexts';
 import { CartStore } from '../data-access/shop-data';
 
+const LOOKUP_STATE = makeStateKey<unknown>('lookup-context');
+
+/** Câu lỗi theo mã trạng thái BFF trả về; mọi lần sai mã/số đều là cùng một câu 404 (T-02-24). */
+function lookupMessage(status: number): string {
+  switch (status) {
+    case 400:
+      return 'Kiểm tra lại mã đơn (BTM và 6 ký tự) và số điện thoại.';
+    case 404:
+      return 'Không tìm thấy đơn với mã và số điện thoại này.';
+    case 429:
+      return 'Bạn thử quá nhiều lần. Đợi vài phút rồi thử lại.';
+    default:
+      return 'Không tra cứu được lúc này. Thử lại sau ít phút.';
+  }
+}
+
+/**
+ * Tra cứu bằng form HTML thật (`POST /tra-don`, ORD-06). Có JS thì `FormGroupDirective` chặn gửi native
+ * và đi luồng `track(code, phone)`; sau một POST lỗi, BFF render lại trang với mã đơn và không có số điện thoại.
+ */
 @Component({
   selector: 'cus-lookup-page',
   imports: [ReactiveFormsModule],
   template: `
     <h1 tabindex="-1">Tra cứu đơn hàng</h1>
     <p class="lead">Nhập mã đơn và số điện thoại đã dùng khi đặt.</p>
-    <form class="card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <form
+      class="card"
+      method="post"
+      action="/tra-don"
+      [formGroup]="form"
+      (ngSubmit)="submit()"
+      novalidate
+    >
       @if (error()) {
         <p class="error" role="alert">{{ error() }}</p>
       }
@@ -21,7 +49,9 @@ import { CartStore } from '../data-access/shop-data';
         <input
           id="l-code"
           class="field__input"
+          name="code"
           formControlName="code"
+          [attr.value]="form.controls.code.value"
           autocapitalize="characters"
           autocomplete="off"
           spellcheck="false"
@@ -37,6 +67,7 @@ import { CartStore } from '../data-access/shop-data';
           type="tel"
           inputmode="tel"
           autocomplete="tel-national"
+          name="phone"
           formControlName="phone"
         />
       </div>
@@ -72,12 +103,18 @@ import { CartStore } from '../data-access/shop-data';
   `,
 })
 export class LookupPage {
+  private readonly context = readServerContext(isLookupContext, LOOKUP_STATE);
   private readonly api = inject(OrderApi);
   private readonly router = inject(Router);
   private readonly cart = inject(CartStore);
   protected readonly busy = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly form = inject(NonNullableFormBuilder).group({ code: [''], phone: [''] });
+  protected readonly error = signal<string | null>(
+    this.context ? lookupMessage(this.context.status) : null,
+  );
+  protected readonly form = inject(NonNullableFormBuilder).group({
+    code: [this.context?.code ?? ''],
+    phone: [''],
+  });
 
   constructor() {
     inject(PageMeta).set({

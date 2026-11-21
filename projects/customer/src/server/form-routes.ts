@@ -194,15 +194,48 @@ function createOrderPayload(body: unknown, cart: ReturnType<typeof decodeCart>) 
 }
 
 /**
- * Bản GET của chính POST này cho Angular: thân form đã bị `express.urlencoded` đọc hết nên
- * Angular không được dựng `Request` có body từ luồng đó (sẽ ném "body disturbed or locked").
+ * Bản GET của chính POST này cho Angular, tại `path` (trang sẽ hiển thị): thân form đã bị
+ * `express.urlencoded` đọc hết nên Angular không được dựng `Request` có body từ luồng đó
+ * (sẽ ném "body disturbed or locked").
  */
-function asGetRequest(request: ExpressRequest): IncomingMessage {
-  return Object.assign(Object.create(request) as IncomingMessage, { method: 'GET' });
+function asGetRequest(request: ExpressRequest, path: string): IncomingMessage {
+  return Object.assign(Object.create(request) as IncomingMessage, {
+    method: 'GET',
+    url: path,
+    originalUrl: path,
+  });
 }
 
-/** Hiển thị lại trang đặt hàng với trạng thái lỗi (không redirect, không cookie flash). */
-async function renderCheckout(
+/** Hiển thị lại một trang với ngữ cảnh lỗi (không redirect, không cookie flash), luôn no-store. */
+async function renderPage(
+  request: ExpressRequest,
+  response: ExpressResponse,
+  deps: FormRouteDeps,
+  page: { readonly path: string; readonly status: number; readonly context: unknown },
+): Promise<void> {
+  const rendered = await deps
+    .angularHandle(asGetRequest(request, page.path), page.context)
+    .catch((error: unknown) => {
+      // Chỉ ghi tên lỗi, không ghi thân form hay dữ liệu cá nhân (SEC-01).
+      process.stderr.write(
+        `Không render được trang ${page.path}: ${error instanceof Error ? error.name : 'lỗi lạ'}\n`,
+      );
+      return null;
+    });
+  if (!rendered) {
+    response.status(page.status).type('text/plain').send('Không hiển thị được trang này.');
+    return;
+  }
+  const headers = new Headers(rendered.headers);
+  headers.set('cache-control', 'no-store');
+  await writeResponseToNodeResponse(
+    new Response(rendered.body, { status: page.status, headers }),
+    response,
+  );
+}
+
+/** Hiển thị lại trang đặt hàng với trạng thái lỗi. */
+function renderCheckout(
   request: ExpressRequest,
   response: ExpressResponse,
   deps: FormRouteDeps,
@@ -215,35 +248,20 @@ async function renderCheckout(
     problem,
     readCheckoutValues(request.body, idempotencyKey),
   );
-  const rendered = await deps
-    .angularHandle(asGetRequest(request), context)
-    .catch((error: unknown) => {
-      // Chỉ ghi tên lỗi, không ghi thân form hay dữ liệu cá nhân (SEC-01).
-      process.stderr.write(
-        `Không render được trang đặt hàng: ${error instanceof Error ? error.name : 'lỗi lạ'}\n`,
-      );
-      return null;
-    });
-  if (!rendered) {
-    response.status(status).type('text/plain').send('Không hiển thị được trang đặt hàng.');
-    return;
-  }
-  const headers = new Headers(rendered.headers);
-  headers.set('cache-control', 'no-store');
-  await writeResponseToNodeResponse(new Response(rendered.body, { status, headers }), response);
+  return renderPage(request, response, deps, { path: '/dat-hang', status, context });
 }
 
-/** Header gọi API: Idempotency-Key, IP khách (x-forwarded-for) và cookie btm_don nếu có. */
+/** Header gọi API: Idempotency-Key (nếu có), IP khách (x-forwarded-for) và cookie btm_don nếu có. */
 function apiHeaders(
   request: ExpressRequest,
   cookies: ReadonlyMap<string, string>,
-  idempotencyKey: string,
+  idempotencyKey?: string,
 ): Record<string, string> {
   const headers: Record<string, string> = {
     'content-type': 'application/json',
     accept: 'application/json',
-    'idempotency-key': idempotencyKey,
   };
+  if (idempotencyKey !== undefined) headers['idempotency-key'] = idempotencyKey;
   const forwarded = forwardedFor(request);
   if (forwarded !== '') headers['x-forwarded-for'] = forwarded;
   const access = cookies.get(ORDER_ACCESS_COOKIE);
@@ -253,18 +271,18 @@ function apiHeaders(
   return headers;
 }
 
-/** Gọi API tạo đơn; null khi lỗi mạng hoặc quá thời hạn. */
-async function postOrder(
+/** Gọi API bằng POST JSON; null khi lỗi mạng hoặc quá thời hạn. */
+async function postApi(
   request: ExpressRequest,
   deps: FormRouteDeps,
   cookies: ReadonlyMap<string, string>,
-  idempotencyKey: string,
+  call: { readonly path: string; readonly payload: unknown; readonly idempotencyKey?: string },
 ): Promise<Response | null> {
   try {
-    return await deps.fetch(`${deps.apiBase}/api/v1/orders`, {
+    return await deps.fetch(`${deps.apiBase}/api/v1/${call.path}`, {
       method: 'POST',
-      headers: apiHeaders(request, cookies, idempotencyKey),
-      body: JSON.stringify(createOrderPayload(request.body, decodeCart(cookies.get(CART_COOKIE)))),
+      headers: apiHeaders(request, cookies, call.idempotencyKey),
+      body: JSON.stringify(call.payload),
       signal: AbortSignal.timeout(API_TIMEOUT_MS),
       redirect: 'manual',
     });
@@ -302,7 +320,11 @@ async function handleCheckoutPost(
     return;
   }
 
-  const apiResponse = await postOrder(request, deps, cookies, idempotencyKey);
+  const apiResponse = await postApi(request, deps, cookies, {
+    path: 'orders',
+    payload: createOrderPayload(body, decodeCart(cookies.get(CART_COOKIE))),
+    idempotencyKey,
+  });
   if (apiResponse === null) {
     await renderCheckout(request, response, deps, 503, null, idempotencyKey);
     return;
@@ -318,6 +340,13 @@ async function handleCheckoutPost(
   finishOrder(response, deps, apiResponse, idempotencyKey, code);
 }
 
+/** Chỉ chuyển tiếp cookie `btm_don` của API; mọi Set-Cookie khác bị bỏ. */
+function forwardAccessCookie(apiResponse: Response, response: ExpressResponse): void {
+  for (const cookie of apiResponse.headers.getSetCookie()) {
+    if (cookie.startsWith(`${ORDER_ACCESS_COOKIE}=`)) response.append('Set-Cookie', cookie);
+  }
+}
+
 /** Đơn đã tạo: chuyển cookie btm_don của API, ghi btm_dat, xóa giỏ rồi 303 tới trang đơn. */
 function finishOrder(
   response: ExpressResponse,
@@ -326,9 +355,7 @@ function finishOrder(
   idempotencyKey: string,
   code: string,
 ): void {
-  for (const cookie of apiResponse.headers.getSetCookie()) {
-    if (cookie.startsWith(`${ORDER_ACCESS_COOKIE}=`)) response.append('Set-Cookie', cookie);
-  }
+  forwardAccessCookie(apiResponse, response);
   response.cookie(LAST_ORDER_COOKIE, `${idempotencyKey}.${code}`, {
     httpOnly: true,
     sameSite: 'lax',
@@ -386,6 +413,84 @@ function handleCartPost(
   );
 }
 
+/** Số điện thoại đã bỏ dấu cách, dấu chấm và dấu gạch; không lưu, không log, không đưa vào URL. */
+function normalizePhone(value: string): string {
+  return Array.from(value)
+    .filter((char) => char.trim() !== '' && char !== '.' && char !== '-')
+    .join('');
+}
+
+function redirectNoStore(response: ExpressResponse, location: string): void {
+  response.set('Cache-Control', 'no-store');
+  response.redirect(303, location);
+}
+
+/**
+ * `POST /tra-don` (ORD-06): đổi mã đơn + số điện thoại lấy cookie `btm_don` rồi 303 về đơn.
+ * Mọi lần sai đều cùng một câu trả lời 404 từ API; ngữ cảnh lỗi chỉ mang mã đơn, không mang số (T-02-24).
+ */
+async function handleLookupPost(
+  request: ExpressRequest,
+  response: ExpressResponse,
+  deps: FormRouteDeps,
+): Promise<void> {
+  const code = field(request.body, 'code').trim().toUpperCase();
+  const phone = normalizePhone(field(request.body, 'phone'));
+  const fail = (status: number) =>
+    renderPage(request, response, deps, {
+      path: '/tra-don',
+      status,
+      context: { kind: 'lookup', status, code: code.slice(0, 20) },
+    });
+  if (!isOrderCode(code) || phone === '') return fail(400);
+  const cookies = parseCookieHeader(request.headers.cookie);
+  const apiResponse = await postApi(request, deps, cookies, {
+    path: `orders/${code}/access`,
+    payload: { phone },
+  });
+  if (apiResponse?.status !== 204)
+    return fail(apiResponse ? failureStatus(apiResponse.status) : 503);
+  forwardAccessCookie(apiResponse, response);
+  redirectNoStore(response, `/don/${code}`);
+}
+
+/**
+ * `POST /don/:code/huy` (ORD-07): hủy đơn chưa thanh toán bằng cookie `btm_don` của khách.
+ * Không có ô xác nhận thì không làm gì; 404 để trang đơn tự giải thích (hỏi số điện thoại).
+ */
+async function handleCancelPost(
+  request: ExpressRequest,
+  response: ExpressResponse,
+  deps: FormRouteDeps,
+): Promise<void> {
+  const raw: unknown = request.params['code'];
+  const code = typeof raw === 'string' ? raw.toUpperCase() : '';
+  if (!isOrderCode(code)) {
+    redirectNoStore(response, '/tra-don');
+    return;
+  }
+  const orderPath = `/don/${code}`;
+  if (field(request.body, 'confirm') !== 'yes') {
+    redirectNoStore(response, orderPath);
+    return;
+  }
+  const cookies = parseCookieHeader(request.headers.cookie);
+  const apiResponse = await postApi(request, deps, cookies, {
+    path: `orders/${code}/cancel`,
+    payload: { code },
+  });
+  if (apiResponse?.status === 200 || apiResponse?.status === 404) {
+    redirectNoStore(response, orderPath);
+    return;
+  }
+  const status = apiResponse ? failureStatus(apiResponse.status) : 503;
+  await renderPage(request, response, deps, {
+    path: orderPath,
+    status,
+    context: { kind: 'cancel', status, code },
+  });
+}
+
 /** BFF cho form HTML thuần của khách tắt JavaScript (P2-NOJS); đăng ký trước static và catch-all. */
 export function registerFormRoutes(app: Express, deps: FormRouteDeps): void {
   app.post(
@@ -401,5 +506,17 @@ export function registerFormRoutes(app: Express, deps: FormRouteDeps): void {
     (request, response) => {
       handleCartPost(request, response, deps);
     },
+  );
+  app.post(
+    '/tra-don',
+    requireSameOrigin,
+    express.urlencoded({ extended: false, limit: '2kb', parameterLimit: 5 }),
+    (request, response) => handleLookupPost(request, response, deps),
+  );
+  app.post(
+    '/don/:code/huy',
+    requireSameOrigin,
+    express.urlencoded({ extended: false, limit: '1kb', parameterLimit: 3 }),
+    (request, response) => handleCancelPost(request, response, deps),
   );
 }

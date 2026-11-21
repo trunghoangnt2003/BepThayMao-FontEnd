@@ -154,3 +154,34 @@ dl .btn {
 .error {
   color: var(--color-error);
 }
+
+/* Hủy đơn: có JS dùng nút và hộp xác nhận; không JS dùng form có ô tick bắt buộc. */
+@media (scripting: none) {
+  .cancel-js {
+    display: none;
+  }
+}
+@media (scripting: enabled) {
+  .cancel-nojs {
+    display: none;
+  }
+}
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  min-height: 44px;
+  font-weight: var(--weight-strong);
+  cursor: pointer;
+}
+.check input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--cocoa);
+}
+.check:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}

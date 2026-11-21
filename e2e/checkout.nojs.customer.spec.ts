@@ -285,9 +285,13 @@ test('mở đơn không có cookie hỏi số điện thoại, đúng số thì 
   await cancel.getByRole('button', { name: 'Hủy đơn' }).click();
   await expect(page).toHaveURL(isOrderPage(code));
   await expect(page.getByRole('img', { name: /Mã QR chuyển khoản/ })).toBeVisible();
-  await expect(cancel.getByLabel('Tôi muốn hủy đơn này')).toBeFocused();
+  // Chưa tick: trình duyệt chặn gửi, đơn chưa bị hủy.
+  const box = cancel.getByLabel('Tôi muốn hủy đơn này');
+  expect(await box.evaluate((element: HTMLInputElement) => element.validity.valueMissing)).toBe(
+    true,
+  );
 
-  await cancel.getByLabel('Tôi muốn hủy đơn này').check();
+  await box.check();
   await cancel.getByRole('button', { name: 'Hủy đơn' }).click();
   await expect(page.getByText('Đã hủy', { exact: true })).toBeVisible();
   await expect(page.getByRole('img', { name: /Mã QR chuyển khoản/ })).toHaveCount(0);

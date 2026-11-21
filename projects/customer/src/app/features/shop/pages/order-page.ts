@@ -17,6 +17,7 @@ import { OrderStatus, OrderTrackingDto } from '@bepthaymao/api-client';
 import { toApiError } from '@bepthaymao/core';
 import { PageMeta } from '../../../shared/seo/page-meta';
 import { OrderApi } from '../data-access/order-api';
+import { isCancelContext, readServerContext } from '../data-access/order-contexts';
 import { CartStore, formatVnd } from '../data-access/shop-data';
 import { KitchenLoader } from '../../../shared/loader/kitchen-loader';
 
@@ -34,6 +35,14 @@ type PageState = 'loading' | 'ask-phone' | 'not-found' | 'error' | 'ready';
 /** Trạng thái lỗi SSR chuyển sang trình duyệt để hydrate không lệch (đơn mở được thì HTTP transfer cache lo). */
 const SERVER_STATE = makeStateKey<string>('order-page-state');
 const SERVER_ERROR_STATES: readonly PageState[] = ['ask-phone', 'not-found', 'error'];
+const CANCEL_STATE = makeStateKey<unknown>('order-page-cancel');
+
+/** Câu lỗi khi hủy đơn không được; 409 là đơn đã thanh toán (ORD-07). */
+function cancelMessage(status: number): string {
+  return status === 409
+    ? 'Đơn này đã được thanh toán nên không hủy được. Liên hệ cơ sở nếu cần đổi.'
+    : 'Không hủy được đơn. Thử lại sau ít phút.';
+}
 
 const STEPS: readonly OrderStatus[] = [
   'PendingPayment',
@@ -64,6 +73,8 @@ export class OrderPage implements OnInit {
   protected readonly copied = signal<string | null>(null);
   protected readonly confirmCancel = signal(false);
   protected readonly cancelError = signal<string | null>(null);
+  /** Lỗi từ BFF sau một POST /don/:code/huy bị từ chối (không JS); chỉ có khi trang được render lại. */
+  protected readonly serverCancelError = this.readCancelError();
   protected readonly phoneForm = inject(NonNullableFormBuilder).group({ phone: [''] });
   private phone = '';
 
@@ -109,6 +120,11 @@ export class OrderPage implements OnInit {
       });
     }
     this.openByCookie();
+  }
+
+  private readCancelError(): string | null {
+    const context = readServerContext(isCancelContext, CANCEL_STATE);
+    return context ? cancelMessage(context.status) : null;
   }
 
   private initialState(): PageState {
@@ -181,11 +197,7 @@ export class OrderPage implements OnInit {
         this.load(this.phone);
       },
       error: (error: unknown) => {
-        this.cancelError.set(
-          toApiError(error).status === 409
-            ? 'Đơn này đã được thanh toán nên không hủy được. Liên hệ cơ sở nếu cần đổi.'
-            : 'Không hủy được đơn. Thử lại sau ít phút.',
-        );
+        this.cancelError.set(cancelMessage(toApiError(error).status));
       },
     });
   }
