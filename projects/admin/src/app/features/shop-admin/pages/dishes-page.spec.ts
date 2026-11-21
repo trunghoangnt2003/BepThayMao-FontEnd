@@ -1,6 +1,7 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { DishDto } from '@bepthaymao/api-client';
-import { Observable, of } from 'rxjs';
+import { Observable, of, Subject, throwError } from 'rxjs';
 import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
 import { ShopAdminService } from '../data-access/shop-admin.service';
 import { DishesPage } from './dishes-page';
@@ -110,5 +111,92 @@ describe('DishesPage image upload', () => {
     await fixture.whenStable();
     expect(saveDish).not.toHaveBeenCalled();
     expect(root.querySelector<HTMLInputElement>('#d-img')?.value).toBe('/images/mon/cu.jpg');
+  });
+});
+
+function text(root: HTMLElement, selector: string): string {
+  return root.querySelector(selector)?.textContent.trim() ?? '';
+}
+
+describe('DishesPage image checks and states', () => {
+  it('blocks a file of the wrong type in the browser and announces why', async () => {
+    const { fixture, root } = await mountEditing();
+    pick(root, image('xoi.gif', 'image/gif'));
+    await fixture.whenStable();
+    expect(uploadDishImage).not.toHaveBeenCalled();
+    expect(text(root, '[role="alert"]')).toBe('Chỉ nhận ảnh JPEG, PNG hoặc WebP.');
+    const input = root.querySelector('#d-img-file');
+    expect(input?.getAttribute('aria-describedby')).toContain('d-img-error');
+    expect(input?.getAttribute('aria-invalid')).toBe('true');
+    expect(root.querySelector<HTMLInputElement>('#d-img')?.value).toBe('/images/mon/cu.jpg');
+  });
+
+  it('blocks a file over 2 MiB without sending it', async () => {
+    const { fixture, root } = await mountEditing();
+    const big = new File([new Uint8Array(2_097_153)], 'lon.jpg', { type: 'image/jpeg' });
+    pick(root, big);
+    await fixture.whenStable();
+    expect(uploadDishImage).not.toHaveBeenCalled();
+    expect(text(root, '[role="alert"]')).toBe('Ảnh lớn hơn 2 MB. Chọn ảnh nhỏ hơn.');
+  });
+
+  it('shows a polite uploading status and locks save and the picker until it ends', async () => {
+    const pending = new Subject<string>();
+    uploadDishImage.mockReturnValue(pending);
+    const { fixture, root } = await mountEditing();
+    pick(root, image());
+    await fixture.whenStable();
+    expect(text(root, '.image-status[aria-live="polite"]')).toContain('Đang tải ảnh…');
+    expect(root.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled).toBe(true);
+    expect(root.querySelector<HTMLInputElement>('#d-img-file')?.disabled).toBe(true);
+    pending.next('/media/mon/abc.webp');
+    pending.complete();
+    await fixture.whenStable();
+    expect(text(root, '.image-status')).toContain('Đã tải ảnh lên');
+    expect(root.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled).toBe(false);
+    expect(document.activeElement?.id).toBe('d-img-file');
+  });
+});
+
+describe('DishesPage image failures and removal', () => {
+  it('shows the fixed Vietnamese sentence for a 415 and keeps the current image', async () => {
+    uploadDishImage.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 415 })));
+    const { fixture, root } = await mountEditing();
+    pick(root, image());
+    await fixture.whenStable();
+    expect(text(root, '[role="alert"]')).toBe('Chỉ nhận ảnh JPEG, PNG hoặc WebP.');
+    expect(root.querySelector<HTMLInputElement>('#d-img')?.value).toBe('/images/mon/cu.jpg');
+    expect(document.activeElement?.id).toBe('d-img-file');
+  });
+
+  it('adds the correlation id on a server failure, then clears it on the next good upload', async () => {
+    uploadDishImage.mockReturnValueOnce(
+      throwError(() => new HttpErrorResponse({ status: 500, error: { correlationId: 'abc-123' } })),
+    );
+    const { fixture, root } = await mountEditing();
+    pick(root, image());
+    await fixture.whenStable();
+    expect(text(root, '[role="alert"]')).toContain('Mã lỗi: abc-123');
+    uploadDishImage.mockReturnValueOnce(of('/media/mon/abc.webp'));
+    pick(root, image());
+    await fixture.whenStable();
+    expect(root.querySelector('[role="alert"]')).toBeNull();
+    expect(root.querySelector('#d-img-file')?.getAttribute('aria-invalid')).toBeNull();
+  });
+
+  it('removes the image with "Bỏ ảnh", returns focus to the picker and saves without it', async () => {
+    const { fixture, root } = await mountEditing();
+    const remove = Array.from(root.querySelectorAll<HTMLButtonElement>('button')).find(
+      (button) => button.textContent.trim() === 'Bỏ ảnh',
+    );
+    if (!remove) throw new Error('Thiếu nút Bỏ ảnh');
+    remove.click();
+    await fixture.whenStable();
+    expect(root.querySelector<HTMLInputElement>('#d-img')?.value).toBe('');
+    expect(root.querySelector('.image-preview')).toBeNull();
+    expect(document.activeElement?.id).toBe('d-img-file');
+    submit(root);
+    await fixture.whenStable();
+    expect(saveDish.mock.calls[0][1].imageUrl).toBeNull();
   });
 });
