@@ -29,6 +29,56 @@ describe('OrderApi', () => {
     second.flush([]);
     await without;
   });
+});
+
+describe('OrderApi cookie access and idempotency', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+  });
+
+  it('tracks an order by its btm_don cookie alone, without a phone parameter', async () => {
+    const api = TestBed.inject(OrderApi);
+    const http = TestBed.inject(HttpTestingController);
+    const tracked = firstValueFrom(api.track('BTM123456'));
+    const track = http.expectOne((req) => req.url.endsWith('/orders/BTM123456'));
+    expect(track.request.params.has('phone')).toBe(false);
+    track.flush({ order: { code: 'BTM123456' }, payment: null });
+    expect((await tracked).order.code).toBe('BTM123456');
+    http.verify();
+  });
+
+  it('sends the Idempotency-Key header when creating an order', async () => {
+    const api = TestBed.inject(OrderApi);
+    const http = TestBed.inject(HttpTestingController);
+    const key = '0192a3b4-0000-7000-8000-0000000000aa';
+    const created = firstValueFrom(
+      api.create(
+        {
+          customerName: 'Lan',
+          customerPhone: '0901234567',
+          deliveryAddress: '2 Đường Thử',
+          branchId: 'b1',
+          items: [{ dishId: 'd1', quantity: 1 }],
+        },
+        key,
+      ),
+    );
+    const request = http.expectOne((req) => req.url.endsWith('/orders') && req.method === 'POST');
+    expect(request.request.headers.get('Idempotency-Key')).toBe(key);
+    request.flush({ order: { code: 'BTM123456' } });
+    expect((await created).order.code).toBe('BTM123456');
+    http.verify();
+  });
+});
+
+describe('OrderApi phone fallback', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+  });
 
   it('tracks and cancels an order by code and phone', async () => {
     const api = TestBed.inject(OrderApi);

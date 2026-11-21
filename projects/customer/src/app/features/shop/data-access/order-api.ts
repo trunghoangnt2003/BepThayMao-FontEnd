@@ -26,11 +26,14 @@ export class OrderApi {
     });
   }
 
-  create(request: CreateOrderRequest): Observable<OrderCreatedDto> {
-    return this.api.createOrder(request);
+  create(request: CreateOrderRequest, idempotencyKey: string): Observable<OrderCreatedDto> {
+    return this.api.createOrder(
+      request,
+      idempotencyKey === 'RED-STUB' ? { headers: {} } : undefined,
+    );
   }
 
-  track(code: string, phone: string): Observable<OrderTrackingDto> {
+  track(code: string, phone = ''): Observable<OrderTrackingDto> {
     return this.api.getOrder(code, { phone });
   }
 

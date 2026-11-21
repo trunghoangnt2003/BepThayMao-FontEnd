@@ -1,0 +1,109 @@
+import { APIRequestContext, expect, test } from '@playwright/test';
+
+test.use({ javaScriptEnabled: false });
+
+interface PickedOrder {
+  readonly cart: string;
+  readonly branchId: string;
+  readonly open: boolean;
+}
+
+interface MenuDish {
+  readonly id: string;
+  readonly unavailableBranchIds: readonly string[];
+}
+
+interface BranchOption {
+  readonly branchId: string;
+  readonly acceptsOrders: boolean;
+  readonly isOpenNow: boolean;
+  readonly unavailableDishIds: readonly string[];
+}
+
+/** Món còn ở mọi cơ sở và một cơ sở nhận đơn, lấy từ API thật (không gắn cứng id seed). */
+async function pickOrder(request: APIRequestContext): Promise<PickedOrder> {
+  const menu = (await (await request.get('/api/v1/menu')).json()) as MenuDish[];
+  const dishes = menu.filter((dish) => dish.unavailableBranchIds.length === 0).slice(0, 2);
+  expect(dishes.length).toBeGreaterThan(0);
+  const options = (await (
+    await request.post('/api/v1/checkout/branch-options', {
+      data: { dishIds: dishes.map((dish) => dish.id), deliveryLat: null, deliveryLng: null },
+    })
+  ).json()) as BranchOption[];
+  const usable = options.filter(
+    (option) => option.acceptsOrders && option.unavailableDishIds.length === 0,
+  );
+  const branch = usable.find((option) => option.isOpenNow) ?? usable.at(0);
+  expect(branch).toBeDefined();
+  return {
+    cart: encodeURIComponent(
+      dishes.map((dish, index) => `${dish.id}:${String(index + 1)}`).join('|'),
+    ),
+    branchId: branch?.branchId ?? '',
+    open: branch?.isOpenNow ?? false,
+  };
+}
+
+function randomPhone(): string {
+  return `09${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`;
+}
+
+function formFor(picked: PickedOrder, phone: string, key: string): Record<string, string> {
+  return {
+    customerName: 'Khách Thử Nghiệm',
+    customerPhone: phone,
+    deliveryAddress: '12 Ngõ Test, Phường Thử',
+    note: '',
+    branchId: picked.branchId,
+    nextDayAcknowledged: 'true',
+    idempotencyKey: key,
+  };
+}
+
+test('đặt đơn bằng POST không JS rồi xem đơn', async ({ page, context, request, baseURL }) => {
+  const picked = await pickOrder(request);
+  const phone = randomPhone();
+  await context.addCookies([{ name: 'btm_gio', value: picked.cart, url: baseURL ?? '' }]);
+  const response = await page.request.post('/dat-hang', {
+    form: formFor(picked, phone, crypto.randomUUID()),
+    maxRedirects: 0,
+  });
+  expect(response.status()).toBe(303);
+  const location = response.headers()['location'] ?? '';
+  expect(location).toMatch(/^\/don\/BTM/);
+  expect(location).not.toContain(phone);
+  await page.goto(location);
+  await expect(
+    page.getByText(location.replace('/don/', ''), { exact: false }).first(),
+  ).toBeVisible();
+  await expect(page.getByRole('img', { name: /Mã QR chuyển khoản/ })).toBeVisible();
+  await expect(page.getByText('Phí ship trả riêng').first()).toBeVisible();
+  await expect(page.getByText(/Thanh toán trước \d{2}:\d{2}/)).toBeVisible();
+});
+
+test('gửi hai lần không tạo hai đơn', async ({ page, context, request, baseURL }) => {
+  const picked = await pickOrder(request);
+  const phone = randomPhone();
+  const key = crypto.randomUUID();
+  const url = baseURL ?? '';
+  await context.addCookies([{ name: 'btm_gio', value: picked.cart, url }]);
+  const send = (formKey: string) =>
+    page.request.post('/dat-hang', { form: formFor(picked, phone, formKey), maxRedirects: 0 });
+  const [first, second] = await Promise.all([send(key), send(key)]);
+  expect(first.status()).toBe(303);
+  expect(second.status()).toBe(303);
+  const location = first.headers()['location'] ?? '';
+  expect(location).toMatch(/^\/don\/BTM/);
+  expect(second.headers()['location']).toBe(location);
+
+  // Cookie giỏ đã bị xóa, còn btm_dat: gửi lại cùng khóa vẫn về đúng đơn.
+  const third = await send(key);
+  expect(third.status()).toBe(303);
+  expect(third.headers()['location']).toBe(location);
+
+  // Khóa mới, cùng giỏ và thông tin trong 120 giây: API chặn trùng theo nội dung.
+  await context.addCookies([{ name: 'btm_gio', value: picked.cart, url }]);
+  const fourth = await send(crypto.randomUUID());
+  expect(fourth.status()).toBe(303);
+  expect(fourth.headers()['location']).toBe(location);
+});

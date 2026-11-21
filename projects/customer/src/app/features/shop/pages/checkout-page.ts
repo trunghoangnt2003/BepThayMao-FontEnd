@@ -81,6 +81,8 @@ export class CheckoutPage {
     note: [''],
   });
   private readonly branchId = signal('');
+  /** Khóa chống gửi trùng: một giá trị cho cả phiên trang, gửi lại sau lỗi mạng vẫn cùng khóa. */
+  protected readonly idempotencyKey = crypto.randomUUID();
 
   protected readonly selected = computed(
     () => this.options()?.find((option) => option.branchId === this.branchId()) ?? null,
@@ -207,17 +209,22 @@ export class CheckoutPage {
     const value = this.form.getRawValue();
     this.submitting.set(true);
     this.api
-      .create({
-        customerName: value.name.trim(),
-        customerPhone: phone,
-        deliveryAddress: value.address.trim(),
-        branchId,
-        deliveryLat: this.location()?.lat ?? null,
-        deliveryLng: this.location()?.lng ?? null,
-        note: value.note.trim() || null,
-        nextDayAcknowledged: value.acknowledged,
-        items: this.cart.lines().map((line) => ({ dishId: line.dishId, quantity: line.quantity })),
-      })
+      .create(
+        {
+          customerName: value.name.trim(),
+          customerPhone: phone,
+          deliveryAddress: value.address.trim(),
+          branchId,
+          deliveryLat: this.location()?.lat ?? null,
+          deliveryLng: this.location()?.lng ?? null,
+          note: value.note.trim() || null,
+          nextDayAcknowledged: value.acknowledged,
+          items: this.cart
+            .lines()
+            .map((line) => ({ dishId: line.dishId, quantity: line.quantity })),
+        },
+        this.idempotencyKey,
+      )
       .subscribe({
         next: (created) => {
           this.cart.rememberOrder(created.order.code, phone);
