@@ -34,6 +34,10 @@ function alertText(html: HTMLElement): string {
   return html.querySelector('[role="alert"]')?.textContent ?? '';
 }
 
+afterEach(() => {
+  sessionStorage.clear();
+});
+
 describe('LookupPage without JavaScript', () => {
   it('is a real form that posts the code and the phone to /tra-don', async () => {
     const { html } = await render();

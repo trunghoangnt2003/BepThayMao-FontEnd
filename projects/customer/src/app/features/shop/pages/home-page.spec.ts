@@ -68,6 +68,7 @@ function press(element: Element | null | undefined): void {
 
 afterEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
 });
 
 describe('HomePage (Đặt món)', () => {

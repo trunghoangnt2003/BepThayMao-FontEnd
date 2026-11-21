@@ -68,6 +68,10 @@ async function render(answer: OrderTrackingDto | null, context: unknown = null, 
   return { html: fixture.nativeElement as HTMLElement };
 }
 
+afterEach(() => {
+  sessionStorage.clear();
+});
+
 describe('OrderPage without JavaScript: phone form', () => {
   it('asks for the phone with a real form that posts the code and phone to /tra-don', async () => {
     const { html } = await render(null);

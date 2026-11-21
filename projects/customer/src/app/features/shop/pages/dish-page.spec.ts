@@ -27,6 +27,10 @@ async function render(inputs: Record<string, string> = {}) {
   return { fixture, html: fixture.nativeElement as HTMLElement };
 }
 
+afterEach(() => {
+  sessionStorage.clear();
+});
+
 describe('DishPage without JavaScript', () => {
   it('adds through a real form that posts add:<id>, the quantity and a safe return path', async () => {
     const { html } = await render();

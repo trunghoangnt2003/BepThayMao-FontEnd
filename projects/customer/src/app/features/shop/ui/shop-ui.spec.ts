@@ -117,6 +117,10 @@ describe('cart bar notice', () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
   });
 
+  afterEach(() => {
+    sessionStorage.clear();
+  });
+
   it('shows a notice above the bar when the cart has items', async () => {
     TestBed.inject(CartStore).set(dish, 1);
     const fixture = TestBed.createComponent(CartBar);
