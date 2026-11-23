@@ -21,10 +21,10 @@ import { DishThumb } from '../ui/shop-ui';
     } @else {
       @let value = state.value;
       <div class="hero fx-in">
-        <button type="button" class="back" (click)="back()">
+        <a href="/dat-mon" class="back" (click)="back($event)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
           Quay lại
-        </button>
+        </a>
         <cus-dish-thumb
           [name]="value.name"
           [category]="value.category"
@@ -330,7 +330,13 @@ export class DishPage {
   }
 
   /** Đến từ trang khác trong app thì quay lại đúng chỗ (giữ vị trí cuộn); mở thẳng link món thì về trang đặt món. */
-  protected back(): void {
+  protected back(event: MouseEvent): void {
+    if (
+      event.button !== 0 ||
+      [event.ctrlKey, event.metaKey, event.shiftKey, event.altKey].some(Boolean)
+    )
+      return;
+    event.preventDefault();
     const state: unknown = this.document.defaultView?.history.state;
     const id: unknown =
       state && typeof state === 'object' ? Reflect.get(state, 'navigationId') : null;

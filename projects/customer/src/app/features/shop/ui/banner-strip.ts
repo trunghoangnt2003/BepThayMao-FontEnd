@@ -1,5 +1,7 @@
 import { Component, ElementRef, input, output, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { NgOptimizedImage } from '@angular/common';
+import { optimizedImageUrl } from '../../../shared/media/optimized-images';
 import { ShopContentDto } from '@bepthaymao/api-client';
 
 /**
@@ -8,7 +10,7 @@ import { ShopContentDto } from '@bepthaymao/api-client';
  */
 @Component({
   selector: 'cus-banner-strip',
-  imports: [RouterLink],
+  imports: [RouterLink, NgOptimizedImage],
   template: `
     <section class="hb-car" aria-roledescription="carousel" aria-label="Món nổi bật">
       <div class="hb-slides" #track tabindex="0" (scroll)="onScroll(track)">
@@ -21,13 +23,15 @@ import { ShopContentDto } from '@bepthaymao/api-client';
           >
             <div class="hb-card">
               @if (banner.imageUrl; as src) {
-                <img
-                  class="photo"
-                  [src]="src"
-                  alt=""
-                  decoding="async"
-                  [attr.loading]="index === 0 ? 'eager' : 'lazy'"
-                />
+                <div class="photo">
+                  <img
+                    [ngSrc]="optimizedImageUrl(src)"
+                    fill
+                    sizes="76vw"
+                    [priority]="index === 0"
+                    alt=""
+                  />
+                </div>
               }
               <span class="hb-shade" aria-hidden="true"></span>
               <svg class="hb-steam" viewBox="0 0 120 90" aria-hidden="true">
@@ -104,6 +108,8 @@ import { ShopContentDto } from '@bepthaymao/api-client';
       right: -6%;
       width: 76%;
       height: 100%;
+    }
+    .photo img {
       object-fit: cover;
       object-position: 42% 50%;
     }
@@ -253,6 +259,7 @@ import { ShopContentDto } from '@bepthaymao/api-client';
   `,
 })
 export class BannerStrip {
+  protected readonly optimizedImageUrl = optimizedImageUrl;
   readonly banners = input.required<ShopContentDto['banners']>();
   /** Banner không gắn món: nút "Đặt món ngay" nhờ trang cuộn tới danh sách món. */
   readonly browse = output();

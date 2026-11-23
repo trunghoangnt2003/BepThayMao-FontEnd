@@ -130,6 +130,7 @@ test('A2 keeps table semantics when it reflows at 320px and nothing scrolls side
   }
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto('owner/branches');
+  await expect(page.getByRole('table')).toBeVisible();
   expect(await page.getByRole('row').count()).toBeGreaterThan(1);
   expect(await page.getByRole('cell').count()).toBeGreaterThan(1);
   expect(await page.getByRole('rowheader').count()).toBeGreaterThan(0);

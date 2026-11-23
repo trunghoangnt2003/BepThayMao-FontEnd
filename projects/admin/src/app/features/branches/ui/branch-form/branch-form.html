@@ -141,6 +141,19 @@
   <section class="block" aria-labelledby="branch-bank-title">
     <h2 id="branch-bank-title">Tài khoản nhận tiền</h2>
     <div class="field">
+      <label hlmLabel for="branch-qr-provider">Kiểu QR thanh toán</label>
+      <select
+        id="branch-qr-provider"
+        class="field__input"
+        formControlName="qrProvider"
+        [attr.aria-describedby]="describedBy('qrProvider')"
+      >
+        <option value="VietQR">VietQR (tạo tại quán)</option>
+        <option value="SePay">SePay</option>
+      </select>
+      <adm-field-note noteId="branch-qr-provider-note" [error]="errors().qrProvider" />
+    </div>
+    <div class="field">
       <label hlmLabel for="branch-bank-code">Mã ngân hàng (không bắt buộc)</label>
       <input
         hlmInput

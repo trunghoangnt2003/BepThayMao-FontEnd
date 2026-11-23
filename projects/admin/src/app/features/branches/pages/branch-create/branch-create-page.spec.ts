@@ -65,6 +65,7 @@ it('sends the exact branch and manager bodies of a valid form', () => {
       bankCode: null,
       bankAccountNo: null,
       sepayAccountRef: null,
+      qrProvider: 'VietQR',
     },
     manager: { identifier: 'quanly-moi', password: 'mat-khau-dai-10' },
   });

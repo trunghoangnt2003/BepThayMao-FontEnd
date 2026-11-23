@@ -63,6 +63,7 @@ function firstServerMessage(error: ApiError): string | undefined {
   ],
   templateUrl: './reset-password-dialog.html',
   styleUrl: './reset-password-dialog.css',
+  host: { '(document:keydown.escape)': 'dismiss()' },
 })
 export class ResetPasswordDialog implements OnDestroy {
   protected readonly context = injectBrnDialogContext<BrnDialogContext<ResetPasswordContext>>();
@@ -152,6 +153,7 @@ export class ResetPasswordDialog implements OnDestroy {
 
   /** Cancel and "Đóng" both end here, so the password never outlives the dialog. */
   dismiss(): void {
+    if (this.submitting()) return;
     this.forget();
     this.context.close();
   }

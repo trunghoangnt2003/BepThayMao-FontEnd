@@ -11,6 +11,7 @@
   gap: 4px;
 }
 .head h1 {
+  text-wrap: balance;
   font-size: 2rem;
   font-weight: var(--weight-heavy);
 }
@@ -100,7 +101,7 @@ form {
 }
 .branches {
   display: grid;
-  gap: 10px;
+  gap: 12px;
   margin: 0;
   padding: 0;
   border: 0;
@@ -109,7 +110,7 @@ form {
   display: grid;
   grid-template-columns: 24px minmax(0, 1fr);
   gap: var(--space-sm);
-  padding: 14px var(--space-md);
+  padding: var(--space-md);
   border-radius: var(--radius-card);
   background: var(--color-paper);
   cursor: pointer;
@@ -121,7 +122,8 @@ form {
     var(--shadow-card);
 }
 .branch--off {
-  opacity: 0.55;
+  border-style: dashed;
+  background: var(--color-paper-3);
 }
 .branch input,
 .check input {
@@ -142,7 +144,7 @@ form {
   gap: var(--space-xs);
 }
 .tag {
-  padding: 3px 10px;
+  padding: 4px 12px;
   border-radius: var(--radius-pill);
   background: var(--dau);
   color: var(--cocoa);
@@ -199,8 +201,8 @@ form {
   color: var(--color-ink);
 }
 .edit {
-  min-height: 40px;
-  padding-inline: 14px;
+  min-height: 44px;
+  padding-inline: var(--space-md);
   border-radius: var(--radius-pill);
   font: inherit;
   font-size: var(--text-sm);
@@ -223,5 +225,21 @@ form {
   from {
     opacity: 0;
     transform: translateX(16px);
+  }
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+.btn:active:not(:disabled),
+.edit:active:not(:disabled) {
+  transform: translateY(1px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .step {
+    animation: none;
   }
 }

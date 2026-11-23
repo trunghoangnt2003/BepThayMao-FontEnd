@@ -29,6 +29,22 @@ function setup(): void {
   TestBed.inject(CartStore).set({ id: 'd1', name: 'Xôi xéo', price: 25000, category: 'XoiMan' }, 2);
 }
 
+it('cancels obsolete branch suggestions when the cart changes and on leaving checkout', async () => {
+  setup();
+  const fixture = TestBed.createComponent(CheckoutPage);
+  await fixture.whenStable();
+  const http = TestBed.inject(HttpTestingController);
+  const first = http.expectOne((request) => request.url.endsWith('/checkout/branch-options'));
+  TestBed.inject(CartStore).set({ id: 'd2', name: 'Xôi gà', price: 30000, category: 'XoiMan' }, 1);
+  await fixture.whenStable();
+  expect(first.cancelled).toBe(true);
+  const latest = http.expectOne((request) => request.url.endsWith('/checkout/branch-options'));
+  expect(latest.request.body).toMatchObject({ dishIds: ['d1', 'd2'] });
+  fixture.destroy();
+  expect(latest.cancelled).toBe(true);
+  http.verify();
+});
+
 function find(root: HTMLElement, selector: string): HTMLElement {
   const element = root.querySelector<HTMLElement>(selector);
   if (!element) throw new Error(`Không thấy ${selector}`);

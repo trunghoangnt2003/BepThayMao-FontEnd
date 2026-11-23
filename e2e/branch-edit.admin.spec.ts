@@ -15,6 +15,23 @@ async function openEditor(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Cơ sở Mẫu 3');
 }
 
+test('logout keeps the session when unsaved changes are kept', async ({ page }) => {
+  await openEditor(page);
+  const logouts: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().endsWith('/auth/logout')) logouts.push(request.url());
+  });
+  await page.getByLabel('Tên cơ sở', { exact: true }).fill('Chưa lưu');
+  await page.getByRole('button', { name: /Đăng xuất/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Ở lại', exact: true }).click();
+  await expect(page.getByLabel('Tên cơ sở', { exact: true })).toHaveValue('Chưa lưu');
+  expect(logouts).toEqual([]);
+  await page.getByRole('button', { name: /Đăng xuất/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Rời trang', exact: true }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  expect(logouts).toHaveLength(1);
+});
+
 test('owner opens a branch from the list, edits the name and sees the saved time @a11y', async ({
   page,
 }) => {

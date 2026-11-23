@@ -3,13 +3,20 @@ import { RouterLink } from '@angular/router';
 import { DishCategory, MenuDishDto } from '@bepthaymao/api-client';
 import { BtmClickSpark } from '@bepthaymao/ui';
 import { CartStore, formatVnd } from '../data-access/shop-data';
+import { optimizedImageUrl } from '../../../shared/media/optimized-images';
 
 /** Ảnh món chủ quán tải lên; chưa có ảnh thì là khung ánh bếp theo nhóm món (không dùng ảnh kho, Floor 8). */
 @Component({
   selector: 'cus-dish-thumb',
   template: `
     @if (imageUrl(); as src) {
-      <img [src]="src" [alt]="'Ảnh món ' + name()" loading="lazy" width="96" height="96" />
+      <img
+        [src]="optimizedImageUrl(src)"
+        [alt]="'Ảnh món ' + name()"
+        loading="lazy"
+        width="96"
+        height="96"
+      />
     } @else {
       <span class="swatch" [attr.data-category]="category()" aria-hidden="true"></span>
     }
@@ -52,6 +59,7 @@ import { CartStore, formatVnd } from '../data-access/shop-data';
   `,
 })
 export class DishThumb {
+  protected readonly optimizedImageUrl = optimizedImageUrl;
   readonly name = input.required<string>();
   readonly category = input.required<DishCategory>();
   readonly imageUrl = input<string | null | undefined>(null);

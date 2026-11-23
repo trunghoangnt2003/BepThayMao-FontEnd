@@ -88,8 +88,11 @@ describe('LookupPage with JavaScript', () => {
     await fixture.whenStable();
     expect(submit.defaultPrevented).toBe(true);
     const http = TestBed.inject(HttpTestingController);
+    const access = http.expectOne((item) => item.url.endsWith('/orders/BTMABC123/access'));
+    expect(access.request.body).toEqual({ phone: '0901234567' });
+    access.flush(null, { status: 204, statusText: 'No Content' });
     const request = http.expectOne((item) => item.url.endsWith('/orders/BTMABC123'));
-    expect(request.request.params.get('phone')).toBe('0901234567');
+    expect(request.request.params.has('phone')).toBe(false);
     request.flush({ order: { code: 'BTMABC123' }, payment: null });
     expect(navigate).toHaveBeenCalledWith(['/don', 'BTMABC123']);
   });

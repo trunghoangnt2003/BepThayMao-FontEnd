@@ -84,8 +84,12 @@ describe('OrderApi phone fallback', () => {
     const api = TestBed.inject(OrderApi);
     const http = TestBed.inject(HttpTestingController);
     const tracked = firstValueFrom(api.track('BTM123456', '0901234567'));
+    const access = http.expectOne((req) => req.url.endsWith('/orders/BTM123456/access'));
+    expect(access.request.method).toBe('POST');
+    expect(access.request.body).toEqual({ phone: '0901234567' });
+    access.flush(null, { status: 204, statusText: 'No Content' });
     const track = http.expectOne((req) => req.url.endsWith('/orders/BTM123456'));
-    expect(track.request.params.get('phone')).toBe('0901234567');
+    expect(track.request.params.has('phone')).toBe(false);
     track.flush({ order: { code: 'BTM123456' }, payment: null });
     expect((await tracked).order.code).toBe('BTM123456');
     const cancelled = firstValueFrom(api.cancel('BTM123456', '0901234567'));

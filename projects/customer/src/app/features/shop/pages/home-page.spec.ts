@@ -76,7 +76,8 @@ describe('HomePage (Đặt món)', () => {
     const { html } = await render();
     const cards = html.querySelectorAll('.hb-card');
     expect(cards.length).toBe(2);
-    expect(cards[0].querySelector('img')?.getAttribute('src')).toBe('/images/mon/xoi-ga-hop.jpg');
+    expect(cards[0].querySelector('img')?.getAttribute('src')).toBe('/images/mon/xoi-ga-hop.webp');
+    expect(cards[0].querySelector('img')?.getAttribute('fetchpriority')).toBe('high');
     expect(cards[0].querySelector('button.hb-cta')?.textContent).toContain('Đặt món ngay');
     expect(cards[1].querySelector('a.hb-cta')?.getAttribute('href')).toBe('/mon/d3');
     expect(html.querySelectorAll('.dots button').length).toBe(2);
@@ -86,7 +87,7 @@ describe('HomePage (Đặt món)', () => {
     const { html } = await render();
     const tiles = Array.from(html.querySelectorAll('.cats .cat'));
     expect(tiles.map((tile) => tile.textContent.trim())).toEqual(['Xôi mặn', 'Xôi ngọt', 'Chay']);
-    expect(tiles[0].querySelector('img')?.getAttribute('src')).toBe('/images/mon/xoi-ga-bat.jpg');
+    expect(tiles[0].querySelector('img')?.getAttribute('src')).toBe('/images/mon/xoi-ga-bat.webp');
     expect(tiles[1].querySelector('.cat-ic')).not.toBeNull();
   });
 

@@ -1,6 +1,24 @@
 /* Hallmark · shape: food ordering (khách) · genre: Gen Z hiện đại, ấm, sang · theme: Bếp Việt ấm (by request 2026-11-14, thay Chanh muối ở phía khách)
  * signature: tiêu đề sans đậm trộn chữ có chân nghiêng vàng, nút viên thuốc nảy nhẹ, khối nâu cacao bo tròn · critique: một màu nhấn, nền kem cho phần đọc, không nghiêng */
 :root {
+  --fd-red: #7b1725;
+  --fd-red-2: #a52b37;
+  --fd-gold: #d7ad62;
+  --fd-on-gold: #392817;
+  --fd-ink: #292321;
+  --fd-ink-2: #695f59;
+  --fd-tile: #f4e7d8;
+  --fd-line: #eadfd2;
+  --fd-line-2: #ddcfc1;
+  --fd-shadow: 0 4px 15px rgb(75 36 16 / 0.06);
+  --font-food-heading: 'Noto Serif', Georgia, serif;
+  --color-order-rule: oklch(97% 0.015 80 / 0.18);
+
+  --map-land: #f4eedf;
+  --map-water: #b7d7de;
+  --map-road: #a88b62;
+  --map-ink: #35291c;
+  --map-pin: #7b1725;
   --color-paper: oklch(96.5% 0.022 80);
   --color-paper-2: oklch(99.4% 0.008 85);
   --color-paper-3: oklch(93% 0.03 78);

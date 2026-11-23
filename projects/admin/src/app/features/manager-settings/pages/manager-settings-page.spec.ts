@@ -99,6 +99,7 @@ it('shows the owner-managed fields as a read-only list with "Chưa có" for empt
     ['Mã ngân hàng', 'VCB'],
     ['Số tài khoản', 'Chưa có'],
     ['Mã tham chiếu SePay', 'Chưa có'],
+    ['Kiểu QR thanh toán', 'VietQR'],
   ]);
   expect(root(fixture).textContent).toContain(
     'Muốn đổi các thông tin này, hãy liên hệ chủ sở hữu.',

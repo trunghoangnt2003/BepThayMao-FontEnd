@@ -57,7 +57,7 @@
 }
 .steps li {
   padding-top: var(--space-xs);
-  border-top: 5px solid oklch(97% 0.015 80 / 0.18);
+  border-top: 4px solid var(--color-order-rule);
   color: var(--on-cocoa-2);
   overflow-wrap: anywhere;
 }

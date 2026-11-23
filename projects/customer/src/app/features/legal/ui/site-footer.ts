@@ -123,6 +123,10 @@ function viDate(value: string): string {
       color: var(--on-cocoa);
       overflow-wrap: anywhere;
     }
+    a:focus-visible {
+      outline: 3px solid var(--on-cocoa);
+      outline-offset: 3px;
+    }
     .moit {
       justify-self: start;
       display: inline-flex;

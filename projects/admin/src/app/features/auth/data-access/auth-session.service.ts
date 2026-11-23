@@ -61,6 +61,9 @@ export class AuthSessionService implements TokenRefresher {
   logout(): Observable<void> {
     return this.api.logout().pipe(
       catchError(() => of(undefined)),
+      tap(() => {
+        this.store.clear();
+      }),
       finalize(() => {
         this.store.clear();
       }),

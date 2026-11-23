@@ -14,7 +14,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AccessTokenStore } from '@bepthaymao/core';
 import { filter } from 'rxjs';
-import { AuthSessionService } from './features/auth/data-access/auth-session.service';
 import { LineIconComponent, LineIconName } from './shared/icon/line-icon';
 
 interface NavItem {
@@ -109,7 +108,6 @@ export class App {
   );
   private readonly side = viewChild<ElementRef<HTMLElement>>('side');
   private readonly menuButton = viewChild<ElementRef<HTMLButtonElement>>('menuButton');
-  private readonly auth = inject(AuthSessionService);
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
@@ -181,8 +179,6 @@ export class App {
   }
 
   logout(): void {
-    this.auth.logout().subscribe(() => {
-      void this.router.navigateByUrl('/login');
-    });
+    void this.router.navigateByUrl('/logout');
   }
 }

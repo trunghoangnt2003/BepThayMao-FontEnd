@@ -24,6 +24,11 @@ const trustedProxyHeaders = [
 ];
 const angularApp = new AngularNodeAppEngine({ trustProxyHeaders: trustedProxyHeaders });
 app.get('/healthz', (_request, response) => response.type('text/plain').send('ok'));
+app.use('/don', (_request, response, next) => {
+  response.set('Content-Security-Policy', "img-src 'self' data: https://vietqr.app");
+  response.set('Referrer-Policy', 'no-referrer');
+  next();
+});
 
 /**
  * Form HTML thuần cho khách tắt JavaScript (POST /dat-hang). Đăng ký TRƯỚC express.static và

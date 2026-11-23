@@ -3,6 +3,8 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
+    "images:optimize": "node scripts/optimize-images.mjs",
+    "perf:lcp": "node scripts/measure-lcp.mjs",
     "lint": "eslint . --max-warnings 0 && prettier --check . && node scripts/check-suppressions.mjs",
     "lint:fix": "eslint . --fix && prettier --write .",
     "format": "prettier --write .",
@@ -53,6 +55,8 @@
     "express": "^5.1.0",
     "gsap": "3.12.5",
     "luxon": "3.7.2",
+    "maplibre-gl": "6.19.0",
+    "pmtiles": "4.5.0",
     "rxjs": "~7.8.0",
     "tailwindcss": "4.3.5",
     "tslib": "^2.3.0",
@@ -84,6 +88,7 @@
     "orval": "8.47.0",
     "prettier": "3.9.10",
     "puppeteer-core": "25.16.0",
+    "sharp": "0.35.5",
     "typescript": "6.0.3",
     "typescript-eslint": "8.72.1",
     "vitest": "5.1.0"

@@ -115,6 +115,24 @@ describe('phase one: choose a new password', () => {
   });
 });
 
+it('keeps the dialog and password while a reset is pending, then allows dismissal', async () => {
+  const pending = new Subject<void>();
+  resetPassword.mockReturnValue(pending);
+  const fixture = await mount();
+  type(fixture, 'mat-khau-moi-10');
+  submit(fixture);
+  await fixture.whenStable();
+  fixture.componentInstance.dismiss();
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+  expect(close).not.toHaveBeenCalled();
+  expect(field(fixture).value).toBe('mat-khau-moi-10');
+  pending.next();
+  pending.complete();
+  await fixture.whenStable();
+  expect(fixture.componentInstance.issued()).toBe('mat-khau-moi-10');
+  fixture.componentInstance.dismiss();
+  expect(close).toHaveBeenCalledOnce();
+});
 describe('phase one: the server answers', () => {
   it('shows the server message under the field when the password is rejected', async () => {
     resetPassword.mockReturnValue(

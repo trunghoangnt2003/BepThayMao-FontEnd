@@ -42,8 +42,8 @@ describe('App', () => {
       const html = fixture.nativeElement as HTMLElement;
       expect(html.textContent).toContain(role === 'Owner' ? 'Chủ sở hữu' : 'Quản lý cơ sở');
       html.querySelector<HTMLButtonElement>('button[aria-label^="Đăng xuất"]')?.click();
-      expect(logout).toHaveBeenCalledOnce();
-      expect(navigate).toHaveBeenCalledWith('/login');
+      expect(logout).not.toHaveBeenCalled();
+      expect(navigate).toHaveBeenCalledWith('/logout');
     },
   );
 
@@ -62,6 +62,21 @@ describe('App', () => {
     expect(html.querySelector('.nav__label')?.textContent).toContain('Tổng quan');
     localStorage.removeItem('btm.side');
   });
+});
+
+it('keeps the same outlet when the session changes so an action route is not activated twice', async () => {
+  TestBed.configureTestingModule({ imports: [App], providers: [provideCore(), provideRouter([])] });
+  const fixture = TestBed.createComponent(App);
+  await fixture.whenStable();
+  const html = fixture.nativeElement as HTMLElement;
+  const outlet = html.querySelector('router-outlet');
+  const store = TestBed.inject(AccessTokenStore);
+  store.set({ identifier: 'staff', role: 'Owner', accessToken: 'test-token' });
+  await fixture.whenStable();
+  expect(html.querySelector('router-outlet')).toBe(outlet);
+  store.clear();
+  await fixture.whenStable();
+  expect(html.querySelector('router-outlet')).toBe(outlet);
 });
 
 function el(root: HTMLElement, selector: string): HTMLElement {

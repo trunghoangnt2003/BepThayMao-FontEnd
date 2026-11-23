@@ -33,19 +33,21 @@ import { DishThumb } from '../../shop/ui/shop-ui';
                 @if (dish.description) {
                   <p>{{ dish.description }}</p>
                 }
-                <div class="ft">
+                <form class="ft" method="post" action="/gio-hang" (submit)="add(dish, $event)">
+                  <input type="hidden" name="returnTo" value="/dat-mon" />
                   <span class="price num">{{ formatVnd(dish.price) }}</span>
                   <button
                     class="add"
-                    type="button"
+                    type="submit"
+                    name="op"
+                    [value]="'add:' + dish.id"
                     [attr.aria-label]="'Thêm ' + dish.name + ' vào giỏ'"
-                    (click)="add(dish)"
                   >
                     <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                       <path d="M12 5v14M5 12h14" /></svg
                     >Thêm
                   </button>
-                </div>
+                </form>
               </div>
             </li>
           }
@@ -62,7 +64,8 @@ export class LandingFeatured {
   protected readonly added = signal('');
   private readonly cart = inject(CartStore);
 
-  protected add(dish: MenuDishDto): void {
+  protected add(dish: MenuDishDto, event: Event): void {
+    event.preventDefault();
     this.cart.set(dish, this.cart.quantityOf(dish.id) + 1);
     this.added.set(`Đã thêm ${dish.name} vào giỏ`);
   }

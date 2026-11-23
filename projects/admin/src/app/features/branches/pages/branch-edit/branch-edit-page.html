@@ -28,7 +28,7 @@
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <adm-branch-form [group]="form" />
       <div class="actions">
-        <button hlmBtn type="submit" [disabled]="submitting()">
+        <button hlmBtn type="submit" [disabled]="submitting() || toggling() || confirmingToggle()">
           @if (showProgress()) {
             Đang lưu…
           } @else {
@@ -48,7 +48,7 @@
         variant="outline"
         type="button"
         id="toggle-orders"
-        [disabled]="toggling()"
+        [disabled]="toggling() || submitting()"
         (click)="toggleActive()"
       >
         {{ branch()?.isActive ? 'Tắt nhận đơn' : 'Bật nhận đơn' }}

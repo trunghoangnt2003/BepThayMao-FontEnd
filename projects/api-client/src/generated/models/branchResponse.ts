@@ -5,6 +5,7 @@
  * API công khai nhận đơn đa cơ sở. Phiên bản nằm trong đường dẫn (/api/v1).
  * OpenAPI spec version: 1.0.0
  */
+import type { QrProvider } from './qrProvider';
 
 export interface BranchResponse {
   id: string;
@@ -26,4 +27,5 @@ export interface BranchResponse {
   sepayAccountRef: string | null;
   /** @nullable */
   managerIdentifier: string | null;
+  qrProvider?: QrProvider;
 }

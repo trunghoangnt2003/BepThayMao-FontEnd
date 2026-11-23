@@ -1,10 +1,11 @@
 <a class="skip-link" href="#main" (click)="focusMain($event)">Bỏ qua tới nội dung chính</a>
-@if (staffSession(); as session) {
-  <div
-    class="app"
-    [attr.data-collapsed]="collapsed() && !mobile()"
-    [attr.data-drawer]="drawerOpen() ? 'open' : 'closed'"
-  >
+<div
+  class="app"
+  [class.app--bare]="!staffSession()"
+  [attr.data-collapsed]="!!staffSession() && collapsed() && !mobile()"
+  [attr.data-drawer]="drawerOpen() ? 'open' : 'closed'"
+>
+  @if (staffSession(); as session) {
     <aside
       #side
       id="side"
@@ -50,7 +51,9 @@
         (click)="closeDrawer()"
       ></button>
     }
-    <div class="column" [attr.inert]="drawerOpen() ? '' : null">
+  }
+  <div class="column" [attr.inert]="drawerOpen() ? '' : null">
+    @if (staffSession(); as session) {
       <header class="top">
         <button
           #menuButton
@@ -82,9 +85,9 @@
           </button>
         </div>
       </header>
-      <main id="main" class="main" tabindex="-1"><router-outlet /></main>
-    </div>
+    }
+    <main id="main" class="main" [class.main--bare]="!staffSession()" tabindex="-1">
+      <router-outlet />
+    </main>
   </div>
-} @else {
-  <main id="main" class="main main--bare" tabindex="-1"><router-outlet /></main>
-}
+</div>

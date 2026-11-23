@@ -2,6 +2,11 @@ import { Routes } from '@angular/router';
 import { unsavedChangesGuard } from './features/branches/pages/branch-edit/unsaved-changes.guard';
 import { authGuard, homeGuard, loginGuard, roleGuard } from './shared/auth/auth.guards';
 export const routes: Routes = [
+  {
+    path: 'logout',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/auth/pages/logout-page').then((m) => m.LogoutPage),
+  },
   { path: '', pathMatch: 'full', canActivate: [homeGuard], children: [] },
   {
     path: 'login',

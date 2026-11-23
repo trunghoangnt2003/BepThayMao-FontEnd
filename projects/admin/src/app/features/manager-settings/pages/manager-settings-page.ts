@@ -95,6 +95,7 @@ export class ManagerSettingsPage {
       { label: 'Mã ngân hàng', value: text(view.bankCode) },
       { label: 'Số tài khoản', value: text(view.bankAccountNo) },
       { label: 'Mã tham chiếu SePay', value: text(view.sepayAccountRef) },
+      { label: 'Kiểu QR thanh toán', value: view.qrProvider ?? 'VietQR' },
     ];
   });
 

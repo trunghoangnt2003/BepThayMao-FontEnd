@@ -13,7 +13,11 @@ test('branch data and accessibility @a11y', async ({ page }, info) => {
       if (request.url().includes('/api/v1/branches')) browserRequests.push(request.url());
     });
     await page.goto('/co-so');
-    await expect(page.locator('article')).toHaveCount(2);
+    const response = await page.request.get('/api/v1/branches');
+    expect(response.ok()).toBe(true);
+    const branches: unknown = await response.json();
+    if (!Array.isArray(branches)) throw new Error('API branches kh?ng tr? danh s?ch');
+    await expect(page.locator('article')).toHaveCount(branches.length);
     await expect(page).toHaveTitle('Các cơ sở | Bếp Thầy Mão');
     await expect(page.locator('a[href="tel:+842800000001"]')).toBeVisible();
     expect(browserRequests).toEqual([]);

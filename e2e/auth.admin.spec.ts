@@ -7,7 +7,7 @@ test('owner signs in with memory-only credentials and signs out', async ({ page 
   await page.getByLabel('Tên đăng nhập', { exact: true }).fill('owner');
   await page.getByLabel('Mật khẩu', { exact: true }).fill('mock-password-only');
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
-  await expect(page).toHaveURL(/\/admin\/owner\/branches$/);
+  await expect(page).toHaveURL(/\/admin\/owner\/overview$/);
   await expect(page.getByText('Chủ sở hữu', { exact: true })).toBeVisible();
   expect(
     await page.evaluate(() => ({ local: localStorage.length, session: sessionStorage.length })),
@@ -47,7 +47,7 @@ test('login is accessible by keyboard and at six widths @a11y', async ({ page })
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Đăng nhập', exact: true })).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/admin\/owner\/branches$/);
+  await expect(page).toHaveURL(/\/admin\/owner\/overview$/);
   await page.reload();
   await expect(page.getByText('Chủ sở hữu', { exact: true })).toBeVisible();
 });

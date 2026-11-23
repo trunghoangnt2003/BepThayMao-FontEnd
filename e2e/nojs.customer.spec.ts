@@ -2,7 +2,11 @@ import { test, expect } from '@playwright/test';
 test.use({ javaScriptEnabled: false });
 test('directory contains real HTML without JavaScript', async ({ page }) => {
   await page.goto('/co-so');
-  await expect(page.locator('article')).toHaveCount(2);
+  const response = await page.request.get('/api/v1/branches');
+  expect(response.ok()).toBe(true);
+  const branches: unknown = await response.json();
+  if (!Array.isArray(branches)) throw new Error('API branches kh?ng tr? danh s?ch');
+  await expect(page.locator('article')).toHaveCount(branches.length);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/co-so$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Các cơ sở của Bếp Thầy Mão');
   await expect(page.locator('a[href="tel:+842800000001"]')).toBeVisible();

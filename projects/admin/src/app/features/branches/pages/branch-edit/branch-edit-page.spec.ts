@@ -78,6 +78,7 @@ const savedBody = {
   bankCode: 'VCB',
   bankAccountNo: '0123456789',
   sepayAccountRef: null,
+  qrProvider: 'VietQR',
 };
 
 describe('loading', () => {
@@ -99,6 +100,7 @@ describe('loading', () => {
       bankCode: 'VCB',
       bankAccountNo: '0123456789',
       sepayAccountRef: '',
+      qrProvider: 'VietQR',
     });
     expect(root(fixture).querySelector('#manager-identifier')).toBeNull();
     expect(root(fixture).querySelector('#manager-password')).toBeNull();
@@ -299,5 +301,50 @@ describe('resetting the manager password', () => {
       expect(document.querySelector('[role="dialog"]')).toBeNull();
     });
     expect(document.activeElement).toBe(button);
+  });
+});
+
+describe('branch writes are serialized', () => {
+  it('does not toggle while saving', async () => {
+    const pending = new Subject<unknown>();
+    update.mockReturnValue(pending);
+    const fixture = await mount();
+    fixture.componentInstance.submit();
+    await fixture.componentInstance.toggleActive();
+    expect(confirm).not.toHaveBeenCalled();
+    expect(update).toHaveBeenCalledTimes(1);
+    pending.next(saved);
+    pending.complete();
+  });
+
+  it('does not save or open another toggle while confirmation is pending', async () => {
+    let answer: (value: boolean) => void = () => undefined;
+    confirm.mockReturnValue(
+      new Promise<boolean>((resolve) => {
+        answer = resolve;
+      }),
+    );
+    const fixture = await mount();
+    const first = fixture.componentInstance.toggleActive();
+    fixture.componentInstance.submit();
+    await fixture.componentInstance.toggleActive();
+    expect(update).not.toHaveBeenCalled();
+    expect(confirm).toHaveBeenCalledTimes(1);
+    answer(true);
+    await first;
+    expect(update).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not save while a toggle request is pending', async () => {
+    const pending = new Subject<unknown>();
+    update.mockReturnValue(pending);
+    get.mockReturnValue(of({ ...saved, isActive: false }));
+    const fixture = await mount();
+    const toggled = fixture.componentInstance.toggleActive();
+    fixture.componentInstance.submit();
+    expect(update).toHaveBeenCalledTimes(1);
+    pending.next({ ...saved, isActive: true });
+    pending.complete();
+    await toggled;
   });
 });

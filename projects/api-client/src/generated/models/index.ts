@@ -57,6 +57,7 @@ export * from './policyKind';
 export * from './policySummaryDto';
 export * from './problemDetails';
 export * from './publicBranch';
+export * from './qrProvider';
 export * from './resetManagerPasswordRequest';
 export * from './shopContentDto';
 export * from './shopLegalDto';

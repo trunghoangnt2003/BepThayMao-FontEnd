@@ -7,6 +7,7 @@ import { CATEGORY_LABELS, CATEGORY_ORDER, HomeData, Loaded } from '../data-acces
 import { BannerStrip } from '../ui/banner-strip';
 import { FoodCard } from '../ui/food-card';
 import { CartBar } from '../ui/shop-ui';
+import { optimizedImageUrl } from '../../../shared/media/optimized-images';
 
 /**
  * Màn Đặt món theo bản thử: banner ảnh lớn, ô nhóm món (bấm để cuộn tới nhóm), "Món được yêu thích"
@@ -56,10 +57,15 @@ export class HomePage {
         label: CATEGORY_LABELS[value],
         lower: CATEGORY_LABELS[value].toLocaleLowerCase('vi'),
         dishes,
-        imageUrl: dishes.find((dish) => dish.imageUrl)?.imageUrl ?? null,
+        imageUrl: this.groupImage(dishes),
       };
     });
   });
+
+  private groupImage(dishes: readonly { imageUrl?: string | null }[]): string | null {
+    const url = dishes.find((dish) => dish.imageUrl)?.imageUrl;
+    return url ? optimizedImageUrl(url) : null;
+  }
 
   constructor() {
     inject(PageMeta).set({

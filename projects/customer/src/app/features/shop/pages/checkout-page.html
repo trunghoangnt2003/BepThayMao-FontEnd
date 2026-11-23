@@ -133,6 +133,7 @@
       }
       @case (2) {
         <section class="card step" aria-label="Chọn cơ sở">
+          <cus-delivery-map [position]="location()" (picked)="location.set($event)" />
           <button
             type="button"
             class="btn locate"
@@ -168,6 +169,7 @@
                     type="radio"
                     formControlName="branchId"
                     [value]="option.branchId"
+                    [attr.disabled]="option.acceptsOrders ? null : ''"
                     [id]="first ? 'branch-first' : 'branch-' + option.branchId"
                   />
                   <span class="branch-text">

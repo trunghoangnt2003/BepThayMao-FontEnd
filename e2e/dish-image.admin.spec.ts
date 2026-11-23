@@ -45,12 +45,21 @@ test('owner sees the uploaded photo on the customer menu after saving', async ({
   await page.getByLabel('Tải ảnh lên', { exact: true }).setInputFiles(SAMPLE_PHOTO);
   const imageUrl = await page.locator('.image-preview img').getAttribute('src');
   expect(imageUrl).toMatch(/^\/media\/mon\//);
+  const saved = page.waitForResponse(
+    (response) =>
+      /\/owner\/dishes\/?$/.test(new URL(response.url()).pathname) &&
+      response.request().method() === 'POST',
+  );
   await page.getByRole('button', { name: 'Thêm món', exact: true }).last().click();
-  const customer = process.env['E2E_CUSTOMER_URL'] ?? new URL('/', baseURL).origin;
-  await page.goto(`${customer}/dat-mon`);
-  const card = page.locator('img[src*="' + String(imageUrl) + '"]').first();
-  await expect(card).toBeVisible();
-  await removeDish(page, name);
+  expect((await saved).ok()).toBe(true);
+  try {
+    const customer = process.env['E2E_CUSTOMER_URL'] ?? new URL('/', baseURL).origin;
+    await page.goto(`${customer}/dat-mon`);
+    const card = page.locator('img[src*="' + String(imageUrl) + '"]').first();
+    await expect(card).toBeVisible();
+  } finally {
+    await removeDish(page, name);
+  }
 });
 
 const OVERSIZE = {

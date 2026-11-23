@@ -5,6 +5,7 @@
  * API công khai nhận đơn đa cơ sở. Phiên bản nằm trong đường dẫn (/api/v1).
  * OpenAPI spec version: 1.0.0
  */
+import type { QrProvider } from './qrProvider';
 
 export interface ManagerBranchView {
   phone: string;
@@ -21,4 +22,5 @@ export interface ManagerBranchView {
   bankCode: string | null;
   /** @nullable */
   sepayAccountRef: string | null;
+  qrProvider?: QrProvider;
 }

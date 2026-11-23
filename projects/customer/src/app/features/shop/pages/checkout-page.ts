@@ -33,6 +33,8 @@ import { CheckoutNojsForm } from '../ui/checkout-nojs-form';
 import { DishThumb, QtyStepper } from '../ui/shop-ui';
 import { StepProgress } from '../ui/step-progress';
 import { KitchenLoader } from '../../../shared/loader/kitchen-loader';
+import { Subscription } from 'rxjs';
+import { DeliveryMap } from '../ui/delivery-map';
 
 const STEPS: readonly { title: string; hint: string; label: string }[] = [
   { title: 'Giỏ hàng', hint: 'Xem lại món và số lượng.', label: 'Giỏ hàng' },
@@ -61,6 +63,7 @@ function isLoadedOptions(value: unknown): value is Loaded<BranchOptionDto[]> {
 @Component({
   selector: 'cus-checkout-page',
   imports: [
+    DeliveryMap,
     ReactiveFormsModule,
     RouterLink,
     DishThumb,
@@ -154,10 +157,15 @@ export class CheckoutPage {
       this.branchId.set(value);
       this.unavailable.set([]);
     });
-    effect(() => {
+    effect((onCleanup) => {
       const dishIds = this.cart.lines().map((line) => line.dishId);
       const location = this.location();
-      if (this.browser && dishIds.length > 0) this.loadOptions(dishIds, location);
+      if (this.browser && dishIds.length > 0) {
+        const request = this.loadOptions(dishIds, location);
+        onCleanup(() => {
+          request.unsubscribe();
+        });
+      }
     });
   }
 
@@ -174,8 +182,11 @@ export class CheckoutPage {
     return isLoadedOptions(data) ? data : null;
   }
 
-  private loadOptions(dishIds: string[], location: { lat: number; lng: number } | null): void {
-    this.api.branchOptions(dishIds, location).subscribe({
+  private loadOptions(
+    dishIds: string[],
+    location: { lat: number; lng: number } | null,
+  ): Subscription {
+    return this.api.branchOptions(dishIds, location).subscribe({
       next: (options) => {
         this.options.set(options);
         this.optionsError.set(false);

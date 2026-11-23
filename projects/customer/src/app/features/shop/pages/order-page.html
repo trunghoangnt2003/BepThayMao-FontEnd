@@ -81,6 +81,7 @@
           <h2 id="qr-h">Quét mã bằng ứng dụng ngân hàng</h2>
           <img
             [src]="payment.qrUrl"
+            referrerpolicy="no-referrer"
             width="256"
             height="256"
             [alt]="'Mã QR chuyển khoản ' + formatVnd(payment.amount) + ' cho đơn ' + order.code"

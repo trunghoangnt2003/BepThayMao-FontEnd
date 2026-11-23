@@ -30,6 +30,7 @@ export const BRANCH_FIELD_IDS = {
   bankCode: 'branch-bank-code',
   bankAccountNo: 'branch-bank-account',
   sepayAccountRef: 'branch-sepay',
+  qrProvider: 'branch-qr-provider',
 } as const;
 
 export type BranchFieldKey = keyof typeof BRANCH_FIELD_IDS;
@@ -58,6 +59,7 @@ export function createBranchFields() {
       bankCode: field(),
       bankAccountNo: field(),
       sepayAccountRef: field(),
+      qrProvider: field('VietQR'),
     },
     { validators: [timeOrderValidator] },
   );
@@ -128,6 +130,7 @@ const API_FIELD: Readonly<Partial<Record<string, BranchFieldKey>>> = {
   bankcode: 'bankCode',
   bankaccountno: 'bankAccountNo',
   sepayaccountref: 'sepayAccountRef',
+  qrprovider: 'qrProvider',
 };
 
 /** Puts server validation messages (`branch.<field>`) on the matching controls; returns how many landed. */
@@ -198,6 +201,7 @@ export function toBranchSettings(fields: BranchFieldsValue): BranchOwnerSettings
     bankCode: optional(fields.bankCode),
     bankAccountNo: optional(fields.bankAccountNo),
     sepayAccountRef: optional(fields.sepayAccountRef),
+    qrProvider: fields.qrProvider === 'SePay' ? 'SePay' : 'VietQR',
   };
 }
 
@@ -216,6 +220,7 @@ export function branchToFormValue(branch: BranchResponse): BranchFieldsValue {
     bankCode: branch.bankCode ?? '',
     bankAccountNo: branch.bankAccountNo ?? '',
     sepayAccountRef: branch.sepayAccountRef ?? '',
+    qrProvider: branch.qrProvider ?? 'VietQR',
   };
 }
 

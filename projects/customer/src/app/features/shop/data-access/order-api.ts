@@ -8,7 +8,7 @@ import {
 } from '@bepthaymao/api-client';
 import { OrdersService } from '@bepthaymao/api-client/endpoints';
 import { toApiError } from '@bepthaymao/core';
-import { Observable } from 'rxjs';
+import { Observable, switchMap } from 'rxjs';
 
 /** Lời gọi API của luồng đặt đơn; trang (view) không gọi client sinh tự động trực tiếp. */
 @Injectable({ providedIn: 'root' })
@@ -33,7 +33,9 @@ export class OrderApi {
 
   /** Không có `phone` thì API mở đơn bằng cookie `btm_don` (SSR chuyển tiếp, trình duyệt tự gửi). */
   track(code: string, phone?: string): Observable<OrderTrackingDto> {
-    return this.api.getOrder(code, phone ? { phone } : undefined);
+    return phone
+      ? this.api.grantOrderAccess(code, { phone }).pipe(switchMap(() => this.api.getOrder(code)))
+      : this.api.getOrder(code);
   }
 
   cancel(code: string, phone?: string): Observable<OrderDto> {

@@ -8,6 +8,9 @@
 .app[data-collapsed='true'] {
   grid-template-columns: var(--side-rail) minmax(0, 1fr);
 }
+.app.app--bare {
+  display: block;
+}
 .side {
   position: sticky;
   top: 0;

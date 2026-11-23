@@ -74,6 +74,7 @@ export class BranchEditPage implements HasUnsavedChanges {
   readonly submitting = signal(false);
   readonly showProgress = signal(false);
   readonly toggling = signal(false);
+  readonly confirmingToggle = signal(false);
   readonly failure = signal<ApiError | null>(null);
   readonly summary = signal<readonly FieldError[]>([]);
   readonly savedAt = signal<string | null>(null);
@@ -127,7 +128,7 @@ export class BranchEditPage implements HasUnsavedChanges {
 
   submit(): void {
     const current = this.branch();
-    if (this.submitting() || current === null) return;
+    if (this.submitting() || this.toggling() || this.confirmingToggle() || current === null) return;
     this.failure.set(null);
     if (this.form.invalid) {
       this.form.markAllAsTouched();
@@ -165,27 +166,29 @@ export class BranchEditPage implements HasUnsavedChanges {
   /** Off asks first; on runs at once. Either way only the last saved values plus `isActive` are sent. */
   async toggleActive(): Promise<void> {
     const current = this.branch();
-    if (current === null || this.toggling()) return;
+    if (current === null || this.toggling() || this.submitting() || this.confirmingToggle()) return;
+    this.confirmingToggle.set(true);
     const next = !current.isActive;
-    if (!next) {
-      const confirmed = await this.confirmDialog.confirm({
-        title: `Tắt nhận đơn cơ sở ${current.name}?`,
-        body: 'Cơ sở sẽ không được gán đơn mới cho tới khi bạn bật lại.',
-        confirmLabel: 'Tắt nhận đơn',
-        cancelLabel: 'Giữ nguyên',
-        danger: true,
-      });
-      if (!confirmed) return;
-    }
-    this.failure.set(null);
-    this.toggling.set(true);
     try {
+      if (!next) {
+        const confirmed = await this.confirmDialog.confirm({
+          title: `Tắt nhận đơn cơ sở ${current.name}?`,
+          body: 'Cơ sở sẽ không được gán đơn mới cho tới khi bạn bật lại.',
+          confirmLabel: 'Tắt nhận đơn',
+          cancelLabel: 'Giữ nguyên',
+          danger: true,
+        });
+        if (!confirmed) return;
+      }
+      this.toggling.set(true);
+      this.failure.set(null);
       this.accept(
         await firstValueFrom(this.service.update(this.id, toOwnerSettings(current, next))),
       );
     } catch (error) {
       this.handleSaveFailure(toApiError(error));
     } finally {
+      this.confirmingToggle.set(false);
       this.toggling.set(false);
     }
   }
@@ -200,7 +203,7 @@ export class BranchEditPage implements HasUnsavedChanges {
         branchId: this.id,
         branchName: current.name,
       },
-      HLM_DIALOG_OPTIONS,
+      { ...HLM_DIALOG_OPTIONS, disableClose: true, closeOnOutsidePointerEvents: false },
     );
   }
 

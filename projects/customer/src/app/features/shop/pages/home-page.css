@@ -1,35 +1,25 @@
 /* Hallmark · shape: màn Đặt món · theme: Đỏ mận (D, theo bản thử Biển Hiệu Phố 2026-11-17) · signature: banner ảnh đỏ mận chữ vàng nghiêng, ô nhóm món có ảnh, lưới thẻ nút + tròn · scope: /dat-mon */
 /* Hallmark · critique: màu qua token --fd-*, giá và ảnh là dữ liệu thật, mọi nút ≥ 44px, focus rõ trên nền sáng */
 :host {
-  --fd-red: #7b1725;
-  --fd-red-2: #a52b37;
-  --fd-gold: #d7ad62;
-  --fd-on-gold: #392817;
-  --fd-ink: #292321;
-  --fd-ink-2: #695f59;
-  --fd-tile: #f4e7d8;
-  --fd-line: #eadfd2;
-  --fd-line-2: #ddcfc1;
-  --fd-shadow: 0 4px 15px rgb(75 36 16 / 0.06);
   display: block;
 }
 .cats {
   display: grid;
   grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr));
-  gap: 10px;
-  margin: 14px 0 6px;
+  gap: 12px;
+  margin: 16px 0 8px;
 }
 .cat {
   display: grid;
   align-content: start;
   justify-items: center;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
   min-height: 44px;
-  padding: 8px 6px 10px;
+  padding: 8px 8px 12px;
   border: 1px solid var(--fd-line);
   border-radius: 16px;
-  background: #fff;
+  background: var(--color-paper-2);
   box-shadow: var(--fd-shadow);
   color: var(--fd-ink);
   font: 800 14px/1.2 var(--font-body);
@@ -57,29 +47,26 @@
   stroke-linejoin: round;
 }
 .fsec {
-  margin-top: 26px;
+  margin-top: 24px;
   scroll-margin-top: calc(var(--header-h) + 12px);
 }
 .fhead {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   margin-bottom: 12px;
 }
 .fhead h2 {
   min-width: 0;
   margin: 0;
   color: var(--fd-red);
-  font:
-    700 clamp(19px, 5vw, 30px) / 1.15 'Noto Serif',
-    Georgia,
-    serif;
+  font: 700 clamp(20px, 5vw, 30px) / 1.15 var(--font-food-heading);
   white-space: nowrap;
 }
 .star {
   flex: none;
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   fill: none;
   stroke: var(--fd-gold);
   stroke-width: 1.8;
@@ -108,7 +95,7 @@
 }
 .fempty {
   margin: 0;
-  padding: 18px;
+  padding: 16px;
   border: 1px dashed var(--fd-line-2);
   border-radius: 16px;
   color: var(--fd-ink-2);
