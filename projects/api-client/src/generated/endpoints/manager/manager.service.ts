@@ -28,9 +28,11 @@ import type {
   BranchSettingsRequest,
   DishAvailabilityRequest,
   ListManagerOrdersParams,
+  ListManagerPaymentsParams,
   ManagerBranchView,
   OrderDto,
-  OverviewDto
+  OverviewDto,
+  PaymentView
 } from '../../models';
 
 import type {
@@ -228,6 +230,42 @@ export class ManagerService {
     );
   }
 /**
+ * Chỉ giao dịch được ánh xạ đúng cơ sở của Manager.
+ * @summary Sổ thanh toán cơ sở
+ */
+ listManagerPayments<TData = PaymentView[]>(params?: ListManagerPaymentsParams, options?: HttpClientBodyOptions): Observable<TData>;
+ listManagerPayments<TData = PaymentView[]>(params?: ListManagerPaymentsParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ listManagerPayments<TData = PaymentView[]>(params?: ListManagerPaymentsParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  listManagerPayments<TData = PaymentView[]>(
+    params?: ListManagerPaymentsParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    const filteredParams = filterParams({...params, ...options?.params}, new Set<string>([]));
+
+    if (options?.observe === 'events') {
+      return this.http.get<TData>(
+      `/api/v1/manager/payments`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+        params: filteredParams,}
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get<TData>(
+      `/api/v1/manager/payments`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+        params: filteredParams,}
+    );
+    }
+
+    return this.http.get<TData>(
+      `/api/v1/manager/payments`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+        params: filteredParams,}
+    );
+  }
+/**
  * Chỉ vai trò BranchManager; cơ sở lấy từ claim branch_id, không nhận mã cơ sở trong đường dẫn hay thân.
  * @summary Thông số của cơ sở mình
  */
@@ -377,6 +415,7 @@ export class ManagerService {
 
 export type ListManagerOrdersClientResult = NonNullable<OrderDto[]>
 export type GetManagerOverviewClientResult = NonNullable<OverviewDto>
+export type ListManagerPaymentsClientResult = NonNullable<PaymentView[]>
 export type GetManagerBranchSettingsClientResult = NonNullable<ManagerBranchView>
 export type UpdateManagerBranchSettingsClientResult = NonNullable<ManagerBranchView>
 export type ListManagerDishesClientResult = NonNullable<BranchDishDto[]>

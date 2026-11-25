@@ -154,7 +154,7 @@ dd.num {
   min-height: var(--control-h);
   width: 100%;
   min-width: 0;
-  border: var(--rule-hair) solid var(--color-rule-2);
+  border: var(--rule-hair) solid var(--color-muted);
   border-radius: var(--radius-control);
   background: var(--color-paper-2);
   color: var(--color-ink);

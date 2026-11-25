@@ -299,6 +299,41 @@ app.put('/api/v1/manager/branch/settings', managerOnly, (request, response) => {
   Object.assign(managerView, body);
   return response.json(managerView);
 });
+// Fixture SSR cho trạng thái thanh toán; chỉ tồn tại trong harness E2E, không đưa vào ứng dụng.
+app.get('/api/v1/orders/:code', (request, response) => {
+  const states = {
+    BTMEXP234: ['Cancelled', 'Unpaid', 'Expired'],
+    BTMCAN234: ['Cancelled', 'LatePaid', 'ByCustomer'],
+    BTMLAT234: ['Paid', 'LatePaid', null],
+  };
+  const state = states[request.params.code];
+  if (!state) return response.status(404).json({ title: 'Not Found' });
+  return response.set('Cache-Control', 'no-store').json({
+    order: {
+      id: '019a5dc0-0001-7000-8000-000000000020',
+      code: request.params.code,
+      branchId: ownerBranches[0].id,
+      branchName: ownerBranches[0].name,
+      status: state[0],
+      paymentStatus: state[1],
+      cancellationKind: state[2],
+      isNextDay: false,
+      deliveryDate: '2026-11-25',
+      distanceKm: null,
+      itemsTotal: 40000,
+      expiresAt: '2026-01-01T00:15:00Z',
+      latePayment: state[1] === 'LatePaid',
+      paidAt: state[1] === 'LatePaid' ? '2026-01-01T00:16:00Z' : null,
+      items: [{ dishName: 'Xôi gà', quantity: 1, unitPrice: 40000, lineTotal: 40000 }],
+      createdAt: '2026-01-01T00:00:00Z',
+      customerName: null,
+      customerPhone: null,
+      deliveryAddress: null,
+      note: null,
+    },
+    payment: null,
+  });
+});
 app.use('/admin', express.static(resolve('dist/admin/browser')));
 app.get('/admin/{*path}', (_request, response) =>
   response.sendFile(resolve('dist/admin/browser/index.html')),

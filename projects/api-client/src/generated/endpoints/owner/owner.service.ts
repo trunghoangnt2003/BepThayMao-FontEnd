@@ -30,6 +30,7 @@ import type {
   BranchDishDto,
   BranchOwnerSettingsRequest,
   BranchResponse,
+  ConfirmPaymentRequest,
   CreateBranchRequest,
   DishAvailabilityRequest,
   DishDto,
@@ -37,9 +38,11 @@ import type {
   GetOwnerOverviewParams,
   LegalInputRequest,
   ListOwnerOrdersParams,
+  ListOwnerPaymentsParams,
   OrderDto,
   OverviewDto,
   OwnerLegalDto,
+  PaymentView,
   PolicyDto,
   PolicyInputRequest,
   ResetManagerPasswordRequest,
@@ -239,6 +242,83 @@ export class OwnerService {
 
     return this.http.get<TData>(
       `/api/v1/owner/overview`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+        params: filteredParams,}
+    );
+  }
+/**
+ * Ghi chú tùy chọn; chỉ Owner được xác nhận, có audit.
+ * @summary Owner xác nhận thanh toán
+ */
+ confirmOrderPayment<TData = OrderDto>(orderId: string,
+    confirmPaymentRequest: ConfirmPaymentRequest, options?: HttpClientBodyOptions): Observable<TData>;
+ confirmOrderPayment<TData = OrderDto>(orderId: string,
+    confirmPaymentRequest: ConfirmPaymentRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ confirmOrderPayment<TData = OrderDto>(orderId: string,
+    confirmPaymentRequest: ConfirmPaymentRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  confirmOrderPayment<TData = OrderDto>(
+    orderId: string,
+    confirmPaymentRequest: ConfirmPaymentRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.post<TData>(
+      `/api/v1/owner/orders/${orderId}/confirm-payment`,
+      confirmPaymentRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.post<TData>(
+      `/api/v1/owner/orders/${orderId}/confirm-payment`,
+      confirmPaymentRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.post<TData>(
+      `/api/v1/owner/orders/${orderId}/confirm-payment`,
+      confirmPaymentRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
+ * Giao dịch phân trang, không trả raw payload.
+ * @summary Sổ thanh toán của Owner
+ */
+ listOwnerPayments<TData = PaymentView[]>(params?: ListOwnerPaymentsParams, options?: HttpClientBodyOptions): Observable<TData>;
+ listOwnerPayments<TData = PaymentView[]>(params?: ListOwnerPaymentsParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ listOwnerPayments<TData = PaymentView[]>(params?: ListOwnerPaymentsParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  listOwnerPayments<TData = PaymentView[]>(
+    params?: ListOwnerPaymentsParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    const filteredParams = filterParams({...params, ...options?.params}, new Set<string>([]));
+
+    if (options?.observe === 'events') {
+      return this.http.get<TData>(
+      `/api/v1/owner/payments`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+        params: filteredParams,}
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get<TData>(
+      `/api/v1/owner/payments`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+        params: filteredParams,}
+    );
+    }
+
+    return this.http.get<TData>(
+      `/api/v1/owner/payments`,{
     ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
         params: filteredParams,}
@@ -994,6 +1074,8 @@ formData.append(`file`, uploadDishImageBody.file);
 
 export type ListOwnerOrdersClientResult = NonNullable<OrderDto[]>
 export type GetOwnerOverviewClientResult = NonNullable<OverviewDto>
+export type ConfirmOrderPaymentClientResult = NonNullable<OrderDto>
+export type ListOwnerPaymentsClientResult = NonNullable<PaymentView[]>
 export type ListOwnerBranchesClientResult = NonNullable<BranchResponse[]>
 export type CreateOwnerBranchClientResult = NonNullable<BranchResponse>
 export type GetOwnerBranchClientResult = NonNullable<BranchResponse>

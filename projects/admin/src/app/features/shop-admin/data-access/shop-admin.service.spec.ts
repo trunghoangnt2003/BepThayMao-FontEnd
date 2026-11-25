@@ -97,3 +97,48 @@ describe('ShopAdminService dish image upload', () => {
     expect(imageUrl).toBe('/media/mon/abc.webp');
   });
 });
+
+describe('ShopAdminService payment operations', () => {
+  let http: HttpTestingController;
+  let service: ShopAdminService;
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    http = TestBed.inject(HttpTestingController);
+    service = TestBed.inject(ShopAdminService);
+  });
+  afterEach(() => {
+    http.verify();
+  });
+  it('uses owner-only confirmation with optional note and scopes payment ledgers', () => {
+    TestBed.inject(AccessTokenStore).set({
+      identifier: 'owner',
+      role: 'Owner',
+      accessToken: 'token',
+    });
+    service.confirmPayment('o1', '').subscribe();
+    const confirm = http.expectOne('/api/v1/owner/orders/o1/confirm-payment');
+    expect(confirm.request.body).toEqual({ note: null });
+    confirm.flush({});
+    service.confirmPayment('o2', 'Đã kiểm tra').subscribe();
+    const noted = http.expectOne('/api/v1/owner/orders/o2/confirm-payment');
+    expect(noted.request.body).toEqual({ note: 'Đã kiểm tra' });
+    noted.flush({});
+    service.payments(2).subscribe();
+    const ownerLedger = http.expectOne((request) => request.url === '/api/v1/owner/payments');
+    expect(ownerLedger.request.params.get('page')).toBe('2');
+    ownerLedger.flush([]);
+    TestBed.inject(AccessTokenStore).set({
+      identifier: 'manager',
+      role: 'BranchManager',
+      accessToken: 'token',
+    });
+    service.payments().subscribe();
+    http.expectOne((request) => request.url === '/api/v1/manager/payments').flush([]);
+    service.orders(null, null, 'LatePaid').subscribe();
+    const filtered = http.expectOne((request) => request.url === '/api/v1/manager/orders');
+    expect(filtered.request.params.get('paymentStatus')).toBe('LatePaid');
+    filtered.flush([]);
+  });
+});

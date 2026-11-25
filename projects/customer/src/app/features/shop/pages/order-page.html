@@ -42,8 +42,10 @@
     @if (tracking(); as value) {
       @let order = value.order;
       <h1 tabindex="-1">
-        @if (value.payment) {
+        @if (paymentOpen()) {
           Thanh toán đơn hàng
+        } @else if (expired()) {
+          Đơn đã hết hạn
         } @else if (order.status === 'Cancelled') {
           Đơn đã hủy
         } @else if (order.status === 'PendingPayment') {
@@ -57,7 +59,9 @@
       }
       <section class="status">
         <span class="small">Đơn {{ order.code }}, {{ order.branchName }}</span>
-        <strong class="big">{{ labels[order.status] }}</strong>
+        <strong class="big" role="status">{{
+          expired() ? 'Đơn đã hết hạn' : labels[order.status]
+        }}</strong>
         @if (order.status !== 'Cancelled') {
           <ol class="steps" aria-label="Tiến trình đơn">
             @for (item of steps; track item; let index = $index) {
@@ -65,7 +69,7 @@
             }
           </ol>
         }
-        @if (value.payment && expireAt()) {
+        @if (paymentOpen() && expireAt()) {
           <div class="timer">
             <span role="timer" aria-live="off" class="num count">{{ remaining() }}</span>
             <span class="small">Thanh toán trước {{ expireAt() }}</span>
@@ -76,7 +80,7 @@
         }
       </section>
 
-      @if (value.payment; as payment) {
+      @if (paymentOpen(); as payment) {
         <section class="card qr" aria-labelledby="qr-h">
           <h2 id="qr-h">Quét mã bằng ứng dụng ngân hàng</h2>
           <img
@@ -125,6 +129,21 @@
         </section>
       }
 
+      @if (expired()) {
+        <section class="card" aria-label="Đơn hết hạn">
+          <p>
+            Đơn đã hết hạn thanh toán. Nếu bạn đã chuyển khoản, hệ thống sẽ cập nhật khi nhận được
+            tiền.
+          </p>
+          <a class="btn" routerLink="/dat-mon">Đặt lại</a>
+          <a class="btn" [href]="'/don/' + order.code">Kiểm tra thanh toán</a>
+        </section>
+      }
+      @if (order.status === 'Cancelled' && order.paymentStatus !== 'Unpaid') {
+        <p class="card" role="status">
+          Đã ghi nhận tiền cho đơn đã hủy. Vui lòng liên hệ cơ sở để được xử lý.
+        </p>
+      }
       <section class="card" aria-labelledby="items-h">
         <h2 id="items-h">Món đã đặt</h2>
         <ul class="lines">
@@ -141,7 +160,7 @@
         <p class="small">Phí ship trả riêng khi nhận hàng.</p>
       </section>
 
-      @if (value.payment) {
+      @if (paymentOpen()) {
         <section class="danger">
           <!-- Có JS: nút và hộp xác nhận. Không JS: form HTML thật với ô xác nhận bắt buộc (CSS chọn một trong hai). -->
           <div class="cancel-js">

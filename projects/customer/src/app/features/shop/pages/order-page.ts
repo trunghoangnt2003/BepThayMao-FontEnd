@@ -12,6 +12,8 @@ import {
   TransferState,
 } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, EMPTY, exhaustMap, filter, retry, timer } from 'rxjs';
 import { RouterLink } from '@angular/router';
 import { OrderStatus, OrderTrackingDto } from '@bepthaymao/api-client';
 import { toApiError } from '@bepthaymao/core';
@@ -76,6 +78,22 @@ export class OrderPage implements OnInit {
   /** Lỗi từ BFF sau một POST /don/:code/huy bị từ chối (không JS); chỉ có khi trang được render lại. */
   protected readonly serverCancelError = this.readCancelError();
   protected readonly phoneForm = inject(NonNullableFormBuilder).group({ phone: [''] });
+  protected readonly paymentOpen = computed(() => {
+    const value = this.tracking();
+    return value?.payment &&
+      value.order.status === 'PendingPayment' &&
+      Date.parse(value.order.expiresAt) > this.now()
+      ? value.payment
+      : null;
+  });
+  protected readonly expired = computed(() => {
+    const order = this.tracking()?.order;
+    return (
+      !!order &&
+      ((order.status === 'Cancelled' && order.cancellationKind === 'Expired') ||
+        (order.status === 'PendingPayment' && Date.parse(order.expiresAt) <= this.now()))
+    );
+  });
   private phone = '';
 
   protected readonly remaining = computed(() => {
@@ -112,12 +130,32 @@ export class OrderPage implements OnInit {
 
   ngOnInit(): void {
     if (this.browser) {
-      const timer = setInterval(() => {
+      const ticker = setInterval(() => {
         this.now.set(Date.now());
       }, 1000);
       this.destroyRef.onDestroy(() => {
-        clearInterval(timer);
+        clearInterval(ticker);
       });
+    }
+    if (this.browser) {
+      timer(5000, 5000)
+        .pipe(
+          filter(() => this.state() === 'ready'),
+          exhaustMap(() =>
+            this.api.track(this.code()).pipe(
+              retry({
+                count: 5,
+                delay: (_error: unknown, count: number) =>
+                  timer(Math.min(60000, 5000 * 2 ** count)),
+              }),
+              catchError(() => EMPTY),
+            ),
+          ),
+          takeUntilDestroyed(this.destroyRef),
+        )
+        .subscribe((value) => {
+          this.tracking.set(value);
+        });
     }
     this.openByCookie();
   }
@@ -137,23 +175,26 @@ export class OrderPage implements OnInit {
    * từ HTTP transfer cache). Không mở được thì dùng số điện thoại đã nhớ trong phiên, rồi mới hỏi.
    */
   private openByCookie(): void {
-    this.api.track(this.code()).subscribe({
-      next: (tracking) => {
-        this.tracking.set(tracking);
-        this.state.set('ready');
-      },
-      error: (error: unknown) => {
-        const notFound = toApiError(error).status === 404;
-        const remembered = this.browser ? this.cart.phoneFor(this.code().toUpperCase()) : null;
-        if (notFound && remembered) {
-          this.load(remembered);
-          return;
-        }
-        const next: PageState = notFound ? 'ask-phone' : 'error';
-        this.state.set(next);
-        if (!this.browser) this.transfer.set(SERVER_STATE, next);
-      },
-    });
+    this.api
+      .track(this.code())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (tracking) => {
+          this.tracking.set(tracking);
+          this.state.set('ready');
+        },
+        error: (error: unknown) => {
+          const notFound = toApiError(error).status === 404;
+          const remembered = this.browser ? this.cart.phoneFor(this.code().toUpperCase()) : null;
+          if (notFound && remembered) {
+            this.load(remembered);
+            return;
+          }
+          const next: PageState = notFound ? 'ask-phone' : 'error';
+          this.state.set(next);
+          if (!this.browser) this.transfer.set(SERVER_STATE, next);
+        },
+      });
   }
 
   protected submitPhone(): void {
@@ -164,16 +205,19 @@ export class OrderPage implements OnInit {
   private load(phone: string): void {
     this.phone = phone;
     this.state.set('loading');
-    this.api.track(this.code(), phone).subscribe({
-      next: (tracking) => {
-        this.tracking.set(tracking);
-        this.state.set('ready');
-        this.cart.rememberOrder(tracking.order.code, phone);
-      },
-      error: (error: unknown) => {
-        this.state.set(toApiError(error).status === 404 ? 'not-found' : 'error');
-      },
-    });
+    this.api
+      .track(this.code(), phone)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (tracking) => {
+          this.tracking.set(tracking);
+          this.state.set('ready');
+          this.cart.rememberOrder(tracking.order.code, phone);
+        },
+        error: (error: unknown) => {
+          this.state.set(toApiError(error).status === 404 ? 'not-found' : 'error');
+        },
+      });
   }
 
   protected async copy(label: string, value: string): Promise<void> {

@@ -22,7 +22,7 @@ function tracking(status: OrderStatus, withPayment: boolean): OrderTrackingDto {
       deliveryDate: '2026-11-22',
       distanceKm: null,
       itemsTotal: 50000,
-      expiresAt: '2026-11-22T10:00:00Z',
+      expiresAt: new Date(Date.now() + 600000).toISOString(),
       latePayment: false,
       items: [{ dishName: 'Xôi xéo', unitPrice: 25000, quantity: 2, lineTotal: 50000 }],
       createdAt: '2026-11-22T09:00:00Z',
@@ -36,7 +36,7 @@ function tracking(status: OrderStatus, withPayment: boolean): OrderTrackingDto {
           qrUrl: 'https://img.example/qr.png',
           amount: 50000,
           transferContent: CODE,
-          expiresAt: '2026-11-22T10:00:00Z',
+          expiresAt: new Date(Date.now() + 600000).toISOString(),
         }
       : null,
   };
@@ -123,5 +123,47 @@ describe('OrderPage without JavaScript: cancel form', () => {
   it('shows the cancelled state after a successful cancel', async () => {
     const { html } = await render(tracking('Cancelled', false));
     expect(html.textContent).toContain('Đã hủy');
+  });
+});
+
+describe('Payment expiry', () => {
+  it('hides the QR exactly at the payment deadline before a worker sweep', async () => {
+    const now = Date.parse('2026-11-25T03:00:00Z');
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now);
+    try {
+      const value = tracking('PendingPayment', true);
+      value.order.expiresAt = new Date(now).toISOString();
+      const { html } = await render(value);
+      expect(html.querySelector('.qr img')).toBeNull();
+      expect(html.querySelector('h1')?.textContent).toContain('Đơn đã hết hạn');
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it('recognizes automatic expiry from cancellationKind without a free-text cancel reason', async () => {
+    const value = tracking('Cancelled', false);
+    value.order.cancellationKind = 'Expired';
+    const { html } = await render(value);
+    expect(html.querySelector('h1')?.textContent).toContain('Đơn đã hết hạn');
+    expect(html.querySelector('a[href="/dat-mon"]')?.textContent).toContain('Đặt lại');
+  });
+
+  it('does not mistake a customer cancellation reason for automatic expiry', async () => {
+    const value = tracking('Cancelled', false);
+    value.order.cancellationKind = 'ByCustomer';
+    Object.assign(value.order, { cancelReason: 'expired' });
+    const { html } = await render(value);
+    expect(html.querySelector('h1')?.textContent).toContain('Đơn đã hủy');
+    expect(html.textContent).not.toContain('Đơn đã hết hạn');
+  });
+
+  it('hides an expired QR even when the worker has not swept the order yet', async () => {
+    const value = tracking('PendingPayment', true);
+    value.order.expiresAt = new Date(Date.now() - 1000).toISOString();
+    const { html } = await render(value);
+    expect(html.querySelector('.qr img')).toBeNull();
+    expect(html.textContent).toContain('Đơn đã hết hạn');
+    expect(html.querySelector('a[href="/dat-mon"]')?.textContent).toContain('Đặt lại');
   });
 });

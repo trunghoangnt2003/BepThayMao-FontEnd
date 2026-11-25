@@ -9,6 +9,8 @@ import {
   LegalInputRequest,
   OrderDto,
   OrderStatus,
+  PaymentStatus,
+  PaymentView,
   OwnerLegalDto,
   PolicyDto,
   PolicyKind,
@@ -43,12 +45,26 @@ export class ShopAdminService {
     return this.isOwner() ? this.owner.listOwnerBranches() : of([]);
   }
 
-  orders(branchId: string | null, status: OrderStatus | null): Observable<OrderDto[]> {
+  orders(
+    branchId: string | null,
+    status: OrderStatus | null,
+    paymentStatus: PaymentStatus | null = null,
+  ): Observable<OrderDto[]> {
     // Tham số query bỏ qua khi không lọc (client sinh tự động nhận undefined, không nhận null).
-    const filters = { ...(status ? { status } : {}) };
+    const filters = { ...(paymentStatus ? { paymentStatus } : {}), ...(status ? { status } : {}) };
     return this.isOwner()
       ? this.owner.listOwnerOrders({ ...filters, ...(branchId ? { branchId } : {}) })
       : this.manager.listManagerOrders(filters);
+  }
+
+  confirmPayment(orderId: string, note: string): Observable<OrderDto> {
+    return this.owner.confirmOrderPayment(orderId, { note: note || null });
+  }
+
+  payments(page = 1): Observable<PaymentView[]> {
+    return this.isOwner()
+      ? this.owner.listOwnerPayments({ page })
+      : this.manager.listManagerPayments({ page });
   }
 
   stock(branchId: string | null): Observable<BranchDishDto[]> {

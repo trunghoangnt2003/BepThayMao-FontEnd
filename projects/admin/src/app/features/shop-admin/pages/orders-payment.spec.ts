@@ -1,0 +1,253 @@
+import { TestBed } from '@angular/core/testing';
+import { OrderDto } from '@bepthaymao/api-client';
+import { of, Subject, throwError } from 'rxjs';
+import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
+import { ShopAdminService } from '../data-access/shop-admin.service';
+import { OrdersPage } from './orders-page';
+
+const order: OrderDto = {
+  id: 'o1',
+  code: 'BTMABC234',
+  branchId: 'b1',
+  branchName: 'Cơ sở',
+  status: 'PendingPayment',
+  paymentStatus: 'Unpaid',
+  isNextDay: false,
+  deliveryDate: '2026-11-23',
+  distanceKm: null,
+  itemsTotal: 40000,
+  expiresAt: '2030-01-01T00:00:00Z',
+  latePayment: false,
+  items: [],
+  createdAt: '2026-11-23T00:00:00Z',
+  customerName: 'Khách',
+  customerPhone: '0900000000',
+  deliveryAddress: 'Địa chỉ',
+  note: null,
+};
+let owner = true;
+const confirmPayment = vi.fn();
+const dialog = vi.fn(() => Promise.resolve(true));
+const orders = vi.fn(() => of([order]));
+const payments = vi.fn<ShopAdminService['payments']>(() => of([]));
+beforeEach(() => {
+  owner = true;
+  confirmPayment.mockReset();
+  dialog.mockReset();
+  dialog.mockResolvedValue(true);
+  orders.mockReset();
+  orders.mockReturnValue(of([order]));
+  payments.mockReset();
+  payments.mockReturnValue(of([]));
+  TestBed.configureTestingModule({
+    providers: [
+      {
+        provide: ShopAdminService,
+        useValue: {
+          isOwner: () => owner,
+          branches: () => of([]),
+          orders,
+          payments,
+          confirmPayment,
+        },
+      },
+      { provide: ConfirmDialog, useValue: { confirm: dialog } },
+    ],
+  });
+});
+async function render() {
+  const fixture = TestBed.createComponent(OrdersPage);
+  fixture.detectChanges();
+  await fixture.whenStable();
+  const html = fixture.nativeElement as HTMLElement;
+  const open = Array.from(html.querySelectorAll('button')).find((button) =>
+    button.textContent.includes(order.code),
+  );
+  open?.click();
+  fixture.detectChanges();
+  await fixture.whenStable();
+  return { fixture, html };
+}
+it('clears the previous order note when selecting another order', async () => {
+  orders.mockReturnValue(of([order, { ...order, id: 'o2', code: 'BTMDEF456' }]));
+  const { fixture, html } = await render();
+  const note = html.querySelector<HTMLTextAreaElement>('#payment-note');
+  if (!note) throw new Error('Missing note field');
+  note.value = 'Ghi chú riêng cho đơn đầu';
+  note.dispatchEvent(new Event('input'));
+  await fixture.whenStable();
+  Array.from(html.querySelectorAll('button'))
+    .find((button) => button.textContent.trim() === 'BTMDEF456')
+    ?.click();
+  fixture.detectChanges();
+  await fixture.whenStable();
+  expect(html.querySelector<HTMLTextAreaElement>('#payment-note')?.value).toBe('');
+});
+
+it('allows the Owner to settle an automatically expired order using cancellationKind', async () => {
+  orders.mockReturnValue(of([{ ...order, status: 'Cancelled', cancellationKind: 'Expired' }]));
+  const { html } = await render();
+  expect(html.textContent).toContain('Xác nhận đã thanh toán');
+});
+
+it('never settles a customer-cancelled order even when its free-text reason says expired', async () => {
+  orders.mockReturnValue(
+    of([
+      { ...order, status: 'Cancelled', cancellationKind: 'ByCustomer', cancelReason: 'expired' },
+    ]),
+  );
+  const { html } = await render();
+  expect(html.textContent).not.toContain('Xác nhận đã thanh toán');
+});
+
+describe('Owner payment confirmation', () => {
+  it('offers confirmation only to Owner', async () => {
+    const { html } = await render();
+    expect(html.textContent).toContain('Xác nhận đã thanh toán');
+  });
+  it('does not offer confirmation to Manager', async () => {
+    owner = false;
+    const { html } = await render();
+    expect(html.textContent).not.toContain('Xác nhận đã thanh toán');
+  });
+  it('asks before sending, accepts an empty note and prevents duplicate requests', async () => {
+    const pending = new Subject<OrderDto>();
+    confirmPayment.mockReturnValue(pending);
+    const { fixture, html } = await render();
+    const button = Array.from(html.querySelectorAll('button')).find((item) =>
+      item.textContent.includes('Xác nhận đã thanh toán'),
+    );
+    expect(button).toBeDefined();
+    button?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    button?.click();
+    await fixture.whenStable();
+    expect(dialog).toHaveBeenCalledTimes(1);
+    expect(confirmPayment).toHaveBeenCalledTimes(1);
+    expect(confirmPayment).toHaveBeenCalledWith('o1', '');
+    pending.next({ ...order, status: 'Paid', paymentStatus: 'Paid' });
+    pending.complete();
+    fixture.detectChanges();
+    expect(html.textContent).toContain('Đã thanh toán');
+  });
+});
+
+it('can cancel the confirmation before sending anything', async () => {
+  dialog.mockResolvedValue(false);
+  const { fixture, html } = await render();
+  Array.from(html.querySelectorAll('button'))
+    .find((button) => button.textContent.includes('Xác nhận đã thanh toán'))
+    ?.click();
+  await fixture.whenStable();
+  expect(confirmPayment).not.toHaveBeenCalled();
+});
+it('keeps the order and note available when confirmation fails', async () => {
+  confirmPayment.mockReturnValue(throwError(() => new Error('network')));
+  const { fixture, html } = await render();
+  Array.from(html.querySelectorAll('button'))
+    .find((button) => button.textContent.includes('Xác nhận đã thanh toán'))
+    ?.click();
+  await fixture.whenStable();
+  fixture.detectChanges();
+  expect(html.querySelector('[role="alert"]')?.textContent).toContain('Không xác nhận được');
+  expect(html.querySelector('textarea')?.disabled).toBe(false);
+});
+it('handles loading failure and explicit retry', async () => {
+  orders.mockReturnValueOnce(throwError(() => new Error('offline')));
+  const { fixture, html } = await render();
+  expect(html.textContent).toContain('Không tải được danh sách');
+  Array.from(html.querySelectorAll('button'))
+    .find((button) => button.textContent.includes('Thử lại'))
+    ?.click();
+  await fixture.whenStable();
+  fixture.detectChanges();
+  expect(html.textContent).toContain(order.code);
+});
+it('shows an independent ledger error and allows retry', async () => {
+  payments.mockReturnValueOnce(throwError(() => new Error('offline')));
+  const { fixture, html } = await render();
+  expect(html.textContent).toContain('Không tải được giao dịch');
+  Array.from(html.querySelectorAll('button'))
+    .find((button) => button.textContent.includes('Tải lại giao dịch'))
+    ?.click();
+  await fixture.whenStable();
+  fixture.detectChanges();
+  expect(html.textContent).toContain('Chưa có giao dịch');
+});
+it('renders amounts, action reasons and ledger pagination without raw payload', async () => {
+  const reasons = [
+    'matched',
+    'late_restored',
+    'insufficient_amount',
+    'unmatched_code',
+    'wrong_destination',
+    'already_paid',
+    'cancelled_by_user',
+    'owner_confirmed',
+    'transaction_payload_conflict',
+    'new_reason',
+  ];
+  payments.mockReturnValue(
+    of(
+      Array.from({ length: 20 }, (_, i) => ({
+        id: `p${String(i)}`,
+        orderId: null,
+        branchId: null,
+        method: 'QR_SEPAY',
+        status: 'Unmatched',
+        amount: 45000,
+        overpaidAmount: i % 2 ? 5000 : 0,
+        reason: reasons[i % reasons.length],
+        actionRequired: i % 2 === 1,
+        occurredAt: order.createdAt,
+        receivedAt: order.createdAt,
+        confirmedByUserId: null,
+        note: i % 2 ? 'Đối chiếu sao kê' : null,
+        transactionId: i % 2 ? 1234 : null,
+        orderCode: i % 2 ? order.code : null,
+      })),
+    ),
+  );
+  const { fixture, html } = await render();
+  expect(html.textContent).toContain('Chưa đủ tiền');
+  expect(html.textContent).toContain('Đối chiếu sao kê');
+  Array.from(html.querySelectorAll('button'))
+    .find((button) => button.textContent.includes('Trang sau'))
+    ?.click();
+  await fixture.whenStable();
+  fixture.detectChanges();
+  expect(payments).toHaveBeenLastCalledWith(2);
+  Array.from(html.querySelectorAll('button'))
+    .find((button) => button.textContent.includes('Trang trước'))
+    ?.click();
+  await fixture.whenStable();
+  expect(payments).toHaveBeenLastCalledWith(1);
+  Array.from(html.querySelectorAll('button'))
+    .find((button) => button.textContent.trim() === 'Đóng')
+    ?.click();
+  fixture.detectChanges();
+  expect(html.querySelector('aside')).toBeNull();
+});
+it('passes payment filters and shows late paid orders as paid without a confirm button', async () => {
+  orders.mockReturnValue(
+    of([
+      {
+        ...order,
+        status: 'Paid',
+        paymentStatus: 'LatePaid',
+        latePayment: true,
+        overpaidAmount: 5000,
+      },
+    ]),
+  );
+  const { fixture, html } = await render();
+  expect(html.textContent).toContain('Đã ghi nhận thanh toán muộn');
+  expect(html.textContent).not.toContain('Xác nhận đã thanh toán');
+  const select = html.querySelector<HTMLSelectElement>('#o-payment');
+  if (!select) throw new Error('Missing payment filter');
+  select.value = 'LatePaid';
+  select.dispatchEvent(new Event('change'));
+  await fixture.whenStable();
+  expect(orders).toHaveBeenLastCalledWith(null, null, 'LatePaid');
+});

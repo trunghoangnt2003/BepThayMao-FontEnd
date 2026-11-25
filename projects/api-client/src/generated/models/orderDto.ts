@@ -5,6 +5,7 @@
  * API công khai nhận đơn đa cơ sở. Phiên bản nằm trong đường dẫn (/api/v1).
  * OpenAPI spec version: 1.0.0
  */
+import type { CancellationKind } from './cancellationKind';
 import type { OrderItemDto } from './orderItemDto';
 import type { OrderStatus } from './orderStatus';
 import type { PaymentStatus } from './paymentStatus';
@@ -33,4 +34,9 @@ export interface OrderDto {
   deliveryAddress: string | null;
   /** @nullable */
   note: string | null;
+  /** @nullable */
+  paidAt?: string | null;
+  cancellationKind?: null | CancellationKind;
+  overpaid?: boolean;
+  overpaidAmount?: number;
 }

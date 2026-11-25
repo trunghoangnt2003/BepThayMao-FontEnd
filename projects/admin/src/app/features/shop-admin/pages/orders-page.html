@@ -1,16 +1,24 @@
 <div class="head">
   <div>
     <h1 tabindex="-1">Đơn hàng</h1>
-    <p>Chuyển trạng thái đơn và xác nhận thanh toán thủ công có ở các phase sau.</p>
+    <p>Theo dõi thanh toán và đơn hàng của cơ sở.</p>
   </div>
-  <button hlmBtn variant="outline" type="button" (click)="load()">Tải lại</button>
+  <button hlmBtn variant="outline" type="button" [disabled]="busy()" (click)="load()">
+    Tải lại
+  </button>
 </div>
 
 <div class="toolbar">
   @if (service.isOwner()) {
     <div class="field">
       <label class="field__label" for="o-branch">Cơ sở</label>
-      <select id="o-branch" class="field__input" [(ngModel)]="branchId" (ngModelChange)="load()">
+      <select
+        id="o-branch"
+        class="field__input"
+        [disabled]="busy()"
+        [(ngModel)]="branchId"
+        (ngModelChange)="load()"
+      >
         <option value="">Tất cả cơ sở</option>
         @for (branch of branches(); track branch.id) {
           <option [value]="branch.id">{{ branch.name }}</option>
@@ -20,11 +28,32 @@
   }
   <div class="field">
     <label class="field__label" for="o-status">Trạng thái đơn</label>
-    <select id="o-status" class="field__input" [(ngModel)]="status" (ngModelChange)="load()">
+    <select
+      id="o-status"
+      class="field__input"
+      [disabled]="busy()"
+      [(ngModel)]="status"
+      (ngModelChange)="load()"
+    >
       <option value="">Tất cả</option>
       @for (item of statuses; track item) {
         <option [value]="item">{{ labels[item] }}</option>
       }
+    </select>
+  </div>
+  <div class="field">
+    <label class="field__label" for="o-payment">Thanh toán</label>
+    <select
+      id="o-payment"
+      class="field__input"
+      [disabled]="busy()"
+      [(ngModel)]="paymentStatus"
+      (ngModelChange)="load()"
+    >
+      <option value="">Tất cả</option>
+      <option value="Unpaid">Chưa thanh toán</option>
+      <option value="Paid">Đã thanh toán đúng hạn</option>
+      <option value="LatePaid">Đã thanh toán muộn</option>
     </select>
   </div>
 </div>
@@ -38,7 +67,9 @@
       @case ('error') {
         <div class="error" role="alert">
           <p>Không tải được danh sách đơn. Kiểm tra mạng rồi thử lại.</p>
-          <button hlmBtn variant="outline" type="button" (click)="load()">Thử lại</button>
+          <button hlmBtn variant="outline" type="button" [disabled]="busy()" (click)="load()">
+            Thử lại
+          </button>
         </div>
       }
       @default {
@@ -66,7 +97,12 @@
                 @for (order of orders(); track order.id) {
                   <tr>
                     <th scope="row">
-                      <button type="button" class="rowlink num" (click)="selected.set(order)">
+                      <button
+                        type="button"
+                        class="rowlink num"
+                        [disabled]="busy()"
+                        (click)="selectOrder(order)"
+                      >
                         {{ order.code }}
                       </button>
                       <span class="meta num">{{ formatTime(order.createdAt) }}</span>
@@ -100,7 +136,15 @@
     <aside class="detail" aria-labelledby="order-detail-h">
       <div class="detail-head">
         <h2 id="order-detail-h">Đơn {{ order.code }}</h2>
-        <button hlmBtn variant="outline" type="button" (click)="selected.set(null)">Đóng</button>
+        <button
+          hlmBtn
+          variant="outline"
+          type="button"
+          [disabled]="busy()"
+          (click)="selectOrder(null)"
+        >
+          Đóng
+        </button>
       </div>
       <span [class]="pillClass(order)">{{ labels[order.status] }}</span>
       <dl class="kv">
@@ -143,7 +187,109 @@
           <dd class="num strong">{{ formatVnd(order.itemsTotal) }}</dd>
         </div>
       </dl>
+      @if (order.latePayment) {
+        <p class="meta">Đã ghi nhận thanh toán muộn.</p>
+      }
+      @if (order.overpaidAmount) {
+        <p class="meta">Tiền dư cần xử lý: {{ formatVnd(order.overpaidAmount) }}</p>
+      }
+      @if (canConfirm(order)) {
+        <div class="form">
+          <label class="field__label" for="payment-note">Ghi chú thanh toán (không bắt buộc)</label>
+          <textarea
+            id="payment-note"
+            class="field__input"
+            maxlength="500"
+            [disabled]="busy()"
+            [(ngModel)]="paymentNote"
+          ></textarea>
+          <button hlmBtn type="button" [disabled]="busy()" (click)="confirmPayment(order)">
+            {{ busy() ? 'Đang xác nhận…' : 'Xác nhận đã thanh toán' }}
+          </button>
+        </div>
+      }
+      @if (paymentError()) {
+        <p class="error" role="alert">{{ paymentError() }}</p>
+      }
       <p class="meta">Phí ship khách trả riêng khi nhận hàng.</p>
     </aside>
   }
 </div>
+
+<section class="panel" aria-labelledby="ledger-h">
+  <div class="head">
+    <h2 id="ledger-h">Giao dịch thanh toán</h2>
+    <button hlmBtn variant="outline" type="button" (click)="loadPayments()">
+      Tải lại giao dịch
+    </button>
+  </div>
+  @if (ledgerError()) {
+    <p class="error" role="alert">Không tải được giao dịch. Hãy thử tải lại.</p>
+  } @else if (payments().length === 0) {
+    <p class="empty">Chưa có giao dịch ở trang này.</p>
+  } @else {
+    <div class="table-wrap">
+      <table>
+        <caption class="visually-hidden">
+          Giao dịch thanh toán
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Đơn / Giao dịch</th>
+            <th scope="col">Số tiền</th>
+            <th scope="col">Kết quả đối chiếu</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (payment of payments(); track payment.id) {
+            <tr>
+              <th scope="row">
+                {{ payment.orderCode || 'Chưa xác định đơn' }}
+                @if (payment.transactionId) {
+                  <span class="meta">Giao dịch {{ payment.transactionId }}</span>
+                }
+                <span class="meta">{{ formatTime(payment.receivedAt) }}</span>
+              </th>
+              <td class="num">
+                {{ formatVnd(payment.amount) }}
+                @if (payment.overpaidAmount) {
+                  <span class="meta">Dư {{ formatVnd(payment.overpaidAmount) }}</span>
+                }
+              </td>
+              <td>
+                {{ reasonLabel(payment.reason) }}
+                @if (payment.actionRequired) {
+                  <strong class="meta">Cần kiểm tra</strong>
+                }
+                @if (payment.note) {
+                  <span class="meta">{{ payment.note }}</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <div class="actions">
+    <button
+      hlmBtn
+      variant="outline"
+      type="button"
+      [disabled]="ledgerPage() === 1"
+      (click)="loadPayments(ledgerPage() - 1)"
+    >
+      Trang trước
+    </button>
+    <span class="meta" role="status">Trang {{ ledgerPage() }}</span>
+    <button
+      hlmBtn
+      variant="outline"
+      type="button"
+      [disabled]="payments().length < 20"
+      (click)="loadPayments(ledgerPage() + 1)"
+    >
+      Trang sau
+    </button>
+  </div>
+</section>
