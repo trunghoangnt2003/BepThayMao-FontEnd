@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { OrderDto } from '@bepthaymao/api-client';
+import { OrderDto, PaymentView } from '@bepthaymao/api-client';
 import { of, Subject, throwError } from 'rxjs';
 import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
 import { ShopAdminService } from '../data-access/shop-admin.service';
@@ -68,6 +68,41 @@ async function render() {
   await fixture.whenStable();
   return { fixture, html };
 }
+
+it('ignores a stale ledger response and error after a newer refresh succeeds', async () => {
+  const stale = new Subject<PaymentView[]>();
+  const fresh = new Subject<PaymentView[]>();
+  const entry: PaymentView = {
+    id: 'new',
+    orderId: null,
+    branchId: null,
+    method: 'MANUAL',
+    status: 'Manual',
+    amount: 40000,
+    overpaidAmount: 0,
+    reason: 'owner_confirmed',
+    actionRequired: false,
+    occurredAt: order.createdAt,
+    receivedAt: order.createdAt,
+    confirmedByUserId: null,
+    note: null,
+    transactionId: null,
+    orderCode: null,
+  };
+  payments.mockReturnValueOnce(of([])).mockReturnValueOnce(stale).mockReturnValueOnce(fresh);
+  const { fixture, html } = await render();
+  const refresh = Array.from(html.querySelectorAll('button')).find((button) =>
+    button.textContent.includes('Tải lại giao dịch'),
+  );
+  refresh?.click();
+  refresh?.click();
+  fresh.next([entry]);
+  stale.next([{ ...entry, id: 'old', reason: 'insufficient_amount' }]);
+  stale.error(new Error('old request failed'));
+  fixture.detectChanges();
+  expect(html.textContent).toContain('Chủ quán xác nhận');
+  expect(html.textContent).not.toContain('Không tải được giao dịch');
+});
 it('clears the previous order note when selecting another order', async () => {
   orders.mockReturnValue(of([order, { ...order, id: 'o2', code: 'BTMDEF456' }]));
   const { fixture, html } = await render();

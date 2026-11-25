@@ -46,6 +46,7 @@ export class OrdersPage {
   protected paymentNote = '';
   protected paymentStatus: PaymentStatus | '' = '';
   private loadRequest: Subscription | undefined;
+  private ledgerRequest: Subscription | undefined;
   protected branchId = '';
   protected status: OrderStatus | '' = '';
 
@@ -153,9 +154,10 @@ export class OrdersPage {
   }
 
   protected loadPayments(page = this.ledgerPage()): void {
+    this.ledgerRequest?.unsubscribe();
     this.ledgerPage.set(page);
     this.ledgerError.set(false);
-    this.service
+    this.ledgerRequest = this.service
       .payments(page)
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe({
