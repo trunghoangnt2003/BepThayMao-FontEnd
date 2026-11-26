@@ -41,12 +41,6 @@
           Phiên đăng nhập đã hết hạn. Đăng nhập lại để tiếp tục.
         </p>
       }
-      @if (customerDenied()) {
-        <p class="auth-note auth-note--error" role="alert">
-          Tài khoản này không có quyền vào trang quản trị.
-        </p>
-        <button hlmBtn variant="outline" type="button" (click)="logout()">Đăng xuất</button>
-      }
       @if (errorMessage(); as message) {
         <p class="auth-note auth-note--error" role="alert">{{ message }}</p>
       }

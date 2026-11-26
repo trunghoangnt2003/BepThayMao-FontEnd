@@ -8,7 +8,7 @@ export const authGuard: CanActivateFn = (_route, state) =>
   inject(Router).createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
 export const loginGuard: CanActivateFn = () => {
   const role = inject(AccessTokenStore).session()?.role;
-  return !role || role === 'Customer' || inject(Router).createUrlTree([roleHome(role)]);
+  return !role || inject(Router).createUrlTree([roleHome(role)]);
 };
 export function roleGuard(...roles: AdminSession['role'][]): CanActivateFn {
   return () => {

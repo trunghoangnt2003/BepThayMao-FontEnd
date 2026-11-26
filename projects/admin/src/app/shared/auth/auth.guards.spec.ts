@@ -12,7 +12,7 @@ describe('admin auth guards', () => {
   const route = {} as ActivatedRouteSnapshot;
   const state = { url: '/owner/branches' } as RouterStateSnapshot;
   beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter([])] }));
-  function session(role: 'Owner' | 'BranchManager' | 'Customer') {
+  function session(role: 'Owner' | 'BranchManager') {
     TestBed.inject(AccessTokenStore).set({ accessToken: 'test', identifier: 'staff', role });
   }
   it('sends anonymous users to login with return route', () => {
@@ -32,12 +32,11 @@ describe('admin auth guards', () => {
     expect(TestBed.runInInjectionContext(() => roleGuard('Owner')(route, state))).toBe(true);
     expect(TestBed.runInInjectionContext(() => authGuard(route, state))).toBe(true);
   });
-  it('redirects staff away from login but keeps Customer on login', () => {
+  it('keeps anonymous users on login and redirects staff away', () => {
+    expect(TestBed.runInInjectionContext(() => loginGuard(route, state))).toBe(true);
     session('Owner');
     expect(TestBed.runInInjectionContext(() => loginGuard(route, state))).toEqual(
       TestBed.inject(Router).createUrlTree(['/owner/overview']),
     );
-    session('Customer');
-    expect(TestBed.runInInjectionContext(() => loginGuard(route, state))).toBe(true);
   });
 });

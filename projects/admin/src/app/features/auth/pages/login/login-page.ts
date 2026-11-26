@@ -29,7 +29,6 @@ export class LoginPage {
   readonly showProgress = signal(false);
   readonly visiblePassword = signal(false);
   readonly errorMessage = signal<string | null>(null);
-  readonly customerDenied = signal(this.auth.store.session()?.role === 'Customer');
   readonly expired = signal(this.route.snapshot.queryParamMap.get('reason') === 'expired');
   readonly form = new FormGroup({
     identifier: new FormControl('', {
@@ -71,10 +70,6 @@ export class LoginPage {
       )
       .subscribe({
         next: (pair) => {
-          if (pair.role === 'Customer') {
-            this.customerDenied.set(true);
-            return;
-          }
           const destination = safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'));
           void this.router.navigateByUrl(destination ?? roleHome(pair.role));
         },
@@ -87,12 +82,6 @@ export class LoginPage {
   fieldInvalid(field: 'identifier' | 'password'): boolean {
     const control = this.form.controls[field];
     return control.invalid && control.touched;
-  }
-
-  logout(): void {
-    this.auth.logout().subscribe(() => {
-      this.customerDenied.set(false);
-    });
   }
 
   private handleError(error: unknown): void {

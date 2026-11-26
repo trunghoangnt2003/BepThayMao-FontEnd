@@ -10,7 +10,6 @@ const roles = {
   owner: 'Owner',
   'owner-empty': 'Owner',
   quanly1: 'BranchManager',
-  khach1: 'Customer',
 };
 app.post('/api/v1/auth/login', (request, response) => {
   const { identifier, password } = request.body;
@@ -32,7 +31,7 @@ app.post('/api/v1/auth/login', (request, response) => {
   });
 });
 app.post('/api/v1/auth/refresh', (request, response) => {
-  const identifier = /(?:^|;\s*)refresh_token=(owner-empty|owner|quanly1|khach1)(?:;|$)/.exec(
+  const identifier = /(?:^|;\s*)refresh_token=(owner-empty|owner|quanly1)(?:;|$)/.exec(
     request.headers.cookie ?? '',
   )?.[1];
   if (!identifier)

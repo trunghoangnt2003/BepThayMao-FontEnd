@@ -63,20 +63,11 @@ describe('login validation and feedback', () => {
   });
 });
 describe('login session and password controls', () => {
-  it('announces expired session and lets a Customer sign out', () => {
-    const { fixture, html, auth } = setup(of({ ...pair, role: 'Customer' }), 'expired');
+  it('announces expired session', () => {
+    const { html } = setup(of(pair), 'expired');
     expect(html.querySelector('[role="status"]')?.textContent).toContain(
       'Phiên đăng nhập đã hết hạn. Đăng nhập lại để tiếp tục.',
     );
-    fixture.componentInstance.form.setValue({ identifier: 'customer', password: 'password-only' });
-    fixture.componentInstance.submit();
-    fixture.detectChanges();
-    expect(html.textContent).toContain('Tài khoản này không có quyền vào trang quản trị.');
-    const logout = Array.from(html.querySelectorAll('button')).find((button) =>
-      button.textContent.includes('Đăng xuất'),
-    );
-    logout?.click();
-    expect(auth.logout).toHaveBeenCalledOnce();
   });
   it('toggles password visibility with accessible state', () => {
     const { fixture, html } = setup(of(pair));

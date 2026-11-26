@@ -89,10 +89,7 @@ function saveCollapsed(collapsed: boolean): void {
 })
 export class App {
   protected readonly store = inject(AccessTokenStore);
-  protected readonly staffSession = computed(() => {
-    const session = this.store.session();
-    return session?.role === 'Customer' ? null : session;
-  });
+  protected readonly staffSession = this.store.session;
   protected readonly nav = computed(() =>
     this.staffSession()?.role === 'Owner' ? OWNER_NAV : MANAGER_NAV,
   );

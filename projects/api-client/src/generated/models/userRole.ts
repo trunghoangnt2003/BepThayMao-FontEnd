@@ -12,5 +12,4 @@ export type UserRole = typeof UserRole[keyof typeof UserRole];
 export const UserRole = {
   Owner: 'Owner',
   BranchManager: 'BranchManager',
-  Customer: 'Customer',
 } as const;

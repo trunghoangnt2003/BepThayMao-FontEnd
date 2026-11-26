@@ -52,7 +52,7 @@ test('login is accessible by keyboard and at six widths @a11y', async ({ page })
   await expect(page.getByText('Chủ sở hữu', { exact: true })).toBeVisible();
 });
 
-test('reports 401 and 429 without lockout language and rejects Customer', async ({ page }) => {
+test('reports 401 and 429 without lockout language', async ({ page }) => {
   await page.goto('login');
   await page.getByLabel('Tên đăng nhập', { exact: true }).fill('owner');
   await page.getByLabel('Mật khẩu', { exact: true }).fill('incorrect-password');
@@ -64,11 +64,4 @@ test('reports 401 and 429 without lockout language and rejects Customer', async 
   await page.getByLabel('Mật khẩu', { exact: true }).fill('mock-password-only');
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Hãy thử lại sau ít phút.');
-  await page.getByLabel('Tên đăng nhập', { exact: true }).fill('khach1');
-  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText(
-    'Tài khoản này không có quyền vào trang quản trị.',
-  );
-  await page.getByRole('button', { name: 'Đăng xuất', exact: true }).click();
-  await expect(page.getByRole('alert')).toHaveCount(0);
 });
