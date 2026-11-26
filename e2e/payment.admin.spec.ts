@@ -30,10 +30,6 @@ async function checkPaymentLayout(page: Page): Promise<void> {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
-    await page.screenshot({
-      path: test.info().outputPath(`payment-${String(width)}.png`),
-      fullPage: true,
-    });
   }
 }
 

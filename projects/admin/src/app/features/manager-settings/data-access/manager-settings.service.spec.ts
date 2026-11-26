@@ -9,7 +9,6 @@ const view: ManagerBranchView = {
   openTime: '06:00',
   closeTime: '21:30',
   abandonedThresholdMinutes: 10,
-  zaloRecipientIds: ['zalo-1'],
   name: 'Cơ sở Mẫu 1',
   address: 'Số 1 Đường Mẫu',
   isActive: true,
@@ -41,13 +40,12 @@ describe('ManagerSettingsService', () => {
     expect(received).toHaveBeenCalledWith(view);
   });
 
-  it('sends exactly the five manager-editable keys', () => {
+  it('sends exactly the four manager-editable keys', () => {
     const body = {
       phone: '0901234567',
       openTime: '07:00',
       closeTime: '20:00',
       abandonedThresholdMinutes: 15,
-      zaloRecipientIds: ['zalo-1'],
     };
     const received = vi.fn();
     service

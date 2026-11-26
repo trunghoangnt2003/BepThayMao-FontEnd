@@ -18,7 +18,8 @@ export interface BranchResponse {
   openTime: string;
   closeTime: string;
   abandonedThresholdMinutes: number;
-  zaloRecipientIds: string[];
+  /** @nullable */
+  telegramChatId: number | null;
   /** @nullable */
   bankAccountNo: string | null;
   /** @nullable */

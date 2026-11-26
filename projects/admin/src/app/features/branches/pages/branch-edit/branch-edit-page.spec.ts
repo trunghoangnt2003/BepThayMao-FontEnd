@@ -13,7 +13,7 @@ const saved = branchFixture({
   name: 'Cơ sở Mẫu 1',
   bankCode: 'VCB',
   bankAccountNo: '0123456789',
-  zaloRecipientIds: ['zalo-1'],
+  telegramChatId: -1001234567890,
 });
 
 const get = vi.fn<(id: string) => unknown>();
@@ -73,7 +73,7 @@ const savedBody = {
   openTime: '06:00',
   closeTime: '21:30',
   abandonedThresholdMinutes: 10,
-  zaloRecipientIds: ['zalo-1'],
+  telegramChatId: -1001234567890,
   isActive: true,
   bankCode: 'VCB',
   bankAccountNo: '0123456789',
@@ -96,7 +96,7 @@ describe('loading', () => {
       openTime: '06:00',
       closeTime: '21:30',
       threshold: '10',
-      zaloIds: 'zalo-1',
+      telegramChatId: '-1001234567890',
       bankCode: 'VCB',
       bankAccountNo: '0123456789',
       sepayAccountRef: '',

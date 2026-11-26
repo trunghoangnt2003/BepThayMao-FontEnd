@@ -6,6 +6,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { CancellationKind } from './cancellationKind';
+import type { CancelReasonCode } from './cancelReasonCode';
 import type { OrderItemDto } from './orderItemDto';
 import type { OrderStatus } from './orderStatus';
 import type { PaymentStatus } from './paymentStatus';
@@ -39,4 +40,15 @@ export interface OrderDto {
   cancellationKind?: null | CancellationKind;
   overpaid?: boolean;
   overpaidAmount?: number;
+  /** @nullable */
+  paidRecordedAt?: string | null;
+  /** @nullable */
+  acceptedAt?: string | null;
+  /** @nullable */
+  completedAt?: string | null;
+  /** @nullable */
+  abandonedAlertedAt?: string | null;
+  cancelReasonCode?: null | CancelReasonCode;
+  /** @nullable */
+  cancelReason?: string | null;
 }

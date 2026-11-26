@@ -6,10 +6,10 @@ import {
   managerPasswordValidator,
   outsideVietnamWarning,
   requiredField,
+  telegramChatIdValidator,
   thresholdValidator,
   timeOrderValidator,
   vnPhoneValidator,
-  zaloIdsValidator,
 } from './branch-form.validators';
 
 function message(validator: ValidatorFn, value: string, control?: AbstractControl): string | null {
@@ -51,7 +51,8 @@ it.each([
   [thresholdValidator, '', 'Nhập số phút là số nguyên, tối thiểu 1.'],
   [vnPhoneValidator, '12345', 'Nhập số điện thoại hợp lệ, ví dụ 0901 234 567.'],
   [managerPasswordValidator, '123456789', 'Mật khẩu cần ít nhất 10 ký tự.'],
-  [zaloIdsValidator, '111\n222\n111', 'ID Zalo bị trùng: 111.'],
+  [telegramChatIdValidator, 'abc', 'chat_id Telegram phải là số nguyên (ví dụ -1001234567890).'],
+  [telegramChatIdValidator, '0', 'chat_id Telegram không hợp lệ.'],
   [managerIdentifierValidator, 'quản-lý', IDENTIFIER_MESSAGE],
   [managerIdentifierValidator, 'ql 1', IDENTIFIER_MESSAGE],
   [managerIdentifierValidator, 'ab', IDENTIFIER_MESSAGE],
@@ -69,8 +70,8 @@ it.each([
   [vnPhoneValidator, '+84901234567'],
   [vnPhoneValidator, '0901.234.567'],
   [managerPasswordValidator, '1234567890'],
-  [zaloIdsValidator, ' 111 \n\n222\n'],
-  [zaloIdsValidator, ''],
+  [telegramChatIdValidator, '-1001234567890'],
+  [telegramChatIdValidator, ''],
   [managerIdentifierValidator, 'quanly-1'],
   [managerIdentifierValidator, 'ql.co_so@1+a'],
 ])('%o accepts %j', (validator, value) => {

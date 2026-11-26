@@ -60,13 +60,14 @@ export const vnPhoneValidator: ValidatorFn = (control) => {
   return value === '' || PHONE_PATTERN.test(value) ? null : { phone: MESSAGES.phone };
 };
 
-export const zaloIdsValidator: ValidatorFn = (control) => {
-  const seen = new Set<string>();
-  for (const line of text(control).split(/\r?\n/)) {
-    const id = line.trim();
-    if (id === '') continue;
-    if (seen.has(id)) return { zaloDuplicate: `ID Zalo bị trùng: ${id}.` };
-    seen.add(id);
+export const telegramChatIdValidator: ValidatorFn = (control) => {
+  const value = text(control).trim();
+  if (value === '') return null;
+  if (!/^-?\d+$/.test(value))
+    return { telegramChatId: 'chat_id Telegram phải là số nguyên (ví dụ -1001234567890).' };
+  const parsed = Number(value);
+  if (!Number.isSafeInteger(parsed) || parsed === 0) {
+    return { telegramChatId: 'chat_id Telegram không hợp lệ.' };
   }
   return null;
 };

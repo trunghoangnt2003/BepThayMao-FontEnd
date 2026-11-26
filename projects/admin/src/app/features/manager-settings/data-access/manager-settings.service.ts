@@ -11,14 +11,13 @@ export class ManagerSettingsService {
     return this.api.getManagerBranchSettings();
   }
 
-  /** Copies the five manager-editable keys only, so an owner-only field can never be sent from here. */
+  /** Copies the four manager-editable keys only, so an owner-only field can never be sent from here. */
   update(body: BranchSettingsRequest): Observable<ManagerBranchView> {
     return this.api.updateManagerBranchSettings({
       phone: body.phone,
       openTime: body.openTime,
       closeTime: body.closeTime,
       abandonedThresholdMinutes: body.abandonedThresholdMinutes,
-      zaloRecipientIds: body.zaloRecipientIds,
     });
   }
 }

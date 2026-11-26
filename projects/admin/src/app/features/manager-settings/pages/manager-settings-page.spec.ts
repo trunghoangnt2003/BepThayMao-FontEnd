@@ -11,7 +11,6 @@ const view: ManagerBranchView = {
   openTime: '06:00',
   closeTime: '21:30',
   abandonedThresholdMinutes: 10,
-  zaloRecipientIds: ['zalo-1', 'zalo-2'],
   name: 'Cơ sở Mẫu 1',
   address: 'Số 1 Đường Mẫu',
   isActive: true,
@@ -80,14 +79,13 @@ it('loads the own-branch settings into the form under the page heading', async (
     openTime: '06:00',
     closeTime: '21:30',
     threshold: '10',
-    zaloIds: 'zalo-1\nzalo-2',
   });
   expect(root(fixture).querySelector<HTMLInputElement>('#settings-phone')?.value).toBe(
     '0901234567',
   );
   expect(
     Array.from(root(fixture).querySelectorAll('h2')).map((heading) => heading.textContent.trim()),
-  ).toEqual(['Nhận đơn', 'Người nhận tin Zalo', 'Do chủ sở hữu quản lý']);
+  ).toEqual(['Nhận đơn', 'Do chủ sở hữu quản lý']);
 });
 
 it('shows the owner-managed fields as a read-only list with "Chưa có" for empty values', async () => {
@@ -112,23 +110,17 @@ it('has no input for any owner-managed field', async () => {
     (element) => element.id,
   );
   expect(ids.sort()).toEqual(
-    [
-      'settings-close',
-      'settings-open',
-      'settings-phone',
-      'settings-threshold',
-      'settings-zalo',
-    ].sort(),
+    ['settings-close', 'settings-open', 'settings-phone', 'settings-threshold'].sort(),
   );
   expect(root(fixture).querySelector('dl input, dl textarea')).toBeNull();
 });
 
-it('saves exactly the five editable keys and announces the saved time in Ho Chi Minh time', async () => {
+it('saves exactly the four editable keys and announces the saved time in Ho Chi Minh time', async () => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-11-12T13:05:00Z'));
   const fixture = await mount();
   const page = fixture.componentInstance;
-  page.form.patchValue({ closeTime: '20:00', zaloIds: 'zalo-9\n\n zalo-8 ' });
+  page.form.patchValue({ closeTime: '20:00' });
   page.submit();
   await fixture.whenStable();
   expect(update).toHaveBeenCalledExactlyOnceWith({
@@ -136,7 +128,6 @@ it('saves exactly the five editable keys and announces the saved time in Ho Chi 
     openTime: '06:00',
     closeTime: '20:00',
     abandonedThresholdMinutes: 10,
-    zaloRecipientIds: ['zalo-9', 'zalo-8'],
   });
   const status = root(fixture).querySelector('[role="status"].saved');
   expect(status?.textContent.trim()).toBe('Đã lưu lúc 20:05.');
@@ -178,11 +169,11 @@ it('puts a server validation message under its field and keeps what was typed', 
   );
   const fixture = await mount();
   const page = fixture.componentInstance;
-  page.form.patchValue({ zaloIds: 'zalo-keep' });
+  page.form.patchValue({ phone: '0909888777' });
   page.submit();
   await fixture.whenStable();
   expect(page.form.controls.openTime.errors).toEqual({ server: 'Giờ mở không hợp lệ.' });
-  expect(page.form.controls.zaloIds.value).toBe('zalo-keep');
+  expect(page.form.controls.phone.value).toBe('0909888777');
   expect(root(fixture).querySelector('#settings-open-note')?.textContent).toContain(
     'Giờ mở không hợp lệ.',
   );

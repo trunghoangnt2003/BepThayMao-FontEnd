@@ -30,6 +30,7 @@ import type {
   BranchDishDto,
   BranchOwnerSettingsRequest,
   BranchResponse,
+  ChangeOrderStatusRequest,
   ConfirmPaymentRequest,
   CreateBranchRequest,
   DishAvailabilityRequest,
@@ -37,8 +38,10 @@ import type {
   DishInputRequest,
   GetOwnerOverviewParams,
   LegalInputRequest,
+  ListOwnerNotificationsParams,
   ListOwnerOrdersParams,
   ListOwnerPaymentsParams,
+  NotificationDto,
   OrderDto,
   OverviewDto,
   OwnerLegalDto,
@@ -212,6 +215,47 @@ export class OwnerService {
     );
   }
 /**
+ * Cùng quy tắc bước với route Manager (D-15a); đơn của Owner khác trả 404.
+ * @summary Chuyển trạng thái đơn ở mọi cơ sở mình sở hữu (nhận, đang làm, giao, hoàn tất, hủy)
+ */
+ changeOwnerOrderStatus<TData = OrderDto>(orderId: string,
+    changeOrderStatusRequest: ChangeOrderStatusRequest, options?: HttpClientBodyOptions): Observable<TData>;
+ changeOwnerOrderStatus<TData = OrderDto>(orderId: string,
+    changeOrderStatusRequest: ChangeOrderStatusRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ changeOwnerOrderStatus<TData = OrderDto>(orderId: string,
+    changeOrderStatusRequest: ChangeOrderStatusRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  changeOwnerOrderStatus<TData = OrderDto>(
+    orderId: string,
+    changeOrderStatusRequest: ChangeOrderStatusRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.post<TData>(
+      `/api/v1/owner/orders/${orderId}/status`,
+      changeOrderStatusRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.post<TData>(
+      `/api/v1/owner/orders/${orderId}/status`,
+      changeOrderStatusRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.post<TData>(
+      `/api/v1/owner/orders/${orderId}/status`,
+      changeOrderStatusRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
  * Số đơn, tiền món đã thanh toán, chờ thanh toán, đơn theo giờ, 7 ngày, món đặt nhiều, món đang hết, cơ sở, hoạt động hôm nay (giờ Việt Nam). branchId của Owner khác trả 403.
  * @summary Tổng quan hôm nay của mọi cơ sở mình sở hữu, hoặc một cơ sở
  */
@@ -319,6 +363,42 @@ export class OwnerService {
 
     return this.http.get<TData>(
       `/api/v1/owner/payments`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+        params: filteredParams,}
+    );
+  }
+/**
+ * D-23: trả thông báo của mọi cơ sở Owner sở hữu (hoặc lọc theo branchId), gồm cả cảnh báo TelegramMisconfigured, không chứa PII.
+ * @summary Thông báo in-app của mọi cơ sở mình sở hữu (mới nhất trước, 20 dòng/trang)
+ */
+ listOwnerNotifications<TData = NotificationDto[]>(params?: ListOwnerNotificationsParams, options?: HttpClientBodyOptions): Observable<TData>;
+ listOwnerNotifications<TData = NotificationDto[]>(params?: ListOwnerNotificationsParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ listOwnerNotifications<TData = NotificationDto[]>(params?: ListOwnerNotificationsParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  listOwnerNotifications<TData = NotificationDto[]>(
+    params?: ListOwnerNotificationsParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    const filteredParams = filterParams({...params, ...options?.params}, new Set<string>([]));
+
+    if (options?.observe === 'events') {
+      return this.http.get<TData>(
+      `/api/v1/owner/notifications`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+        params: filteredParams,}
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get<TData>(
+      `/api/v1/owner/notifications`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+        params: filteredParams,}
+    );
+    }
+
+    return this.http.get<TData>(
+      `/api/v1/owner/notifications`,{
     ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
         params: filteredParams,}
@@ -1073,9 +1153,11 @@ formData.append(`file`, uploadDishImageBody.file);
 };
 
 export type ListOwnerOrdersClientResult = NonNullable<OrderDto[]>
+export type ChangeOwnerOrderStatusClientResult = NonNullable<OrderDto>
 export type GetOwnerOverviewClientResult = NonNullable<OverviewDto>
 export type ConfirmOrderPaymentClientResult = NonNullable<OrderDto>
 export type ListOwnerPaymentsClientResult = NonNullable<PaymentView[]>
+export type ListOwnerNotificationsClientResult = NonNullable<NotificationDto[]>
 export type ListOwnerBranchesClientResult = NonNullable<BranchResponse[]>
 export type CreateOwnerBranchClientResult = NonNullable<BranchResponse>
 export type GetOwnerBranchClientResult = NonNullable<BranchResponse>

@@ -12,7 +12,6 @@ export interface ManagerBranchView {
   openTime: string;
   closeTime: string;
   abandonedThresholdMinutes: number;
-  zaloRecipientIds: string[];
   name: string;
   address: string;
   isActive: boolean;

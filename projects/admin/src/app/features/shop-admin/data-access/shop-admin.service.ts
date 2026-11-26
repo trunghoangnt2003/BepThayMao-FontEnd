@@ -4,9 +4,12 @@ import {
   BannerInputRequest,
   BranchDishDto,
   BranchResponse,
+  CancelReasonCode,
+  ChangeOrderStatusRequest,
   DishDto,
   DishInputRequest,
   LegalInputRequest,
+  NotificationDto,
   OrderDto,
   OrderStatus,
   PaymentStatus,
@@ -59,6 +62,18 @@ export class ShopAdminService {
 
   confirmPayment(orderId: string, note: string): Observable<OrderDto> {
     return this.owner.confirmOrderPayment(orderId, { note: note || null });
+  }
+
+  changeOrderStatus(orderId: string, request: ChangeOrderStatusRequest): Observable<OrderDto> {
+    return this.isOwner()
+      ? this.owner.changeOwnerOrderStatus(orderId, request)
+      : this.manager.changeOrderStatus(orderId, request);
+  }
+
+  notifications(branchId: string | null = null, page = 1): Observable<NotificationDto[]> {
+    return this.isOwner()
+      ? this.owner.listOwnerNotifications({ ...(branchId ? { branchId } : {}), page })
+      : this.manager.listManagerNotifications({ page });
   }
 
   payments(page = 1): Observable<PaymentView[]> {
@@ -149,6 +164,14 @@ export const STATUS_LABELS: Record<OrderStatus, string> = {
   Delivering: 'Đang giao',
   Completed: 'Đã hoàn thành',
   Cancelled: 'Đã hủy',
+};
+
+export const CANCEL_REASON_LABELS: Record<Exclude<CancelReasonCode, null>, string> = {
+  OutOfStock: 'Hết món',
+  CustomerRequested: 'Khách yêu cầu hủy',
+  CustomerUnreachable: 'Không liên hệ được khách',
+  OutOfDeliveryArea: 'Ngoài phạm vi giao hàng',
+  Other: 'Lý do khác',
 };
 
 export const CATEGORY_LABELS = { XoiMan: 'Xôi mặn', XoiNgot: 'Xôi ngọt', Chay: 'Chay' } as const;

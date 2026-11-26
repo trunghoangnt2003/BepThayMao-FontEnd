@@ -7,12 +7,11 @@
  */
 
 /**
- * Đúng năm trường Quản lý được sửa; thành viên khác (name, isActive, lat, ngân hàng...) bị từ chối bằng 400.
+ * Đúng bốn trường Quản lý được sửa; thành viên khác (name, isActive, lat, telegramChatId, ngân hàng...) bị từ chối bằng 400.
  */
 export interface BranchSettingsRequest {
   phone: string;
   openTime: string;
   closeTime: string;
   abandonedThresholdMinutes: number;
-  zaloRecipientIds: string[];
 }

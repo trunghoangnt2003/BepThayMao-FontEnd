@@ -122,19 +122,20 @@
       />
     </div>
     <div class="field">
-      <label hlmLabel for="branch-zalo">ID Zalo người nhận tin (không bắt buộc)</label>
-      <textarea
+      <label hlmLabel for="branch-telegram-chat-id">chat_id group Telegram (không bắt buộc)</label>
+      <input
         hlmInput
-        id="branch-zalo"
-        formControlName="zaloIds"
-        rows="4"
+        id="branch-telegram-chat-id"
+        type="text"
+        inputmode="numeric"
+        formControlName="telegramChatId"
         autocomplete="off"
-        [attr.aria-describedby]="describedBy('zaloIds')"
-      ></textarea>
+        [attr.aria-describedby]="describedBy('telegramChatId')"
+      />
       <adm-field-note
-        noteId="branch-zalo-note"
-        [error]="errors().zaloIds"
-        help="Mỗi dòng một ID."
+        noteId="branch-telegram-chat-id-note"
+        [error]="errors().telegramChatId"
+        help="chat_id group Telegram nhận đơn mới và cảnh báo (thường bắt đầu bằng -100…). Để trống nếu chưa bật."
       />
     </div>
   </section>

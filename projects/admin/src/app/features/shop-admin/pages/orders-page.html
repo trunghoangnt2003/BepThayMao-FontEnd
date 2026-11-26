@@ -3,9 +3,45 @@
     <h1 tabindex="-1">Đơn hàng</h1>
     <p>Theo dõi thanh toán và đơn hàng của cơ sở.</p>
   </div>
-  <button hlmBtn variant="outline" type="button" [disabled]="busy()" (click)="load()">
-    Tải lại
+  <div class="head__actions">
+    <button
+      hlmBtn
+      variant="outline"
+      type="button"
+      [attr.aria-pressed]="sound.enabled()"
+      (click)="toggleSound()"
+    >
+      {{ sound.enabled() ? 'Tắt âm báo' : 'Bật âm báo' }}
+    </button>
+    <button hlmBtn variant="outline" type="button" [disabled]="busy()" (click)="load()">
+      Tải lại
+    </button>
+  </div>
+</div>
+
+<div class="chips" role="group" aria-label="Lọc nhanh trạng thái đơn">
+  <button
+    type="button"
+    class="chip"
+    [class.chip--active]="status === ''"
+    [attr.aria-pressed]="status === ''"
+    [disabled]="busy()"
+    (click)="setStatusChip('')"
+  >
+    Tất cả
   </button>
+  @for (item of statuses; track item) {
+    <button
+      type="button"
+      class="chip"
+      [class.chip--active]="status === item"
+      [attr.aria-pressed]="status === item"
+      [disabled]="busy()"
+      (click)="setStatusChip(item)"
+    >
+      {{ labels[item] }}
+    </button>
+  }
 </div>
 
 <div class="toolbar">
@@ -17,7 +53,7 @@
         class="field__input"
         [disabled]="busy()"
         [(ngModel)]="branchId"
-        (ngModelChange)="load()"
+        (ngModelChange)="load(); loadNotifications()"
       >
         <option value="">Tất cả cơ sở</option>
         @for (branch of branches(); track branch.id) {
@@ -58,6 +94,29 @@
   </div>
 </div>
 
+@if (notifications().length > 0 || notificationsError()) {
+  <section class="panel" aria-labelledby="alerts-h">
+    <div class="head">
+      <h2 id="alerts-h">Cảnh báo vận hành</h2>
+      <button hlmBtn variant="outline" type="button" (click)="loadNotifications()">
+        Làm mới cảnh báo
+      </button>
+    </div>
+    @if (notificationsError()) {
+      <p class="error" role="alert">Không tải được cảnh báo. Hãy thử tải lại.</p>
+    } @else {
+      <ul class="alerts-list">
+        @for (note of notifications().slice(0, 5); track note.id) {
+          <li class="alerts-list__item">
+            <span>{{ notificationText(note) }}</span>
+            <span class="meta num">{{ formatTime(note.createdAt) }}</span>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+}
+
 <div class="layout" [class.layout--split]="selected() !== null">
   <div class="panel">
     @switch (state()) {
@@ -95,7 +154,7 @@
               </thead>
               <tbody>
                 @for (order of orders(); track order.id) {
-                  <tr>
+                  <tr [class.row--alert]="isPinned(order)" [class.row--new]="isFresh(order)">
                     <th scope="row">
                       <button
                         type="button"
@@ -106,6 +165,12 @@
                         {{ order.code }}
                       </button>
                       <span class="meta num">{{ formatTime(order.createdAt) }}</span>
+                      @if (isFresh(order)) {
+                        <span class="pill pill--new">Mới</span>
+                      }
+                      @if (isPinned(order)) {
+                        <span class="pill pill--warn">Chờ nhận quá hạn</span>
+                      }
                       @if (order.isNextDay) {
                         <span class="meta">Giao ngày {{ order.deliveryDate }}</span>
                       }
@@ -147,6 +212,9 @@
         </button>
       </div>
       <span [class]="pillClass(order)">{{ labels[order.status] }}</span>
+      @if (isPinned(order)) {
+        <p class="pill pill--warn">Đơn chờ nhận quá hạn, ưu tiên xử lý</p>
+      }
       <dl class="kv">
         <div>
           <dt>Cơ sở</dt>
@@ -192,6 +260,57 @@
       }
       @if (order.overpaidAmount) {
         <p class="meta">Tiền dư cần xử lý: {{ formatVnd(order.overpaidAmount) }}</p>
+      }
+      @if (order.cancelReasonCode) {
+        <p class="meta">
+          Lý do hủy: {{ cancelLabels[order.cancelReasonCode] }}
+          @if (order.cancelReason) {
+            — {{ order.cancelReason }}
+          }
+        </p>
+      }
+      @if (nextStep(order); as step) {
+        <button hlmBtn type="button" [disabled]="busy()" (click)="advanceOrder(order)">
+          {{ busy() ? 'Đang cập nhật…' : step.label }}
+        </button>
+      }
+      @if (canCancel(order)) {
+        <div class="form">
+          <label class="field__label" for="cancel-code">Lý do hủy đơn</label>
+          <select
+            id="cancel-code"
+            class="field__input"
+            [disabled]="busy()"
+            [(ngModel)]="cancelCode"
+          >
+            @for (code of cancelCodes; track code) {
+              <option [value]="code">{{ cancelLabels[code] }}</option>
+            }
+          </select>
+          <label class="field__label" for="cancel-reason"
+            >Ghi chú hủy (bắt buộc nếu chọn Lý do khác)</label
+          >
+          <input
+            id="cancel-reason"
+            class="field__input"
+            type="text"
+            maxlength="200"
+            [disabled]="busy()"
+            [(ngModel)]="cancelReason"
+          />
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            [disabled]="busy()"
+            (click)="cancelOrder(order)"
+          >
+            Hủy đơn
+          </button>
+        </div>
+      }
+      @if (actionError()) {
+        <p class="error" role="alert">{{ actionError() }}</p>
       }
       @if (canConfirm(order)) {
         <div class="form">

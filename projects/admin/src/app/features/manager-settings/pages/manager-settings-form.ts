@@ -1,16 +1,11 @@
 import { FormControl, FormGroup, ValidatorFn } from '@angular/forms';
 import { BranchSettingsRequest, ManagerBranchView } from '@bepthaymao/api-client';
-import {
-  FieldError,
-  firstMessage,
-  zaloIdLines,
-} from '../../branches/ui/branch-form/branch-form.model';
+import { FieldError, firstMessage } from '../../branches/ui/branch-form/branch-form.model';
 import {
   requiredField,
   thresholdValidator,
   timeOrderValidator,
   vnPhoneValidator,
-  zaloIdsValidator,
 } from '../../branches/ui/branch-form/branch-form.validators';
 
 export const SETTINGS_FIELD_IDS = {
@@ -18,7 +13,6 @@ export const SETTINGS_FIELD_IDS = {
   openTime: 'settings-open',
   closeTime: 'settings-close',
   threshold: 'settings-threshold',
-  zaloIds: 'settings-zalo',
 } as const;
 
 export type SettingsFieldKey = keyof typeof SETTINGS_FIELD_IDS;
@@ -34,7 +28,6 @@ export function createSettingsFields() {
       openTime: field('', [requiredField('giờ mở nhận đơn')]),
       closeTime: field('', [requiredField('giờ đóng nhận đơn')]),
       threshold: field('', [thresholdValidator]),
-      zaloIds: field('', [zaloIdsValidator]),
     },
     { validators: [timeOrderValidator] },
   );
@@ -50,7 +43,6 @@ export function settingsToFormValue(
     openTime: view.openTime.slice(0, 5),
     closeTime: view.closeTime.slice(0, 5),
     threshold: String(view.abandonedThresholdMinutes),
-    zaloIds: view.zaloRecipientIds.join('\n'),
   };
 }
 
@@ -61,7 +53,6 @@ export function toSettingsRequest(group: SettingsFieldsGroup): BranchSettingsReq
     openTime: value.openTime,
     closeTime: value.closeTime,
     abandonedThresholdMinutes: Number(value.threshold),
-    zaloRecipientIds: zaloIdLines(value.zaloIds),
   };
 }
 
@@ -94,7 +85,6 @@ const SERVER_FIELD: Readonly<Partial<Record<string, SettingsFieldKey>>> = {
   opentime: 'openTime',
   closetime: 'closeTime',
   abandonedthresholdminutes: 'threshold',
-  zalorecipientids: 'zaloIds',
 };
 
 /** Puts the server's flat camelCase validation messages on the matching controls; returns how many landed. */

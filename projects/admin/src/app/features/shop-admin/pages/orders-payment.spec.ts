@@ -1,8 +1,13 @@
 import { TestBed } from '@angular/core/testing';
-import { OrderDto, PaymentView } from '@bepthaymao/api-client';
+import { NotificationDto, OrderDto, PaymentView } from '@bepthaymao/api-client';
+import type { ApiError } from '@bepthaymao/core';
 import { of, Subject, throwError } from 'rxjs';
 import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
 import { ShopAdminService } from '../data-access/shop-admin.service';
+import {
+  StaffOrderChangedEvent,
+  StaffRealtimeService,
+} from '../data-access/staff-realtime.service';
 import { OrdersPage } from './orders-page';
 
 const order: OrderDto = {
@@ -30,6 +35,10 @@ const confirmPayment = vi.fn();
 const dialog = vi.fn(() => Promise.resolve(true));
 const orders = vi.fn(() => of([order]));
 const payments = vi.fn<ShopAdminService['payments']>(() => of([]));
+const notifications = vi.fn<ShopAdminService['notifications']>(() => of([]));
+const changeOrderStatus = vi.fn<ShopAdminService['changeOrderStatus']>();
+let realtimeHandler: ((event: StaffOrderChangedEvent) => void) | undefined;
+const stopRealtime = vi.fn();
 beforeEach(() => {
   owner = true;
   confirmPayment.mockReset();
@@ -39,6 +48,11 @@ beforeEach(() => {
   orders.mockReturnValue(of([order]));
   payments.mockReset();
   payments.mockReturnValue(of([]));
+  notifications.mockReset();
+  notifications.mockReturnValue(of([]));
+  changeOrderStatus.mockReset();
+  realtimeHandler = undefined;
+  stopRealtime.mockReset();
   TestBed.configureTestingModule({
     providers: [
       {
@@ -48,7 +62,18 @@ beforeEach(() => {
           branches: () => of([]),
           orders,
           payments,
+          notifications,
+          changeOrderStatus,
           confirmPayment,
+        },
+      },
+      {
+        provide: StaffRealtimeService,
+        useValue: {
+          connect: (handler: (event: StaffOrderChangedEvent) => void) => {
+            realtimeHandler = handler;
+            return stopRealtime;
+          },
         },
       },
       { provide: ConfirmDialog, useValue: { confirm: dialog } },
@@ -285,4 +310,149 @@ it('passes payment filters and shows late paid orders as paid without a confirm 
   select.dispatchEvent(new Event('change'));
   await fixture.whenStable();
   expect(orders).toHaveBeenLastCalledWith(null, null, 'LatePaid');
+});
+
+it('advances paid order, cancels with reason, reloads on 409, and shows alerts', async () => {
+  const paidOrder: OrderDto = {
+    ...order,
+    status: 'Paid',
+    paymentStatus: 'Paid',
+    abandonedAlertedAt: '2026-11-26T01:00:00Z',
+  };
+  const acceptedOrder: OrderDto = { ...paidOrder, status: 'Accepted' };
+  const alert: NotificationDto = {
+    id: 'n1',
+    type: 'AbandonedAlert',
+    channel: 'InApp',
+    status: 'Sent',
+    attempts: 1,
+    branchId: 'b1',
+    orderId: 'o1',
+    orderCode: paidOrder.code,
+    waitedMinutes: 12,
+    createdAt: '2026-11-26T01:00:00Z',
+  };
+  orders.mockReturnValue(of([paidOrder]));
+  notifications.mockReturnValue(of([alert]));
+  changeOrderStatus.mockReturnValueOnce(of(acceptedOrder));
+
+  const { fixture, html } = await render();
+  expect(html.textContent).toContain('Chờ nhận quá hạn');
+  expect(html.textContent).toContain('chờ nhận quá 12 phút');
+
+  const acceptBtn = Array.from(html.querySelectorAll('button')).find((b) =>
+    b.textContent.includes('Nhận đơn'),
+  );
+  acceptBtn?.click();
+  await fixture.whenStable();
+  fixture.detectChanges();
+  expect(changeOrderStatus).toHaveBeenCalledWith('o1', { to: 'Accepted' });
+
+  changeOrderStatus.mockReturnValueOnce(
+    throwError((): ApiError => ({
+      kind: 'http',
+      status: 409,
+      title: 'Conflict',
+      detail: 'Xung đột trạng thái',
+    })),
+  );
+  const cancelBtn = Array.from(html.querySelectorAll('button')).find((b) =>
+    b.textContent.includes('Hủy đơn'),
+  );
+  cancelBtn?.click();
+  await fixture.whenStable();
+  fixture.detectChanges();
+  expect(changeOrderStatus).toHaveBeenLastCalledWith('o1', {
+    to: 'Cancelled',
+    reasonCode: 'OutOfStock',
+    reason: null,
+  });
+  expect(orders).toHaveBeenCalledTimes(2);
+});
+
+function makeNote(id: string, type: NotificationDto['type'], code: string | null): NotificationDto {
+  return {
+    id,
+    type,
+    channel: 'InApp',
+    status: 'Sent',
+    attempts: 1,
+    branchId: 'b1',
+    orderId: code ? 'o1' : null,
+    orderCode: code,
+    waitedMinutes: null,
+    createdAt: '2026-11-26T01:00:00Z',
+  };
+}
+
+it('renders notification variants and filters by status chip', async () => {
+  const accepted: OrderDto = { ...order, status: 'Accepted', paymentStatus: 'Paid' };
+  orders.mockReturnValue(of([accepted]));
+  notifications.mockReturnValue(
+    of([
+      makeNote('n1', 'TelegramMisconfigured', null),
+      makeNote('n2', 'OrderNew', order.code),
+      makeNote('n3', 'OrderCancelled', order.code),
+    ]),
+  );
+
+  const { fixture, html } = await render();
+  expect(html.textContent).toContain('Cấu hình Telegram');
+  expect(html.textContent).toContain(`Đơn mới ${order.code}`);
+  expect(html.textContent).toContain(`Đơn ${order.code} đã hủy`);
+
+  const chip = Array.from(html.querySelectorAll<HTMLButtonElement>('button.chip')).find((b) =>
+    b.textContent.includes('Đang chuẩn bị'),
+  );
+  chip?.click();
+  await fixture.whenStable();
+  expect(orders).toHaveBeenLastCalledWith(null, 'Preparing', null);
+});
+
+it('validates Other cancel reason and handles realtime abandoned alert', async () => {
+  const accepted: OrderDto = { ...order, status: 'Accepted', paymentStatus: 'Paid' };
+  const cancelled: OrderDto = {
+    ...accepted,
+    status: 'Cancelled',
+    cancelReasonCode: 'Other',
+    cancelReason: 'Khách đổi ý',
+  };
+  orders.mockReturnValue(of([accepted]));
+
+  const { fixture, html } = await render();
+  const select = html.querySelector<HTMLSelectElement>('#cancel-code');
+  if (select) {
+    select.value = 'Other';
+    select.dispatchEvent(new Event('change'));
+  }
+  fixture.detectChanges();
+  const cancelBtn = Array.from(html.querySelectorAll('button')).find((b) =>
+    b.textContent.includes('Hủy đơn'),
+  );
+  cancelBtn?.click();
+  fixture.detectChanges();
+  expect(html.textContent).toContain('Vui lòng nhập ghi chú');
+
+  const reasonInput = html.querySelector<HTMLInputElement>('#cancel-reason');
+  if (reasonInput) {
+    reasonInput.value = 'Khách đổi ý';
+    reasonInput.dispatchEvent(new Event('input'));
+  }
+  changeOrderStatus.mockReturnValueOnce(of(cancelled));
+  cancelBtn?.click();
+  await fixture.whenStable();
+  fixture.detectChanges();
+  expect(html.textContent).toContain('Khách đổi ý');
+
+  realtimeHandler?.({
+    orderId: 'o1',
+    code: order.code,
+    status: 'Paid',
+    occurredAt: '2026-11-26T01:05:00Z',
+    type: 'order.abandoned',
+  });
+  await fixture.whenStable();
+  expect(notifications).toHaveBeenCalledTimes(2);
+  fixture.destroy();
+  expect(stopRealtime).toHaveBeenCalled();
 });

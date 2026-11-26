@@ -81,25 +81,6 @@
         />
       </div>
     </section>
-    <section class="block" aria-labelledby="settings-zalo-title">
-      <h2 id="settings-zalo-title">Người nhận tin Zalo</h2>
-      <div class="field">
-        <label hlmLabel for="settings-zalo">ID Zalo người nhận tin (không bắt buộc)</label>
-        <textarea
-          hlmInput
-          id="settings-zalo"
-          formControlName="zaloIds"
-          rows="4"
-          autocomplete="off"
-          aria-describedby="settings-zalo-note"
-        ></textarea>
-        <adm-field-note
-          noteId="settings-zalo-note"
-          [error]="messages().zaloIds"
-          help="Mỗi dòng một ID."
-        />
-      </div>
-    </section>
     <div class="actions">
       <button hlmBtn type="submit" [disabled]="submitting()">
         @if (showProgress()) {

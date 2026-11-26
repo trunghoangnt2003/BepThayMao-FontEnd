@@ -12,7 +12,7 @@ export function branchFixture(overrides: Partial<BranchResponse> = {}): BranchRe
     openTime: '06:00',
     closeTime: '21:30',
     abandonedThresholdMinutes: 10,
-    zaloRecipientIds: [],
+    telegramChatId: null,
     bankAccountNo: null,
     bankCode: null,
     sepayAccountRef: null,

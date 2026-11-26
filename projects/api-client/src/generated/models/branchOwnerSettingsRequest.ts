@@ -16,7 +16,6 @@ export interface BranchOwnerSettingsRequest {
   openTime: string;
   closeTime: string;
   abandonedThresholdMinutes: number;
-  zaloRecipientIds: string[];
   isActive: boolean;
   /** @nullable */
   bankAccountNo?: string | null;
@@ -25,4 +24,6 @@ export interface BranchOwnerSettingsRequest {
   /** @nullable */
   sepayAccountRef?: string | null;
   qrProvider?: QrProvider;
+  /** @nullable */
+  telegramChatId?: number | null;
 }

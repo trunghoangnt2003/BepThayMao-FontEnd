@@ -16,7 +16,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, EMPTY, exhaustMap, filter, retry, timer } from 'rxjs';
 import { RouterLink } from '@angular/router';
 import { OrderStatus, OrderTrackingDto } from '@bepthaymao/api-client';
-import { toApiError } from '@bepthaymao/core';
+import { API_BASE_URL, toApiError } from '@bepthaymao/core';
+import { HubConnection, HubConnectionBuilder } from '@microsoft/signalr';
 import { PageMeta } from '../../../shared/seo/page-meta';
 import { OrderApi } from '../data-access/order-api';
 import { isCancelContext, readServerContext } from '../data-access/order-contexts';
@@ -64,8 +65,10 @@ export class OrderPage implements OnInit {
   readonly code = input.required<string>();
   private readonly api = inject(OrderApi);
   private readonly cart = inject(CartStore);
+  private readonly baseUrl = inject(API_BASE_URL);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly destroyRef = inject(DestroyRef);
+  private hubConnection: HubConnection | null = null;
   protected readonly formatVnd = formatVnd;
   protected readonly labels = STATUS_LABELS;
   protected readonly tracking = signal<OrderTrackingDto | null>(null);
@@ -138,6 +141,9 @@ export class OrderPage implements OnInit {
       });
     }
     if (this.browser) {
+      this.destroyRef.onDestroy(() => {
+        void this.stopRealtime();
+      });
       timer(5000, 5000)
         .pipe(
           filter(() => this.state() === 'ready'),
@@ -182,6 +188,7 @@ export class OrderPage implements OnInit {
         next: (tracking) => {
           this.tracking.set(tracking);
           this.state.set('ready');
+          this.startRealtime();
         },
         error: (error: unknown) => {
           const notFound = toApiError(error).status === 404;
@@ -213,6 +220,7 @@ export class OrderPage implements OnInit {
           this.tracking.set(tracking);
           this.state.set('ready');
           this.cart.rememberOrder(tracking.order.code, phone);
+          this.startRealtime();
         },
         error: (error: unknown) => {
           this.state.set(toApiError(error).status === 404 ? 'not-found' : 'error');
@@ -244,5 +252,51 @@ export class OrderPage implements OnInit {
         this.cancelError.set(cancelMessage(toApiError(error).status));
       },
     });
+  }
+
+  private startRealtime(): void {
+    if (!this.browser || this.hubConnection) return;
+    const connection = new HubConnectionBuilder()
+      .withUrl(`${this.baseUrl}/api/hubs/order`)
+      .withAutomaticReconnect()
+      .build();
+
+    const join = () =>
+      connection.invoke('Watch', this.code(), this.phone || null).catch(() => undefined);
+
+    connection.on('orderChanged', () => {
+      this.api
+        .track(this.code(), this.phone || undefined)
+        .pipe(
+          catchError(() => EMPTY),
+          takeUntilDestroyed(this.destroyRef),
+        )
+        .subscribe((value) => {
+          this.tracking.set(value);
+        });
+    });
+    connection.onreconnected(() => {
+      void join();
+    });
+
+    this.hubConnection = connection;
+    void connection
+      .start()
+      .then(() => join())
+      .catch(() => {
+        // Polling nền 5 giây tự động giữ trang cập nhật khi mất kết nối realtime.
+      });
+  }
+
+  private async stopRealtime(): Promise<void> {
+    const conn = this.hubConnection;
+    this.hubConnection = null;
+    if (conn) {
+      try {
+        await conn.stop();
+      } catch {
+        // Bỏ qua lỗi khi rời trang.
+      }
+    }
   }
 }

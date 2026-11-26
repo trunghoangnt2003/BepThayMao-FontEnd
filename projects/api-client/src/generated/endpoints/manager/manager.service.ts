@@ -26,10 +26,13 @@ import type {
 import type {
   BranchDishDto,
   BranchSettingsRequest,
+  ChangeOrderStatusRequest,
   DishAvailabilityRequest,
+  ListManagerNotificationsParams,
   ListManagerOrdersParams,
   ListManagerPaymentsParams,
   ManagerBranchView,
+  NotificationDto,
   OrderDto,
   OverviewDto,
   PaymentView
@@ -196,6 +199,47 @@ export class ManagerService {
     );
   }
 /**
+ * Chỉ chuyển bước kế tiếp Paid→Accepted→Preparing→Delivering→Completed; hủy được từ PendingPayment, Paid, Accepted (D-21); lùi, nhảy bước hoặc lặp trạng thái hiện tại trả 409 (D-12). Đơn ngoài cơ sở trong claim trả 404.
+ * @summary Chuyển trạng thái đơn (nhận, đang làm, giao, hoàn tất, hủy)
+ */
+ changeOrderStatus<TData = OrderDto>(orderId: string,
+    changeOrderStatusRequest: ChangeOrderStatusRequest, options?: HttpClientBodyOptions): Observable<TData>;
+ changeOrderStatus<TData = OrderDto>(orderId: string,
+    changeOrderStatusRequest: ChangeOrderStatusRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ changeOrderStatus<TData = OrderDto>(orderId: string,
+    changeOrderStatusRequest: ChangeOrderStatusRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  changeOrderStatus<TData = OrderDto>(
+    orderId: string,
+    changeOrderStatusRequest: ChangeOrderStatusRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.post<TData>(
+      `/api/v1/manager/orders/${orderId}/status`,
+      changeOrderStatusRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.post<TData>(
+      `/api/v1/manager/orders/${orderId}/status`,
+      changeOrderStatusRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.post<TData>(
+      `/api/v1/manager/orders/${orderId}/status`,
+      changeOrderStatusRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
  * Như tổng quan của Owner, chỉ cơ sở trong claim.
  * @summary Tổng quan hôm nay của cơ sở mình
  */
@@ -260,6 +304,42 @@ export class ManagerService {
 
     return this.http.get<TData>(
       `/api/v1/manager/payments`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+        params: filteredParams,}
+    );
+  }
+/**
+ * D-23: chỉ trả thông báo kênh InApp thuộc cơ sở trong claim của Manager, không chứa PII.
+ * @summary Thông báo in-app của cơ sở mình (mới nhất trước, 20 dòng/trang)
+ */
+ listManagerNotifications<TData = NotificationDto[]>(params?: ListManagerNotificationsParams, options?: HttpClientBodyOptions): Observable<TData>;
+ listManagerNotifications<TData = NotificationDto[]>(params?: ListManagerNotificationsParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ listManagerNotifications<TData = NotificationDto[]>(params?: ListManagerNotificationsParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  listManagerNotifications<TData = NotificationDto[]>(
+    params?: ListManagerNotificationsParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    const filteredParams = filterParams({...params, ...options?.params}, new Set<string>([]));
+
+    if (options?.observe === 'events') {
+      return this.http.get<TData>(
+      `/api/v1/manager/notifications`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+        params: filteredParams,}
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get<TData>(
+      `/api/v1/manager/notifications`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+        params: filteredParams,}
+    );
+    }
+
+    return this.http.get<TData>(
+      `/api/v1/manager/notifications`,{
     ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
         params: filteredParams,}
@@ -414,8 +494,10 @@ export class ManagerService {
 };
 
 export type ListManagerOrdersClientResult = NonNullable<OrderDto[]>
+export type ChangeOrderStatusClientResult = NonNullable<OrderDto>
 export type GetManagerOverviewClientResult = NonNullable<OverviewDto>
 export type ListManagerPaymentsClientResult = NonNullable<PaymentView[]>
+export type ListManagerNotificationsClientResult = NonNullable<NotificationDto[]>
 export type GetManagerBranchSettingsClientResult = NonNullable<ManagerBranchView>
 export type UpdateManagerBranchSettingsClientResult = NonNullable<ManagerBranchView>
 export type ListManagerDishesClientResult = NonNullable<BranchDishDto[]>
