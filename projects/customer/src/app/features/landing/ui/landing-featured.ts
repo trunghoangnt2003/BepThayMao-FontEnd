@@ -1,10 +1,10 @@
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MenuDishDto } from '@bepthaymao/api-client';
-import { CartStore, formatVnd } from '../../shop/data-access/shop-data';
+import { formatVnd } from '../../shop/data-access/shop-data';
 import { DishThumb } from '../../shop/ui/shop-ui';
 
-/** Món quán giới thiệu: hàng thẻ cuộn ngang trên nền đỏ mận, mỗi thẻ có giá thật và nút thêm vào giỏ. */
+/** Món quán giới thiệu: hàng thẻ cuộn ngang trên nền đỏ mận, mỗi thẻ có giá thật và liên kết chi tiết món. */
 @Component({
   selector: 'cus-landing-featured',
   imports: [RouterLink, DishThumb],
@@ -33,27 +33,14 @@ import { DishThumb } from '../../shop/ui/shop-ui';
                 @if (dish.description) {
                   <p>{{ dish.description }}</p>
                 }
-                <form class="ft" method="post" action="/gio-hang" (submit)="add(dish, $event)">
-                  <input type="hidden" name="returnTo" value="/dat-mon" />
+                <div class="ft">
                   <span class="price num">{{ formatVnd(dish.price) }}</span>
-                  <button
-                    class="add"
-                    type="submit"
-                    name="op"
-                    [value]="'add:' + dish.id"
-                    [attr.aria-label]="'Thêm ' + dish.name + ' vào giỏ'"
-                  >
-                    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                      <path d="M12 5v14M5 12h14" /></svg
-                    >Thêm
-                  </button>
-                </form>
+                </div>
               </div>
             </li>
           }
         </ul>
       </div>
-      <p class="visually-hidden" role="status">{{ added() }}</p>
     </section>
   `,
   styleUrl: './landing-featured.css',
@@ -61,12 +48,4 @@ import { DishThumb } from '../../shop/ui/shop-ui';
 export class LandingFeatured {
   readonly dishes = input.required<readonly MenuDishDto[]>();
   protected readonly formatVnd = formatVnd;
-  protected readonly added = signal('');
-  private readonly cart = inject(CartStore);
-
-  protected add(dish: MenuDishDto, event: Event): void {
-    event.preventDefault();
-    this.cart.set(dish, this.cart.quantityOf(dish.id) + 1);
-    this.added.set(`Đã thêm ${dish.name} vào giỏ`);
-  }
 }

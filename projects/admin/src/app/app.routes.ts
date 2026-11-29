@@ -74,17 +74,11 @@ export const routes: Routes = [
       },
       {
         path: 'telegram',
-        title: 'Telegram',
+        title: 'Liên kết bên thứ 3',
         loadComponent: () =>
           import('./features/telegram/pages/telegram-connections-page').then(
             (m) => m.TelegramConnectionsPage,
           ),
-      },
-      {
-        path: 'telegram/link',
-        title: 'Liên kết Telegram',
-        loadComponent: () =>
-          import('./features/telegram/pages/telegram-link-page').then((m) => m.TelegramLinkPage),
       },
       {
         path: 'branches',
@@ -120,9 +114,9 @@ export const routes: Routes = [
       },
       {
         path: 'telegram',
-        title: 'Liên kết Telegram',
+        title: 'Liên kết bên thứ 3',
         loadComponent: () =>
-          import('./features/telegram/pages/telegram-link-page').then((m) => m.TelegramLinkPage),
+          import('./features/telegram/pages/integrations-page').then((m) => m.IntegrationsPage),
       },
       {
         path: 'settings',

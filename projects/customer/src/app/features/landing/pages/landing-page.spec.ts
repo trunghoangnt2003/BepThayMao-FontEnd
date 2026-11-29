@@ -150,12 +150,13 @@ describe('LandingPage D sections', () => {
     expect(html.querySelector('.velo')).toBeNull();
   });
 
-  it('shows the featured dish with its real price and link', async () => {
+  it('shows the featured dish with its real price and link without an add button', async () => {
     const { html } = await render(null, [branch]);
     const featured = html.querySelector('.featured');
     expect(featured?.textContent).toContain('Xôi gấc');
     expect(featured?.textContent).toContain(formatVnd(35000));
     expect(featured?.querySelector('a')?.getAttribute('href')).toBe('/mon/d2');
+    expect(featured?.querySelector('button')).toBeNull();
   });
 
   it('hides the featured section when no dish is featured', async () => {

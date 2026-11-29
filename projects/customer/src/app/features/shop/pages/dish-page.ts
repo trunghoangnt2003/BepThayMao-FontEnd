@@ -1,5 +1,14 @@
 import { DOCUMENT, Location } from '@angular/common';
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MenuDishDetailDto } from '@bepthaymao/api-client';
 import { PageMeta } from '../../../shared/seo/page-meta';
@@ -20,8 +29,26 @@ import { DishThumb } from '../ui/shop-ui';
       </section>
     } @else {
       @let value = state.value;
+      <div
+        class="subbar"
+        [class.is-visible]="scrolledPastHero()"
+        [attr.aria-hidden]="!scrolledPastHero()"
+      >
+        <div class="subbar-inner">
+          <a
+            href="/dat-mon"
+            class="subbar-back"
+            [attr.tabindex]="scrolledPastHero() ? null : -1"
+            (click)="back($event)"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+            Quay lại
+          </a>
+          <span class="subbar-title">{{ value.name }}</span>
+        </div>
+      </div>
       <div class="hero fx-in">
-        <a href="/dat-mon" class="back" (click)="back($event)">
+        <a #heroBack href="/dat-mon" class="back" (click)="back($event)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
           Quay lại
         </a>
@@ -118,6 +145,83 @@ import { DishThumb } from '../ui/shop-ui';
       grid-template-columns: minmax(0, 1fr);
       gap: 0;
     }
+    .subbar {
+      position: fixed;
+      z-index: 45;
+      top: var(--header-h, 70px);
+      inset-inline: 0;
+      border-bottom: 1px solid var(--color-rule);
+      background: var(--color-paper-2);
+      box-shadow: var(--shadow-card);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-8px);
+      transition:
+        opacity 0.2s,
+        transform 0.2s;
+    }
+    .subbar.is-visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: none;
+    }
+    .subbar-inner {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      max-width: 40rem;
+      min-height: 52px;
+      margin-inline: auto;
+      padding: 4px var(--space-md);
+    }
+    .subbar-back,
+    .back {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      min-height: 44px;
+      font: inherit;
+      font-size: var(--text-sm);
+      font-weight: var(--weight-strong);
+      border-radius: var(--radius-pill);
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .subbar-back {
+      flex-shrink: 0;
+      padding: 0 12px 0 6px;
+      color: var(--color-ink);
+    }
+    .subbar-back:focus-visible,
+    .back:focus-visible {
+      outline: 3px solid var(--color-focus);
+      outline-offset: 2px;
+    }
+    .subbar-back svg,
+    .back svg {
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2.2;
+    }
+    @media (hover: hover) {
+      .subbar-back:hover {
+        background: var(--color-tint);
+      }
+    }
+    .subbar-title {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: var(--weight-strong);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .subbar {
+        transition: none;
+        transform: none;
+      }
+    }
     .hero {
       position: relative;
       max-width: 28rem;
@@ -132,27 +236,11 @@ import { DishThumb } from '../ui/shop-ui';
       z-index: 1;
       top: var(--space-sm);
       left: var(--space-sm);
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      min-height: 44px;
       padding: 0 16px 0 10px;
       border: 0;
-      border-radius: var(--radius-pill);
       background: oklch(22% 0.03 50 / 0.6);
       color: var(--on-cocoa);
-      font: inherit;
-      font-size: var(--text-sm);
-      font-weight: var(--weight-strong);
       backdrop-filter: blur(8px);
-      cursor: pointer;
-    }
-    .back svg {
-      width: 18px;
-      height: 18px;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 2.2;
     }
     .tag {
       position: absolute;
@@ -226,8 +314,8 @@ import { DishThumb } from '../ui/shop-ui';
     }
     .add {
       position: sticky;
-      bottom: calc(var(--space-sm) + env(safe-area-inset-bottom, 0px));
-      z-index: var(--z-sticky);
+      bottom: calc(var(--bnav-h, 0px) + var(--space-md));
+      z-index: 40;
       display: flex;
       align-items: center;
       gap: var(--space-xs);
@@ -302,9 +390,11 @@ export class DishPage {
   private readonly router = inject(Router);
   private readonly location = inject(Location);
   private readonly document = inject(DOCUMENT);
+  private readonly heroBack = viewChild<ElementRef<HTMLElement>>('heroBack');
   protected readonly formatVnd = formatVnd;
   protected readonly qty = signal(1);
   protected readonly added = signal(false);
+  protected readonly scrolledPastHero = signal(false);
   protected readonly notice = computed(() => {
     const state = this.dish();
     const sameDish =
@@ -326,6 +416,24 @@ export class DishPage {
           description: state.value.description ?? `${state.value.name} của Bếp Thầy Mão.`,
           path: `/mon/${state.value.id}`,
         });
+    });
+
+    effect((onCleanup) => {
+      const el = this.heroBack()?.nativeElement;
+      if (!el || typeof IntersectionObserver === 'undefined') {
+        this.scrolledPastHero.set(false);
+        return;
+      }
+      const observer = new IntersectionObserver(
+        ([entry]) => {
+          this.scrolledPastHero.set(!entry.isIntersecting && entry.boundingClientRect.top < 70);
+        },
+        { rootMargin: '-70px 0px 0px 0px', threshold: 0 },
+      );
+      observer.observe(el);
+      onCleanup(() => {
+        observer.disconnect();
+      });
     });
   }
 

@@ -82,3 +82,68 @@ describe('DishPage without JavaScript', () => {
     expect(html.querySelector('.limit-note')?.textContent).toContain('Giỏ đã đạt giới hạn');
   });
 });
+
+function stubIntersectionObserver(): {
+  trigger: (isIntersecting: boolean, top: number) => void;
+  restore: () => void;
+} {
+  let callback: IntersectionObserverCallback | undefined;
+  const original = globalThis.IntersectionObserver;
+  const noop = () => undefined;
+  globalThis.IntersectionObserver = class {
+    readonly root = null;
+    readonly rootMargin = '';
+    readonly thresholds: readonly number[] = [];
+    constructor(cb: IntersectionObserverCallback) {
+      callback = cb;
+    }
+    observe = noop;
+    disconnect = noop;
+    unobserve = noop;
+    takeRecords = () => [];
+  } as unknown as typeof IntersectionObserver;
+
+  return {
+    trigger(isIntersecting: boolean, top: number) {
+      callback?.(
+        [
+          {
+            isIntersecting,
+            boundingClientRect: { top } as DOMRectReadOnly,
+          } as IntersectionObserverEntry,
+        ],
+        {} as IntersectionObserver,
+      );
+    },
+    restore() {
+      globalThis.IntersectionObserver = original;
+    },
+  };
+}
+
+describe('DishPage sticky subbar', () => {
+  it('shows sticky subbar with back link and dish name when scrolled past hero', async () => {
+    const io = stubIntersectionObserver();
+    try {
+      const { fixture, html } = await render();
+      const subbar = html.querySelector('.subbar');
+      expect(subbar).not.toBeNull();
+      if (!subbar) return;
+
+      const back = subbar.querySelector('.subbar-back');
+      expect(subbar.classList.contains('is-visible')).toBe(false);
+      expect(subbar.getAttribute('aria-hidden')).toBe('true');
+      expect(subbar.querySelector('.subbar-title')?.textContent).toBe('Xôi gà xé');
+      expect(back?.getAttribute('tabindex')).toBe('-1');
+
+      io.trigger(false, -10);
+      await fixture.whenStable();
+
+      expect(subbar.classList.contains('is-visible')).toBe(true);
+      expect(subbar.getAttribute('aria-hidden')).toBe('false');
+      expect(back?.getAttribute('tabindex')).toBeNull();
+    } finally {
+      io.restore();
+    }
+  });
+});

@@ -1,8 +1,12 @@
-<h1 tabindex="-1">Telegram</h1>
+<h1 tabindex="-1">Liên kết bên thứ 3</h1>
 <p class="lead">
   Mỗi cơ sở nhận tin đơn mới trong một group Telegram và có nút Nhận đơn, Hủy ngay dưới tin. Liên
   kết xong là bật, ngắt liên kết là tắt.
 </p>
+<section aria-labelledby="mine-title">
+  <h2 id="mine-title">Telegram của tôi</h2>
+  <adm-telegram-account-link />
+</section>
 @if (loading()) {
   <p role="status" aria-busy="true">Đang tải cấu hình Telegram…</p>
 } @else if (loadFailure()) {

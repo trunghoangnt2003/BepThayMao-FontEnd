@@ -4,12 +4,22 @@ import { App } from './app';
 import { AccessTokenStore, provideCore } from '@bepthaymao/core';
 import { AuthSessionService } from './features/auth/data-access/auth-session.service';
 import { of } from 'rxjs';
+import { ShopAdminService } from './features/shop-admin/data-access/shop-admin.service';
+
+/** Khung app có nút chuông gọi API cảnh báo; thay bằng danh sách rỗng để test không gọi mạng. */
+function appProviders() {
+  return [
+    provideCore(),
+    provideRouter([]),
+    { provide: ShopAdminService, useValue: { notifications: () => of([]) } },
+  ];
+}
 
 describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideCore(), provideRouter([])],
+      providers: appProviders(),
     }).compileComponents();
   });
 
@@ -89,7 +99,7 @@ describe('App on phones', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideCore(), provideRouter([])],
+      providers: appProviders(),
     }).compileComponents();
   });
 

@@ -73,8 +73,14 @@
   position: relative;
 }
 .lp--motion .stage {
-  height: calc(100svh - var(--header-h, 70px) - var(--bnav-h, 0px));
+  --stage-h: calc(100svh - var(--header-h, 70px) - var(--bnav-h, 0px));
+  height: min(var(--stage-h), 600px);
   overflow: hidden;
+}
+@media (min-width: 56.25rem) {
+  .lp--motion .stage {
+    height: var(--stage-h);
+  }
 }
 .lp--motion .stage > cus-landing-hero,
 .lp--motion .stage > cus-landing-story {
@@ -131,10 +137,13 @@
   color: var(--lp-red);
   font-style: normal;
 }
-.branches {
+.branches,
+.cta {
   margin-inline: calc(50% - 50vw);
-  padding-inline: var(--gutter);
   background: var(--lp-tile);
+}
+.branches {
+  padding-inline: var(--gutter);
 }
 .more {
   margin: 20px 0 0;
@@ -144,9 +153,7 @@
   font-weight: 700;
 }
 .cta {
-  margin-inline: calc(50% - 50vw);
   padding: 64px var(--gutter);
-  background: var(--lp-tile);
 }
 .board {
   position: relative;

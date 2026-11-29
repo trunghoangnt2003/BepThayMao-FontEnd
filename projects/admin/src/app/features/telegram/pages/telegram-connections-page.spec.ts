@@ -78,6 +78,7 @@ beforeEach(() => {
           unlinkBranch,
           sendTest,
           removeUserLink,
+          myLink: () => of({ linked: false, telegramUsername: null, linkedAt: null }),
         },
       },
       { provide: ConfirmDialog, useValue: { confirm } },

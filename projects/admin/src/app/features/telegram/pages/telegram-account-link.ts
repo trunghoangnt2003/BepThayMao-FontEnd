@@ -1,43 +1,33 @@
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { TelegramLinkCodeDto, TelegramLinkStatusDto } from '@bepthaymao/api-client';
+import { TelegramLinkStatusDto } from '@bepthaymao/api-client';
 import { ApiError, toApiError } from '@bepthaymao/core';
 import { HlmButton } from '@bepthaymao/ui';
-import { finalize, timer } from 'rxjs';
+import { BrnDialogService } from '@spartan-ng/brain/dialog';
+import { finalize } from 'rxjs';
 import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
 import { failureText } from '../../../shared/forms/api-failure';
 import { Banner } from '../../../shared/forms/banner';
 import { TelegramAdminService } from '../data-access/telegram-admin.service';
+import { openTelegramLinkCode } from './telegram-link-code-dialog';
 
 /** Owner and Manager link their own account to Telegram so they can press Nhận/Hủy under order messages. */
 @Component({
-  selector: 'adm-telegram-link-page',
+  selector: 'adm-telegram-account-link',
   imports: [HlmButton, Banner],
-  templateUrl: './telegram-link-page.html',
-  styleUrl: './telegram-link-page.css',
+  templateUrl: './telegram-account-link.html',
+  styleUrl: './telegram-account-link.css',
 })
-export class TelegramLinkPage {
+export class TelegramAccountLink {
   private readonly service = inject(TelegramAdminService);
   private readonly confirm = inject(ConfirmDialog);
+  private readonly dialogs = inject(BrnDialogService);
   private readonly destroyRef = inject(DestroyRef);
   readonly status = signal<TelegramLinkStatusDto | null>(null);
   readonly loading = signal(true);
   readonly loadFailure = signal<ApiError | null>(null);
   readonly busy = signal(false);
   readonly failure = signal<ApiError | null>(null);
-  readonly code = signal<TelegramLinkCodeDto | null>(null);
-  private readonly now = signal(Date.now());
-  readonly remainingSeconds = computed(() => {
-    const code = this.code();
-    return code === null
-      ? 0
-      : Math.max(0, Math.floor((Date.parse(code.expiresAt) - this.now()) / 1000));
-  });
-  readonly countdown = computed(() => {
-    const seconds = this.remainingSeconds();
-    return `${String(Math.floor(seconds / 60))}:${String(seconds % 60).padStart(2, '0')}`;
-  });
-  readonly expired = computed(() => this.code() !== null && this.remainingSeconds() === 0);
   readonly loadMessage = computed(() => {
     const error = this.loadFailure();
     return error ? failureText(error, 'Không tải được trạng thái liên kết Telegram.') : '';
@@ -48,11 +38,6 @@ export class TelegramLinkPage {
   });
 
   constructor() {
-    timer(1000, 1000)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => {
-        this.now.set(Date.now());
-      });
     this.load();
   }
 
@@ -77,26 +62,8 @@ export class TelegramLinkPage {
       });
   }
 
-  createCode(): void {
-    this.busy.set(true);
-    this.failure.set(null);
-    this.service
-      .createLinkCode()
-      .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        finalize(() => {
-          this.busy.set(false);
-        }),
-      )
-      .subscribe({
-        next: (code) => {
-          this.now.set(Date.now());
-          this.code.set(code);
-        },
-        error: (error: unknown) => {
-          this.failure.set(toApiError(error));
-        },
-      });
+  async openCode(): Promise<void> {
+    if (await openTelegramLinkCode(this.dialogs)) this.load();
   }
 
   async unlink(): Promise<void> {
@@ -121,7 +88,6 @@ export class TelegramLinkPage {
       .subscribe({
         next: () => {
           this.status.set({ linked: false, telegramUsername: null, linkedAt: null });
-          this.code.set(null);
         },
         error: (error: unknown) => {
           this.failure.set(toApiError(error));

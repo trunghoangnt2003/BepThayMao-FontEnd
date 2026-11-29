@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { MenuDishDto } from '@bepthaymao/api-client';
-import { CartStore, formatVnd } from '../../shop/data-access/shop-data';
+import { formatVnd } from '../../shop/data-access/shop-data';
 import { LandingStory, STORY_STEPS } from './landing-story';
 
 const ga: MenuDishDto = {
@@ -55,15 +55,12 @@ describe('LandingStory content', () => {
     });
   });
 
-  it('shows the real chicken dish and its price, and adds it to the cart', async () => {
-    const { fixture, host } = await render(ga);
+  it('shows the real chicken dish and its price without an add-to-cart button', async () => {
+    const { host } = await render(ga);
     const final = host.querySelector('.cap--final');
     expect(final?.textContent).toContain('Xôi gà xé');
     expect(final?.textContent).toContain(formatVnd(40000));
-    final?.querySelector('button')?.click();
-    await fixture.whenStable();
-    expect(TestBed.inject(CartStore).quantityOf('d1')).toBe(1);
-    expect(host.querySelector('[role="status"]')?.textContent).toContain('Đã thêm Xôi gà xé');
+    expect(final?.querySelector('button')).toBeNull();
   });
 
   it('falls back to /dat-mon without any price when there is no chicken dish', async () => {

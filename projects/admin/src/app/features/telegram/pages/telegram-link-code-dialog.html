@@ -1,0 +1,41 @@
+<hlm-dialog>
+  <h2 hlmDialogTitle>Mã liên kết Telegram</h2>
+  @if (failure()) {
+    <adm-banner kind="error">{{ failureMessage() }}</adm-banner>
+  }
+  <ol>
+    <li>Mở liên kết trên điện thoại có Telegram (hoặc gửi mã cho bot trong chat riêng).</li>
+    <li>Bấm Start. Bot trả lời “Đã liên kết tài khoản”.</li>
+  </ol>
+  @if (code(); as current) {
+    @if (expired()) {
+      <adm-banner kind="info">Mã đã hết hạn. Tạo mã mới để tiếp tục.</adm-banner>
+    } @else {
+      <p>
+        Còn hiệu lực <b>{{ countdown() }}</b
+        >, dùng được một lần.
+      </p>
+      @if (current.deepLink) {
+        <a
+          hlmBtn
+          class="deep-link"
+          [href]="current.deepLink"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Mở Telegram để liên kết
+        </a>
+      }
+      <p class="code-label">Hoặc gửi mã này cho bot trong chat riêng:</p>
+      <code class="code" aria-label="Mã liên kết">{{ current.code }}</code>
+    }
+  } @else if (busy()) {
+    <p role="status" aria-busy="true">Đang tạo mã…</p>
+  }
+  <div class="hlm-dialog__actions">
+    <button hlmBtn variant="outline" type="button" data-autofocus (click)="close()">Đóng</button>
+    <button hlmBtn type="button" [disabled]="busy()" [attr.aria-busy]="busy()" (click)="create()">
+      Tạo mã mới
+    </button>
+  </div>
+</hlm-dialog>

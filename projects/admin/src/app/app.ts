@@ -14,6 +14,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AccessTokenStore } from '@bepthaymao/core';
 import { filter } from 'rxjs';
+import { AlertsBell } from './features/shop-admin/ui/alerts-bell/alerts-bell';
 import { LineIconComponent, LineIconName } from './shared/icon/line-icon';
 
 interface NavItem {
@@ -44,6 +45,7 @@ const OWNER_NAV: readonly NavGroup[] = [
       { path: '/owner/dishes', label: 'Thực đơn', icon: 'bowl' },
       { path: '/owner/content', label: 'Giới thiệu quán', icon: 'image' },
       { path: '/owner/branches', label: 'Cơ sở', icon: 'store' },
+      { path: '/owner/telegram', label: 'Liên kết bên thứ 3', icon: 'send' },
       { path: '/owner/legal', label: 'Pháp lý và chính sách', icon: 'doc' },
     ],
   },
@@ -59,7 +61,10 @@ const MANAGER_NAV: readonly NavGroup[] = [
   },
   {
     title: 'Cơ sở',
-    items: [{ path: '/manager/settings', label: 'Thông số cơ sở', icon: 'settings' }],
+    items: [
+      { path: '/manager/settings', label: 'Thông số cơ sở', icon: 'settings' },
+      { path: '/manager/telegram', label: 'Liên kết bên thứ 3', icon: 'send' },
+    ],
   },
 ];
 
@@ -82,7 +87,7 @@ function saveCollapsed(collapsed: boolean): void {
 /** Khung admin toàn trang: sidebar thu gọn thành thanh icon trên desktop, ngăn kéo có nền mờ dưới 56rem. */
 @Component({
   selector: 'adm-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, LineIconComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, LineIconComponent, AlertsBell],
   templateUrl: './app.html',
   styleUrl: './app.css',
   host: { '(document:keydown.escape)': 'closeDrawer()' },

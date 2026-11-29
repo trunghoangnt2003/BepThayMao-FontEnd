@@ -1,10 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { TelegramLinkCodeDto, TelegramLinkStatusDto } from '@bepthaymao/api-client';
+import { TelegramLinkStatusDto } from '@bepthaymao/api-client';
+import { BrnDialogService } from '@spartan-ng/brain/dialog';
 import { of, throwError } from 'rxjs';
 import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
 import { TelegramAdminService } from '../data-access/telegram-admin.service';
-import { TelegramLinkPage } from './telegram-link-page';
+import { TelegramAccountLink } from './telegram-account-link';
+import { TelegramLinkCodeDialog } from './telegram-link-code-dialog';
 
 const unlinked: TelegramLinkStatusDto = { linked: false, telegramUsername: null, linkedAt: null };
 const linked: TelegramLinkStatusDto = {
@@ -12,42 +14,38 @@ const linked: TelegramLinkStatusDto = {
   telegramUsername: 'minh',
   linkedAt: '2026-11-29T01:00:00Z',
 };
-const code: TelegramLinkCodeDto = {
-  code: 'abcDEF123_-abcDEF123_-',
-  expiresAt: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
-  deepLink: 'https://t.me/bep_bot?start=abcDEF123_-abcDEF123_-',
-};
 
 const myLink = vi.fn<() => unknown>();
-const createLinkCode = vi.fn<() => unknown>();
 const unlinkMine = vi.fn<() => unknown>();
 const confirm = vi.fn<() => Promise<boolean>>();
+const open = vi.fn<(...args: unknown[]) => unknown>();
 
 beforeEach(() => {
   myLink.mockReset().mockReturnValue(of(unlinked));
-  createLinkCode.mockReset().mockReturnValue(of(code));
   unlinkMine.mockReset().mockReturnValue(of(undefined));
   confirm.mockReset().mockResolvedValue(true);
+  open.mockReset().mockReturnValue({ closed$: of(false) });
   TestBed.configureTestingModule({
     providers: [
-      { provide: TelegramAdminService, useValue: { myLink, createLinkCode, unlinkMine } },
+      { provide: TelegramAdminService, useValue: { myLink, unlinkMine } },
       { provide: ConfirmDialog, useValue: { confirm } },
+      { provide: BrnDialogService, useValue: { open } },
     ],
   });
 });
 
-async function mount(): Promise<ComponentFixture<TelegramLinkPage>> {
-  const fixture = TestBed.createComponent(TelegramLinkPage);
+async function mount(): Promise<ComponentFixture<TelegramAccountLink>> {
+  const fixture = TestBed.createComponent(TelegramAccountLink);
   document.body.appendChild(fixture.nativeElement as HTMLElement);
   await fixture.whenStable();
   return fixture;
 }
 
-function root(fixture: ComponentFixture<TelegramLinkPage>): HTMLElement {
+function root(fixture: ComponentFixture<TelegramAccountLink>): HTMLElement {
   return fixture.nativeElement as HTMLElement;
 }
 
-function button(fixture: ComponentFixture<TelegramLinkPage>, label: string): HTMLButtonElement {
+function button(fixture: ComponentFixture<TelegramAccountLink>, label: string): HTMLButtonElement {
   const found = [...root(fixture).querySelectorAll('button')].find(
     (b) => b.textContent.trim() === label,
   );
@@ -55,41 +53,35 @@ function button(fixture: ComponentFixture<TelegramLinkPage>, label: string): HTM
   return found;
 }
 
-describe('TelegramLinkPage', () => {
-  it('offers to create a code when the account is not linked', async () => {
+describe('TelegramAccountLink', () => {
+  it('offers to create a code when the account is not linked, without showing a code inline', async () => {
     const fixture = await mount();
-    expect(root(fixture).querySelector('h1')?.textContent.trim()).toBe('Liên kết Telegram');
     expect(button(fixture, 'Tạo mã liên kết')).toBeTruthy();
     expect(root(fixture).querySelector('.code')).toBeNull();
   });
 
-  it('shows the deep link, the code and a countdown after creating a code', async () => {
+  it('opens the code popup and keeps the status when it is dismissed', async () => {
     const fixture = await mount();
     button(fixture, 'Tạo mã liên kết').click();
     await fixture.whenStable();
-    const link = root(fixture).querySelector<HTMLAnchorElement>('a.deep-link');
-    expect(link?.getAttribute('href')).toBe(code.deepLink);
-    expect(link?.rel).toContain('noopener');
-    expect(root(fixture).querySelector('.code')?.textContent.trim()).toBe(code.code);
-    expect(root(fixture).textContent).toMatch(/Còn hiệu lực\s+(9|10):\d\d/);
-    expect(button(fixture, 'Tạo mã mới')).toBeTruthy();
+    expect(open).toHaveBeenCalledOnce();
+    expect(open.mock.calls[0]).toContain(TelegramLinkCodeDialog);
+    expect(myLink).toHaveBeenCalledOnce();
   });
 
-  it('reports an expired code instead of the link', async () => {
-    createLinkCode.mockReturnValue(
-      of({ ...code, expiresAt: new Date(Date.now() - 1000).toISOString() }),
-    );
+  it('reloads the status when the popup reports the account got linked', async () => {
+    open.mockReturnValue({ closed$: of(true) });
     const fixture = await mount();
+    myLink.mockReturnValue(of(linked));
     button(fixture, 'Tạo mã liên kết').click();
     await fixture.whenStable();
-    expect(root(fixture).textContent).toContain('Mã đã hết hạn');
-    expect(root(fixture).querySelector('a.deep-link')).toBeNull();
+    expect(myLink).toHaveBeenCalledTimes(2);
+    expect(root(fixture).textContent).toContain('@minh');
   });
 
   it('shows the linked state and unlinks only after confirmation', async () => {
     myLink.mockReturnValue(of(linked));
     const fixture = await mount();
-    expect(root(fixture).textContent).toContain('Đã liên kết');
     expect(root(fixture).textContent).toContain('@minh');
 
     confirm.mockResolvedValueOnce(false);

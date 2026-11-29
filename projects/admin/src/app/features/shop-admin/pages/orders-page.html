@@ -52,7 +52,7 @@
           class="field__input"
           [disabled]="busy()"
           [(ngModel)]="branchId"
-          (ngModelChange)="load(); loadNotifications()"
+          (ngModelChange)="load()"
         >
           <option value="">Tất cả cơ sở</option>
           @for (branch of branches(); track branch.id) {
@@ -77,50 +77,6 @@
     </div>
   </div>
 </div>
-
-@if (notifications().length > 0 || notificationsError()) {
-  <section class="alerts-strip" aria-labelledby="alerts-h" brnCollapsible>
-    <div class="alerts-strip__bar">
-      <h2 id="alerts-h" class="alerts-strip__title">
-        <button type="button" class="alerts-strip__toggle" brnCollapsibleTrigger>
-          <svg
-            class="alerts-strip__chevron"
-            aria-hidden="true"
-            viewBox="0 0 16 16"
-            width="16"
-            height="16"
-          >
-            <path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" />
-          </svg>
-          <span>Cảnh báo vận hành</span>
-          @if (!notificationsError()) {
-            <span class="alerts-strip__count num">{{ visibleNotifications().length }}</span>
-          }
-        </button>
-      </h2>
-      <button hlmBtn variant="outline" type="button" (click)="loadNotifications()">
-        Làm mới cảnh báo
-      </button>
-    </div>
-    @if (notificationsError()) {
-      <p class="error alerts-strip__error" role="alert">
-        Không tải được cảnh báo. Hãy thử tải lại.
-      </p>
-    }
-    <div brnCollapsibleContent class="alerts-strip__content">
-      @if (!notificationsError()) {
-        <ul class="alerts-list">
-          @for (note of visibleNotifications(); track note.id) {
-            <li class="alerts-list__item">
-              <span>{{ notificationText(note) }}</span>
-              <span class="meta num">{{ formatTime(note.createdAt) }}</span>
-            </li>
-          }
-        </ul>
-      }
-    </div>
-  </section>
-}
 
 <div class="layout" [class.layout--split]="selected() !== null">
   <div class="panel">

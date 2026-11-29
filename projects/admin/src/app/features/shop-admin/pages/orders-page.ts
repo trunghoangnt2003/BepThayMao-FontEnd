@@ -1,10 +1,9 @@
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import {
   BranchResponse,
   CancelReasonCode,
-  NotificationDto,
   OrderDto,
   OrderStatus,
   PaymentStatus,
@@ -12,7 +11,6 @@ import {
 } from '@bepthaymao/api-client';
 import { isApiError } from '@bepthaymao/core';
 import { HlmButton } from '@bepthaymao/ui';
-import { BrnCollapsibleImports } from '@spartan-ng/brain/collapsible';
 import { catchError, EMPTY, exhaustMap, filter, firstValueFrom, Subscription, timer } from 'rxjs';
 import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
 import {
@@ -22,6 +20,7 @@ import {
   ShopAdminService,
   STATUS_LABELS,
 } from '../data-access/shop-admin.service';
+import { OperationalAlertsService } from '../data-access/operational-alerts.service';
 import { OrderAlertSoundService } from '../data-access/order-alert-sound.service';
 import {
   StaffOrderChangedEvent,
@@ -42,7 +41,7 @@ const NEXT_STEP: Partial<
 
 @Component({
   selector: 'adm-orders-page',
-  imports: [FormsModule, HlmButton, BrnCollapsibleImports],
+  imports: [FormsModule, HlmButton],
   templateUrl: './orders-page.html',
   styleUrls: ['./shop-admin.css', './filter-detail.css', './orders-page.css'],
 })
@@ -50,6 +49,7 @@ export class OrdersPage {
   protected readonly service = inject(ShopAdminService);
   private readonly realtime = inject(StaffRealtimeService);
   protected readonly sound = inject(OrderAlertSoundService);
+  private readonly alerts = inject(OperationalAlertsService);
   private readonly destroy = inject(DestroyRef);
   protected readonly labels = STATUS_LABELS;
   protected readonly cancelLabels = CANCEL_REASON_LABELS;
@@ -70,16 +70,12 @@ export class OrdersPage {
   protected readonly payments = signal<readonly PaymentView[]>([]);
   protected readonly ledgerError = signal(false);
   protected readonly ledgerPage = signal(1);
-  protected readonly notifications = signal<readonly NotificationDto[]>([]);
-  protected readonly notificationsError = signal(false);
-  protected readonly visibleNotifications = computed(() => this.notifications().slice(0, 5));
   /** Đơn vừa được thanh toán qua realtime, giữ nổi bật tới khi nhân viên mở đơn. */
   protected readonly freshOrderIds = signal<ReadonlySet<string>>(new Set());
   protected paymentNote = '';
   protected paymentStatus: PaymentStatus | '' = '';
   private loadRequest: Subscription | undefined;
   private ledgerRequest: Subscription | undefined;
-  private notificationsRequest: Subscription | undefined;
   protected branchId = '';
   protected status: OrderStatus | '' = '';
 
@@ -94,7 +90,6 @@ export class OrdersPage {
       });
     this.load();
     this.loadPayments();
-    this.loadNotifications();
     const stopRealtime = this.realtime.connect((event) => {
       this.onRealtimeEvent(event);
     });
@@ -144,7 +139,7 @@ export class OrdersPage {
     }
     if (event.type === 'order.abandoned') this.sound.beep('abandoned');
     if (event.type === 'order.abandoned' || event.type === 'order.paid') {
-      this.loadNotifications();
+      this.alerts.load();
     }
   }
 
@@ -327,39 +322,6 @@ export class OrdersPage {
           this.ledgerError.set(true);
         },
       });
-  }
-
-  protected loadNotifications(): void {
-    this.notificationsRequest?.unsubscribe();
-    this.notificationsError.set(false);
-    this.notificationsRequest = this.service
-      .notifications(this.branchId || null, 1)
-      .pipe(takeUntilDestroyed(this.destroy))
-      .subscribe({
-        next: (values) => {
-          this.notifications.set(values);
-        },
-        error: () => {
-          this.notificationsError.set(true);
-        },
-      });
-  }
-
-  protected notificationText(item: NotificationDto): string {
-    switch (item.type) {
-      case 'AbandonedAlert':
-        return item.waitedMinutes
-          ? `Đơn ${item.orderCode ?? ''} chờ nhận quá ${String(item.waitedMinutes)} phút`
-          : `Đơn ${item.orderCode ?? ''} chờ nhận quá hạn`;
-      case 'TelegramMisconfigured':
-        return 'Cấu hình Telegram của cơ sở không hợp lệ hoặc bot bị chặn';
-      case 'OrderNew':
-        return `Đơn mới ${item.orderCode ?? ''}`;
-      case 'OrderCancelled':
-        return `Đơn ${item.orderCode ?? ''} đã hủy`;
-      default:
-        return 'Thông báo vận hành';
-    }
   }
 
   protected reasonTone(reason: string): 'ok' | 'accent' | 'warn' | 'danger' {

@@ -1,7 +1,7 @@
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MenuDishDto } from '@bepthaymao/api-client';
-import { CartStore, formatVnd } from '../../shop/data-access/shop-data';
+import { formatVnd } from '../../shop/data-access/shop-data';
 
 /** Năm lớp của một suất xôi gà, theo thứ tự lắp từ dưới lên. */
 export const STORY_STEPS = [
@@ -153,7 +153,6 @@ export const STORY_STEPS = [
           @if (dish(); as d) {
             <strong>{{ d.name }}</strong>
             <span class="num">{{ formatVnd(d.price) }}</span>
-            <button class="btn btn--gold" type="button" (click)="add(d)">Thêm vào giỏ</button>
           } @else {
             <strong>Xôi gà</strong>
             <span>Nóng hổi, gói lá chuối</span>
@@ -161,7 +160,6 @@ export const STORY_STEPS = [
           }
         </li>
       </ol>
-      <p class="visually-hidden" role="status">{{ added() }}</p>
     </div>
   `,
   styleUrl: './landing-story.css',
@@ -171,11 +169,4 @@ export class LandingStory {
   readonly image = input.required<string>();
   protected readonly steps = STORY_STEPS;
   protected readonly formatVnd = formatVnd;
-  protected readonly added = signal('');
-  private readonly cart = inject(CartStore);
-
-  protected add(dish: MenuDishDto): void {
-    this.cart.set(dish, this.cart.quantityOf(dish.id) + 1);
-    this.added.set(`Đã thêm ${dish.name} vào giỏ`);
-  }
 }

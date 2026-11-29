@@ -12,13 +12,14 @@ import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
 import { failureText } from '../../../shared/forms/api-failure';
 import { Banner } from '../../../shared/forms/banner';
 import { TelegramAdminService } from '../data-access/telegram-admin.service';
+import { TelegramAccountLink } from './telegram-account-link';
 
 export const DISCOVERY_POLL_MS = 5000;
 
 /** Owner screen: pair each branch with a Telegram group the bot has been added to, test it, and manage linked staff. */
 @Component({
   selector: 'adm-telegram-connections-page',
-  imports: [HlmButton, HlmLabel, Banner],
+  imports: [HlmButton, HlmLabel, Banner, TelegramAccountLink],
   templateUrl: './telegram-connections-page.html',
   styleUrl: './telegram-connections-page.css',
 })

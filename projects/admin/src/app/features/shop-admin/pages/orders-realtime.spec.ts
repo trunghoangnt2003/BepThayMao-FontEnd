@@ -109,7 +109,7 @@ it('plays the new-order sound, marks the order as new and clears the mark when i
   expect(beep).toHaveBeenCalledWith('new');
   expect(html.querySelector('.pill--new')?.textContent).toContain('Mới');
   expect(html.querySelector('tr.row--new')).not.toBeNull();
-  expect(notifications).toHaveBeenCalledTimes(2);
+  expect(notifications).toHaveBeenCalledTimes(1);
 
   button(html, 'BTMABC234')?.click();
   fixture.detectChanges();

@@ -7,7 +7,7 @@
   display: grid;
   justify-items: center;
   gap: 12px;
-  padding: 24px var(--space-md) 40px;
+  padding: 16px var(--space-md) 24px;
 }
 .xr__h {
   margin: 0;
@@ -104,13 +104,14 @@
   outline-offset: 3px;
 }
 
-/* Khung đang ghim (landing-motion thêm .lp--motion): chú thích chồng lên nhau, ảnh co theo chiều cao. */
+/* Khung đang ghim (landing-motion thêm .lp--motion): chú thích chồng lên nhau, ảnh và chú thích gom gọn ở giữa. */
 :host-context(.lp--motion) .xr {
   position: absolute;
   inset: 0;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  align-content: stretch;
-  padding-block: 16px 20px;
+  grid-template-rows: auto auto auto;
+  align-content: end;
+  gap: 12px;
+  padding-block: 8px 16px;
   /* Ẩn tới khi GSAP hiện lớp này: không để lớp phủ chặn nút Đặt món ngay / Xem cơ sở của hero. */
   visibility: hidden;
   pointer-events: auto;
@@ -125,7 +126,8 @@
 }
 :host-context(.lp--motion) .caps {
   position: relative;
-  height: 96px;
+  height: auto;
+  min-height: 72px;
 }
 :host-context(.lp--motion) .cap {
   position: absolute;
@@ -145,6 +147,7 @@
   :host-context(.lp--motion) .xr {
     right: 0;
     left: 0;
+    align-content: stretch;
     grid-template-rows: auto minmax(0, 1fr);
     grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
     column-gap: 48px;
