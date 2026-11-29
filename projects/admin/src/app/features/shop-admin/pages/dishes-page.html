@@ -7,6 +7,31 @@
 </div>
 <p class="visually-hidden" role="status">{{ message() }}</p>
 
+<div class="filterbar">
+  <div class="chips" role="group" aria-label="Lọc theo nhóm món">
+    <button
+      type="button"
+      class="chip"
+      [class.chip--active]="categoryFilter() === ''"
+      [attr.aria-pressed]="categoryFilter() === ''"
+      (click)="categoryFilter.set('')"
+    >
+      Tất cả
+    </button>
+    @for (item of categories; track item[0]) {
+      <button
+        type="button"
+        class="chip"
+        [class.chip--active]="categoryFilter() === item[0]"
+        [attr.aria-pressed]="categoryFilter() === item[0]"
+        (click)="categoryFilter.set(item[0])"
+      >
+        {{ item[1] }}
+      </button>
+    }
+  </div>
+</div>
+
 <div class="layout" [class.layout--split]="editing() !== null">
   <div class="panel">
     @switch (state()) {
@@ -25,6 +50,11 @@
             <h2>Chưa có món nào</h2>
             <p class="meta">Thêm món đầu tiên để khách bắt đầu đặt hàng.</p>
           </div>
+        } @else if (visibleDishes().length === 0) {
+          <div class="empty">
+            <h2>Nhóm này chưa có món</h2>
+            <p class="meta">Chọn nhóm khác hoặc thêm món mới.</p>
+          </div>
         } @else {
           <div class="scroll">
             <table>
@@ -39,7 +69,7 @@
                 </tr>
               </thead>
               <tbody>
-                @for (dish of dishes(); track dish.id) {
+                @for (dish of visibleDishes(); track dish.id) {
                   <tr>
                     <th scope="row">
                       <button

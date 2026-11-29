@@ -48,7 +48,7 @@ function formValue(dish: DishDto | null): typeof EMPTY_DISH {
   selector: 'adm-dishes-page',
   imports: [ReactiveFormsModule, HlmButton, IconComponent],
   templateUrl: './dishes-page.html',
-  styleUrls: ['./shop-admin.css', './dish-image.css'],
+  styleUrls: ['./shop-admin.css', './filter-detail.css', './dish-image.css'],
 })
 export class DishesPage {
   private readonly service = inject(ShopAdminService);
@@ -59,6 +59,12 @@ export class DishesPage {
   protected readonly labels = CATEGORY_LABELS;
   protected readonly formatVnd = formatVnd;
   protected readonly dishes = signal<readonly DishDto[]>([]);
+  /** Tab lọc nhóm món (mẫu A); '' là tất cả. Lọc phía client, không gọi lại API. */
+  protected readonly categoryFilter = signal<DishCategory | ''>('');
+  protected readonly visibleDishes = computed(() => {
+    const filter = this.categoryFilter();
+    return filter === '' ? this.dishes() : this.dishes().filter((d) => d.category === filter);
+  });
   protected readonly state = signal<'loading' | 'loaded' | 'error'>('loading');
   protected readonly editing = signal<DishDto | 'new' | null>(null);
   protected readonly saving = signal(false);

@@ -44,7 +44,7 @@ const NEXT_STEP: Partial<
   selector: 'adm-orders-page',
   imports: [FormsModule, HlmButton, BrnCollapsibleImports],
   templateUrl: './orders-page.html',
-  styleUrls: ['./shop-admin.css', './orders-page.css'],
+  styleUrls: ['./shop-admin.css', './filter-detail.css', './orders-page.css'],
 })
 export class OrdersPage {
   protected readonly service = inject(ShopAdminService);
@@ -362,6 +362,21 @@ export class OrdersPage {
     }
   }
 
+  protected reasonTone(reason: string): 'ok' | 'accent' | 'warn' | 'danger' {
+    switch (reason) {
+      case 'matched':
+      case 'late_restored':
+        return 'ok';
+      case 'owner_confirmed':
+        return 'accent';
+      case 'wrong_destination':
+      case 'transaction_payload_conflict':
+        return 'danger';
+      default:
+        return 'warn';
+    }
+  }
+
   protected reasonLabel(reason: string): string {
     const labels: Record<string, string> = {
       matched: 'Đã đối soát',
@@ -384,7 +399,8 @@ export class OrdersPage {
   protected pillClass(order: OrderDto): string {
     if (this.isPinned(order)) return 'pill pill--warn';
     if (order.status === 'Completed') return 'pill pill--ok';
-    if (order.status === 'Paid') return 'pill pill--accent';
-    return 'pill';
+    if (order.status === 'Cancelled') return 'pill pill--danger';
+    if (order.status === 'PendingPayment') return 'pill pill--warn';
+    return 'pill pill--accent';
   }
 }

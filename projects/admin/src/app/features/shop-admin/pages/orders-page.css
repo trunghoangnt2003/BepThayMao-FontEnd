@@ -1,25 +1,3 @@
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-xs);
-}
-.chip {
-  min-height: 36px;
-  padding: 0 var(--space-sm);
-  border: var(--rule-hair) solid var(--color-rule-2);
-  border-radius: var(--radius-pill);
-  background: var(--color-paper-2);
-  color: var(--color-ink-2);
-  font: inherit;
-  font-size: var(--text-sm);
-  cursor: pointer;
-}
-.chip--active {
-  border-color: var(--color-accent);
-  background: var(--color-tint);
-  color: var(--color-accent);
-  font-weight: var(--weight-strong);
-}
 .row--alert {
   background: var(--color-warn-bg);
 }
@@ -34,6 +12,13 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-xs);
+}
+/* Mẫu A: cảnh báo vận hành là một dải nền vàng, gọn một dòng khi đóng. */
+.alerts-strip {
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--color-warn-bg);
+  color: var(--color-warn);
 }
 .alerts-strip__bar {
   display: flex;
@@ -56,7 +41,7 @@
   border: 0;
   border-radius: var(--radius-pill);
   background: transparent;
-  color: var(--color-ink);
+  color: var(--color-warn);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -76,7 +61,7 @@
   min-width: 1.5rem;
   padding: 0 var(--space-xs);
   border-radius: var(--radius-pill);
-  background: var(--color-warn-bg);
+  background: var(--color-paper-2);
   color: var(--color-warn);
   font-size: var(--text-sm);
   text-align: center;
@@ -98,6 +83,7 @@
   gap: var(--space-xs);
   margin: 0;
   padding: 0 var(--space-lg) var(--space-lg);
+  color: var(--color-ink);
   list-style: none;
 }
 .alerts-list__item {
@@ -107,43 +93,83 @@
   justify-content: space-between;
   gap: var(--space-sm);
   padding: var(--space-sm) 0;
-  border-bottom: var(--rule-hair) solid var(--color-rule);
+  border-bottom: var(--rule-hair) solid var(--color-rule-2);
 }
 .alerts-list__item:last-child {
   border-bottom: 0;
 }
-.detail {
-  display: grid;
-  gap: var(--space-md);
-  padding: var(--space-lg);
-  border-radius: var(--radius-card);
-  background: var(--color-paper-2);
-  box-shadow: var(--shadow-card);
-}
-.detail h2 {
-  font-size: var(--text-md);
-}
-.detail-head {
+/* Sổ giao dịch: đầu/chân panel có lề, số tiền căn phải tabular, kết quả là pill theo mức độ; điện thoại xếp mỗi giao dịch thành một khối. */
+.ledger__head,
+.ledger__pager {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-sm);
+  padding: var(--space-md) var(--space-lg);
 }
-.kv {
-  display: grid;
-  gap: var(--space-xs);
+.ledger__head {
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+.ledger__head h2 {
   margin: 0;
+  font-size: var(--text-md);
 }
-.kv div {
+.ledger__pager {
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
+.ledger__table {
+  min-width: 0;
+}
+.ledger__table thead th {
+  background: var(--color-paper);
+}
+.ledger__order {
+  color: var(--color-ink);
+  font-weight: 400;
+  white-space: normal;
+}
+.ledger__code {
+  display: block;
+  font-weight: var(--weight-strong);
+  letter-spacing: 0.02em;
+}
+.ledger__amount {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-strong);
+  white-space: nowrap;
+}
+.ledger__result {
   display: grid;
-  grid-template-columns: 8rem minmax(0, 1fr);
-  gap: var(--space-sm);
+  justify-items: start;
+  gap: var(--space-xs);
 }
-.kv dt {
-  color: var(--color-muted);
+.ledger__flag {
+  color: var(--color-warn);
   font-size: var(--text-sm);
 }
-.kv dd {
-  margin: 0;
-  overflow-wrap: anywhere;
+@media (max-width: 40rem) {
+  .ledger__head,
+  .ledger__pager {
+    padding: var(--space-sm) var(--space-md);
+  }
+  .ledger__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .ledger__table tr {
+    display: grid;
+    gap: var(--space-xs);
+    padding: var(--space-sm) var(--space-md);
+    border-bottom: var(--rule-hair) solid var(--color-rule);
+  }
+  .ledger__table th,
+  .ledger__table td {
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
 }

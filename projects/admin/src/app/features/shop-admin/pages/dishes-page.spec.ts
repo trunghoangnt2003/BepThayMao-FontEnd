@@ -200,3 +200,26 @@ describe('DishesPage image failures and removal', () => {
     expect(saveDish.mock.calls[0][1].imageUrl).toBeNull();
   });
 });
+
+describe('DishesPage category tabs', () => {
+  it('filters the table by category tab and shows an empty state for an empty group', async () => {
+    const fixture = TestBed.createComponent(DishesPage);
+    const root = fixture.nativeElement as HTMLElement;
+    await fixture.whenStable();
+    const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('button.chip'));
+    const all = tabs.find((b) => b.textContent.trim() === 'Tất cả');
+    const sweet = tabs.find((b) => b.textContent.trim() === 'Xôi ngọt');
+    expect(all?.getAttribute('aria-pressed')).toBe('true');
+    expect(root.querySelectorAll('button.rowlink')).toHaveLength(1);
+
+    sweet?.click();
+    await fixture.whenStable();
+    expect(sweet?.getAttribute('aria-pressed')).toBe('true');
+    expect(root.querySelectorAll('button.rowlink')).toHaveLength(0);
+    expect(root.textContent).toContain('Nhóm này chưa có món');
+
+    all?.click();
+    await fixture.whenStable();
+    expect(root.querySelectorAll('button.rowlink')).toHaveLength(1);
+  });
+});

@@ -13,88 +13,73 @@
     >
       {{ sound.enabled() ? 'Tắt âm báo' : 'Bật âm báo' }}
     </button>
-    <button hlmBtn variant="outline" type="button" [disabled]="busy()" (click)="load()">
-      Tải lại
-    </button>
+    <button hlmBtn type="button" [disabled]="busy()" (click)="load()">Tải lại</button>
   </div>
 </div>
 
-<div class="chips" role="group" aria-label="Lọc nhanh trạng thái đơn">
-  <button
-    type="button"
-    class="chip"
-    [class.chip--active]="status === ''"
-    [attr.aria-pressed]="status === ''"
-    [disabled]="busy()"
-    (click)="setStatusChip('')"
-  >
-    Tất cả
-  </button>
-  @for (item of statuses; track item) {
+<div class="filterbar">
+  <div class="chips" role="group" aria-label="Lọc nhanh trạng thái đơn">
     <button
       type="button"
       class="chip"
-      [class.chip--active]="status === item"
-      [attr.aria-pressed]="status === item"
+      [class.chip--active]="status === ''"
+      [attr.aria-pressed]="status === ''"
       [disabled]="busy()"
-      (click)="setStatusChip(item)"
+      (click)="setStatusChip('')"
     >
-      {{ labels[item] }}
+      Tất cả
     </button>
-  }
-</div>
+    @for (item of statuses; track item) {
+      <button
+        type="button"
+        class="chip"
+        [class.chip--active]="status === item"
+        [attr.aria-pressed]="status === item"
+        [disabled]="busy()"
+        (click)="setStatusChip(item)"
+      >
+        {{ labels[item] }}
+      </button>
+    }
+  </div>
 
-<div class="toolbar">
-  @if (service.isOwner()) {
+  <div class="toolbar">
+    @if (service.isOwner()) {
+      <div class="field">
+        <label class="field__label" for="o-branch">Cơ sở</label>
+        <select
+          id="o-branch"
+          class="field__input"
+          [disabled]="busy()"
+          [(ngModel)]="branchId"
+          (ngModelChange)="load(); loadNotifications()"
+        >
+          <option value="">Tất cả cơ sở</option>
+          @for (branch of branches(); track branch.id) {
+            <option [value]="branch.id">{{ branch.name }}</option>
+          }
+        </select>
+      </div>
+    }
     <div class="field">
-      <label class="field__label" for="o-branch">Cơ sở</label>
+      <label class="field__label" for="o-payment">Thanh toán</label>
       <select
-        id="o-branch"
+        id="o-payment"
         class="field__input"
         [disabled]="busy()"
-        [(ngModel)]="branchId"
-        (ngModelChange)="load(); loadNotifications()"
+        [(ngModel)]="paymentStatus"
+        (ngModelChange)="load()"
       >
-        <option value="">Tất cả cơ sở</option>
-        @for (branch of branches(); track branch.id) {
-          <option [value]="branch.id">{{ branch.name }}</option>
-        }
+        <option value="">Tất cả</option>
+        <option value="Unpaid">Chưa thanh toán</option>
+        <option value="Paid">Đã thanh toán</option>
       </select>
     </div>
-  }
-  <div class="field">
-    <label class="field__label" for="o-status">Trạng thái đơn</label>
-    <select
-      id="o-status"
-      class="field__input"
-      [disabled]="busy()"
-      [(ngModel)]="status"
-      (ngModelChange)="load()"
-    >
-      <option value="">Tất cả</option>
-      @for (item of statuses; track item) {
-        <option [value]="item">{{ labels[item] }}</option>
-      }
-    </select>
-  </div>
-  <div class="field">
-    <label class="field__label" for="o-payment">Thanh toán</label>
-    <select
-      id="o-payment"
-      class="field__input"
-      [disabled]="busy()"
-      [(ngModel)]="paymentStatus"
-      (ngModelChange)="load()"
-    >
-      <option value="">Tất cả</option>
-      <option value="Unpaid">Chưa thanh toán</option>
-      <option value="Paid">Đã thanh toán</option>
-    </select>
   </div>
 </div>
 
 @if (notifications().length > 0 || notificationsError()) {
-  <section class="panel alerts-strip" aria-labelledby="alerts-h" brnCollapsible>
+  <section class="alerts-strip" aria-labelledby="alerts-h" brnCollapsible>
     <div class="alerts-strip__bar">
       <h2 id="alerts-h" class="alerts-strip__title">
         <button type="button" class="alerts-strip__toggle" brnCollapsibleTrigger>
@@ -352,9 +337,12 @@
   }
 </div>
 
-<section class="panel" aria-labelledby="ledger-h">
-  <div class="head">
-    <h2 id="ledger-h">Giao dịch thanh toán</h2>
+<section class="panel ledger" aria-labelledby="ledger-h">
+  <div class="ledger__head">
+    <div>
+      <h2 id="ledger-h">Giao dịch thanh toán</h2>
+      <p class="meta">Tiền chuyển khoản đã nhận và kết quả đối chiếu với đơn.</p>
+    </div>
     <button hlmBtn variant="outline" type="button" (click)="loadPayments()">
       Tải lại giao dịch
     </button>
@@ -364,42 +352,46 @@
   } @else if (payments().length === 0) {
     <p class="empty">Chưa có giao dịch ở trang này.</p>
   } @else {
-    <div class="table-wrap">
-      <table>
+    <div class="scroll">
+      <table class="ledger__table">
         <caption class="visually-hidden">
           Giao dịch thanh toán
         </caption>
         <thead>
           <tr>
             <th scope="col">Đơn / Giao dịch</th>
-            <th scope="col">Số tiền</th>
+            <th scope="col" class="right">Số tiền</th>
             <th scope="col">Kết quả đối chiếu</th>
           </tr>
         </thead>
         <tbody>
           @for (payment of payments(); track payment.id) {
-            <tr>
-              <th scope="row">
-                {{ payment.orderCode || 'Chưa xác định đơn' }}
+            <tr [class.row--alert]="payment.actionRequired">
+              <th scope="row" class="ledger__order">
+                <span class="ledger__code">{{ payment.orderCode || 'Chưa xác định đơn' }}</span>
                 @if (payment.transactionId) {
                   <span class="meta">Giao dịch {{ payment.transactionId }}</span>
                 }
                 <span class="meta">{{ formatTime(payment.receivedAt) }}</span>
               </th>
-              <td class="num">
+              <td class="right ledger__amount" data-label="Số tiền">
                 {{ formatVnd(payment.amount) }}
                 @if (payment.overpaidAmount) {
                   <span class="meta">Dư {{ formatVnd(payment.overpaidAmount) }}</span>
                 }
               </td>
-              <td>
-                {{ reasonLabel(payment.reason) }}
-                @if (payment.actionRequired) {
-                  <strong class="meta">Cần kiểm tra</strong>
-                }
-                @if (payment.note) {
-                  <span class="meta">{{ payment.note }}</span>
-                }
+              <td data-label="Kết quả">
+                <div class="ledger__result">
+                  <span [class]="'pill pill--' + reasonTone(payment.reason)">
+                    {{ reasonLabel(payment.reason) }}
+                  </span>
+                  @if (payment.actionRequired) {
+                    <strong class="ledger__flag">Cần kiểm tra</strong>
+                  }
+                  @if (payment.note) {
+                    <span class="meta">{{ payment.note }}</span>
+                  }
+                </div>
               </td>
             </tr>
           }
@@ -407,7 +399,7 @@
       </table>
     </div>
   }
-  <div class="actions">
+  <nav class="ledger__pager" aria-label="Phân trang giao dịch">
     <button
       hlmBtn
       variant="outline"
@@ -422,10 +414,10 @@
       hlmBtn
       variant="outline"
       type="button"
-      [disabled]="payments().length < 20"
+      [disabled]="payments().length < 10"
       (click)="loadPayments(ledgerPage() + 1)"
     >
       Trang sau
     </button>
-  </div>
+  </nav>
 </section>

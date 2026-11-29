@@ -1,0 +1,88 @@
+/* Mẫu A: tab lọc gạch chân, xuống dòng khi hẹp (ui-ux-pro-max: Chip Collection Reflow), bộ lọc cùng hàng ở desktop. */
+.filterbar {
+  display: grid;
+  gap: var(--space-sm);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+.filterbar > .toolbar {
+  padding-bottom: var(--space-sm);
+}
+@media (min-width: 64rem) {
+  .filterbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-md);
+}
+.chip {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--color-ink-2);
+  font: inherit;
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.chip:hover:not(:disabled) {
+  color: var(--color-ink);
+}
+.chip:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.chip:disabled {
+  cursor: not-allowed;
+}
+.chip--active {
+  border-bottom-color: var(--color-accent);
+  color: var(--color-accent);
+  font-weight: var(--weight-strong);
+}
+.pill--danger {
+  background: var(--color-err-bg);
+  color: var(--color-error);
+}
+/* Panel chi tiết bên phải, dùng chung cho Đơn hàng và Thực đơn. */
+.detail {
+  display: grid;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+  box-shadow: var(--shadow-card);
+}
+.detail h2 {
+  margin: 0;
+  font-size: var(--text-md);
+}
+.detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+.kv {
+  display: grid;
+  gap: var(--space-xs);
+  margin: 0;
+}
+.kv div {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  gap: var(--space-sm);
+}
+.kv dt {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+.kv dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
