@@ -15,8 +15,18 @@
     >
       <span class="brand"
         ><span class="brand__mark" aria-hidden="true">BTM</span
-        ><span class="brand__name">Bếp Thầy Mão</span></span
-      >
+        ><span class="brand__name">Bếp Thầy Mão</span>
+        @if (mobile()) {
+          <button
+            class="adm-iconbtn side__close"
+            type="button"
+            aria-label="Đóng menu"
+            (click)="closeDrawer()"
+          >
+            <adm-line-icon name="close" />
+          </button>
+        }
+      </span>
       <div class="profile">
         <span class="adm-avatar profile__avatar" aria-hidden="true">{{
           session.identifier.charAt(0).toUpperCase()
@@ -42,6 +52,19 @@
         }
       </nav>
     </aside>
+    @if (!mobile()) {
+      <button
+        class="side-toggle"
+        type="button"
+        aria-controls="side"
+        [attr.aria-expanded]="menuExpanded()"
+        [attr.aria-label]="menuLabel()"
+        [attr.title]="menuLabel()"
+        (click)="toggleMenu()"
+      >
+        <adm-line-icon [name]="collapsed() ? 'chevronRight' : 'chevronLeft'" />
+      </button>
+    }
     @if (drawerOpen()) {
       <button
         class="adm-scrim"
@@ -55,17 +78,19 @@
   <div class="column" [attr.inert]="drawerOpen() ? '' : null">
     @if (staffSession(); as session) {
       <header class="top">
-        <button
-          #menuButton
-          class="adm-iconbtn"
-          type="button"
-          aria-controls="side"
-          [attr.aria-expanded]="menuExpanded()"
-          [attr.aria-label]="menuLabel()"
-          (click)="toggleMenu()"
-        >
-          <adm-line-icon name="burger" />
-        </button>
+        @if (mobile()) {
+          <button
+            #menuButton
+            class="adm-iconbtn"
+            type="button"
+            aria-controls="side"
+            [attr.aria-expanded]="menuExpanded()"
+            [attr.aria-label]="menuLabel()"
+            (click)="toggleMenu()"
+          >
+            <adm-line-icon name="burger" />
+          </button>
+        }
         <span class="top__brand" aria-hidden="true">Bếp Thầy Mão</span>
         <div class="top__right">
           <span class="top__who"

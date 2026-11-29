@@ -3,6 +3,9 @@ import { Component, input } from '@angular/core';
 // Icon nét 24px tự vẽ cho khung admin (không lấy từ thư viện bên ngoài).
 const shapes = {
   burger: 'M4 7h16M4 12h16M4 17h16',
+  close: 'M6 6l12 12M18 6L6 18',
+  chevronLeft: 'M15 6l-6 6 6 6',
+  chevronRight: 'M9 6l6 6-6 6',
   home: 'M4 11l8-7 8 7v9H4z',
   orders: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
   toggle: 'M7 7h10a5 5 0 0 1 0 10H7A5 5 0 0 1 7 7zM16 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',

@@ -129,7 +129,9 @@ describe('App on phones', () => {
     expect(html.querySelector('.adm-scrim')).toBeNull();
     media.listener?.({ matches: false });
     await fixture.whenStable();
-    expect(toggle.getAttribute('aria-label')).toBe('Thu gọn thanh điều hướng');
+    expect(el(html, 'button.side-toggle').getAttribute('aria-label')).toBe(
+      'Thu gọn thanh điều hướng',
+    );
     fixture.destroy();
     vi.unstubAllGlobals();
   });
