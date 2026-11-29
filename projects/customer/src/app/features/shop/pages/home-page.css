@@ -3,52 +3,48 @@
 :host {
   display: block;
 }
+/* Nhóm món: hàng nút chữ, không ảnh, dính dưới header khi cuộn (ui-ux-pro-max: Sticky Navigation, mục tiêu chạm 44px). */
 .cats {
+  position: sticky;
+  top: var(--header-h);
+  z-index: 5;
   display: grid;
   grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr));
-  gap: 12px;
-  margin: 16px 0 8px;
+  gap: 8px;
+  margin: 8px 0;
+  padding: 8px 0;
+  background: var(--color-paper);
 }
 .cat {
-  display: grid;
-  align-content: start;
-  justify-items: center;
-  gap: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   min-width: 0;
   min-height: 44px;
-  padding: 8px 8px 12px;
-  border: 1px solid var(--fd-line);
-  border-radius: 16px;
+  padding: 0 12px;
+  border: 1px solid var(--fd-line-2);
+  border-radius: 999px;
   background: var(--color-paper-2);
-  box-shadow: var(--fd-shadow);
-  color: var(--fd-ink);
-  font: 800 14px/1.2 var(--font-body);
-  cursor: pointer;
-}
-.cat img,
-.cat-ic {
-  width: 100%;
-  aspect-ratio: 1;
-  border-radius: 12px;
-  object-fit: cover;
-}
-.cat-ic {
-  display: grid;
-  place-items: center;
-  background: var(--fd-tile);
   color: var(--fd-red);
+  font: 700 14px/1.2 var(--font-body);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease-out,
+    color 150ms ease-out;
 }
-.cat-ic svg {
-  width: 56%;
-  fill: none;
-  stroke: currentcolor;
-  stroke-width: 2.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.cat:hover {
+  background: var(--fd-red);
+  color: var(--color-paper-2);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cat {
+    transition: none;
+  }
 }
 .fsec {
   margin-top: 24px;
-  scroll-margin-top: calc(var(--header-h) + 12px);
+  scroll-margin-top: calc(var(--header-h) + 72px);
 }
 .fhead {
   display: flex;
@@ -89,7 +85,7 @@
   list-style: none;
 }
 .fgrid li {
-  scroll-margin-top: calc(var(--header-h) + 12px);
+  scroll-margin-top: calc(var(--header-h) + 72px);
   display: grid;
   min-width: 0;
 }

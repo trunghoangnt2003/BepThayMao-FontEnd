@@ -15,17 +15,7 @@
   <nav class="cats" aria-label="Nhóm món" [style.--n]="groups().length">
     @for (group of groups(); track group.value) {
       <button type="button" class="cat" (click)="scrollTo('g-' + group.value)">
-        @if (group.imageUrl; as src) {
-          <img [src]="src" alt="" loading="lazy" decoding="async" />
-        } @else {
-          <span class="cat-ic" aria-hidden="true">
-            <svg viewBox="0 0 48 48">
-              <path d="M8 22h32a16 16 0 0 1-32 0zM16 42h16" />
-              <path d="M18 14c0-3 3-3 3-6M27 14c0-3 3-3 3-6" />
-            </svg>
-          </span>
-        }
-        <span>{{ group.label }}</span>
+        {{ group.label }}
       </button>
     }
   </nav>

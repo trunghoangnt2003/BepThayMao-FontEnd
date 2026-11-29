@@ -83,12 +83,11 @@ describe('HomePage (Đặt món)', () => {
     expect(html.querySelectorAll('.dots button').length).toBe(2);
   });
 
-  it('lists every category as a tile using the first dish photo, or an icon', async () => {
+  it('lists every category as a text-only button with no photo or icon', async () => {
     const { html } = await render();
     const tiles = Array.from(html.querySelectorAll('.cats .cat'));
     expect(tiles.map((tile) => tile.textContent.trim())).toEqual(['Xôi mặn', 'Xôi ngọt', 'Chay']);
-    expect(tiles[0].querySelector('img')?.getAttribute('src')).toBe('/images/mon/xoi-ga-bat.webp');
-    expect(tiles[1].querySelector('.cat-ic')).not.toBeNull();
+    expect(html.querySelectorAll('.cats img, .cats svg')).toHaveLength(0);
   });
 
   it('scrolls to a group when its tile is pressed and to favourites from a plain banner', async () => {
