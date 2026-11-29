@@ -1,0 +1,255 @@
+/* Hallmark · helm dùng chung (badge, card, table, toggle-group, switch) cho admin và customer · màu qua token --color-* nên mỗi app tự mang bảng màu riêng */
+/* Hallmark · critique: badge luôn có chữ, không chấm màu; bảng có vùng cuộn riêng; không thẻ trong thẻ */
+
+/* badge */
+.hlm-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  min-height: 24px;
+  padding-inline: 10px;
+  border: var(--rule-hair) solid transparent;
+  border-radius: var(--radius-pill);
+  background: var(--color-paper-3);
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.hlm-badge[data-variant='outline'] {
+  border-color: var(--color-rule-2);
+  background: transparent;
+  color: var(--color-ink);
+}
+.hlm-badge[data-variant='success'] {
+  background: var(--color-ok-bg);
+  color: var(--color-success);
+}
+.hlm-badge[data-variant='warning'] {
+  background: var(--color-warn-bg);
+  color: var(--color-warn);
+}
+.hlm-badge[data-variant='danger'] {
+  background: var(--color-err-bg);
+  color: var(--color-error);
+}
+.hlm-badge[data-variant='info'] {
+  background: var(--color-info-bg);
+  color: var(--color-info);
+}
+.hlm-badge[data-variant='accent'] {
+  background: var(--color-tint);
+  color: var(--color-tint-ink);
+}
+
+/* card */
+.hlm-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-card);
+}
+.hlm-card__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-xs) var(--space-sm);
+  padding: var(--space-md) var(--space-md) 0;
+}
+.hlm-card__title {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-strong);
+  line-height: 1.3;
+}
+.hlm-card__desc {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+.hlm-card__content {
+  padding: var(--space-md);
+}
+.hlm-card__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 0 var(--space-md) var(--space-md);
+}
+
+/* table */
+.hlm-table-wrap {
+  position: relative;
+  min-width: 0;
+  overflow-x: auto;
+}
+.hlm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+.hlm-table th {
+  height: 40px;
+  padding: 0 var(--space-sm);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+  color: var(--color-muted);
+  font-weight: var(--weight-strong);
+  text-align: left;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.hlm-table tbody th {
+  color: var(--color-ink);
+  font-weight: var(--weight-regular);
+  text-align: left;
+  white-space: normal;
+}
+.hlm-table td,
+.hlm-table tbody th {
+  height: 52px;
+  padding: var(--space-xs) var(--space-sm);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+  vertical-align: middle;
+}
+.hlm-table tbody tr {
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+.hlm-table tbody tr:last-child td,
+.hlm-table tbody tr:last-child th {
+  border-bottom: 0;
+}
+@media (hover: hover) {
+  .hlm-table tbody tr:hover {
+    background: var(--color-paper);
+  }
+}
+.hlm-table th:first-child,
+.hlm-table td:first-child {
+  padding-left: var(--space-md);
+}
+.hlm-table th:last-child,
+.hlm-table td:last-child {
+  padding-right: var(--space-md);
+}
+/* Dưới 768px: mỗi dòng là một thẻ, nhãn cột lấy từ data-label của ô. */
+@media (max-width: 47.99rem) {
+  .hlm-table--stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .hlm-table--stack,
+  .hlm-table--stack tbody {
+    display: block;
+    min-width: 0;
+  }
+  .hlm-table--stack tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-xs) var(--space-md);
+    padding: var(--space-sm) var(--space-md);
+    border-bottom: var(--rule-hair) solid var(--color-rule);
+  }
+  .hlm-table--stack tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .hlm-table--stack td,
+  .hlm-table--stack tbody th,
+  .hlm-table--stack td:first-child,
+  .hlm-table--stack td:last-child,
+  .hlm-table--stack tbody th:first-child,
+  .hlm-table--stack tbody th:last-child {
+    display: block;
+    height: auto;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+  .hlm-table--stack td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--color-muted);
+    font-size: 0.75rem;
+    font-weight: var(--weight-regular);
+  }
+  .hlm-table--stack [data-span='full'] {
+    grid-column: 1 / -1;
+  }
+  .hlm-table--stack td:empty {
+    display: none;
+  }
+  .hlm-table--stack .hlm-badge {
+    white-space: normal;
+  }
+}
+
+/* toggle-group dạng phân đoạn */
+.hlm-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  padding: 3px;
+  overflow-x: auto;
+  border-radius: var(--radius-control);
+  background: var(--color-paper-3);
+  scrollbar-width: none;
+}
+.hlm-tabs::-webkit-scrollbar {
+  display: none;
+}
+.hlm-tabs__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding-inline: var(--space-sm);
+  border: 0;
+  border-radius: calc(var(--radius-control) - 3px);
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-micro) var(--ease-out),
+    color var(--dur-micro) var(--ease-out);
+}
+.hlm-tabs__item:hover {
+  color: var(--color-ink);
+}
+.hlm-tabs__item[aria-pressed='true'] {
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-card);
+}
+.hlm-tabs__item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.hlm-tabs__count {
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  font-weight: var(--weight-regular);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hlm-table tbody tr,
+  .hlm-tabs__item {
+    transition: none;
+  }
+}
