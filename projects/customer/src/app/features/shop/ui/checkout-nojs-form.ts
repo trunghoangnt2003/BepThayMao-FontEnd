@@ -43,24 +43,10 @@ interface SummaryItem {
       </div>
       <input type="hidden" name="idempotencyKey" [attr.value]="idempotencyKey()" />
 
-      @if (context() && (summary().length > 0 || context()?.message)) {
+      @if (context() && summary().length === 0 && context()?.message) {
         <div class="summary" role="alert" tabindex="-1">
-          @if (summary().length > 0) {
-            <h2>Có {{ summary().length }} chỗ cần sửa</h2>
-            <ul>
-              @for (item of summary(); track item.id) {
-                <li>
-                  <a [href]="'#' + item.id">{{ item.message }}</a>
-                </li>
-              }
-            </ul>
-            @if (context()?.message) {
-              <p>{{ context()?.message }}</p>
-            }
-          } @else {
-            <h2>Không gửi được đơn</h2>
-            <p>{{ context()?.message }}</p>
-          }
+          <h2>Không gửi được đơn</h2>
+          <p>{{ context()?.message }}</p>
         </div>
       }
 

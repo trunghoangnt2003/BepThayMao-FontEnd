@@ -3,5 +3,10 @@
     "target": "http://localhost:5080",
     "secure": false,
     "changeOrigin": false
+  },
+  "/maps": {
+    "target": "http://localhost:5080",
+    "secure": false,
+    "changeOrigin": false
   }
 }

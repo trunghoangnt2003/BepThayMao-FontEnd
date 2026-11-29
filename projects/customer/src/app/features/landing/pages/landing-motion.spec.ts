@@ -163,3 +163,30 @@ describe('startLandingMotion on-page effects', () => {
     stop();
   });
 });
+
+describe('storyPin visibility', () => {
+  it('hides the story layer with autoAlpha until scrolled so hero buttons stay clickable', async () => {
+    const fake = fakeGsap(false);
+    const root = page();
+    const stop = await startLandingMotion(root, fake.load);
+    const xr = root.querySelector('.xr');
+    const heroInner = root.querySelector('.hero__inner');
+    const initialSet = fake.gsap.set.mock.calls.find(
+      ([target]) => Array.isArray(target) && target[0] === xr,
+    );
+    expect(initialSet?.[1]).toMatchObject({ autoAlpha: 0 });
+    const tlCalls = fake.timeline.to.mock.calls as unknown as [unknown, Vars][];
+    expect(
+      tlCalls.some(
+        ([target, vars]) =>
+          Array.isArray(target) && target[0] === heroInner && vars['autoAlpha'] === 0,
+      ),
+    ).toBe(true);
+    expect(
+      tlCalls.some(
+        ([target, vars]) => Array.isArray(target) && target[0] === xr && vars['autoAlpha'] === 1,
+      ),
+    ).toBe(true);
+    stop();
+  });
+});

@@ -243,7 +243,7 @@ function storyPin(s: Scope): void {
   s.gsap.set(layers, { y: (i: number) => -(i + 1) * (s.desk ? 26 : 30) * 2.6, opacity: 0 });
   s.gsap.set(caps, { opacity: 0, y: 14 });
   s.gsap.set(s.all('.steam'), { opacity: 0 });
-  s.gsap.set(s.all('.xr'), { yPercent: 40, opacity: 0 });
+  s.gsap.set(s.all('.xr'), { yPercent: 40, autoAlpha: 0 });
   const tl = s.gsap.timeline({
     defaults: { ease: 'none' },
     scrollTrigger: {
@@ -255,8 +255,8 @@ function storyPin(s: Scope): void {
       anticipatePin: 1,
     },
   });
-  tl.to(s.all('.hero__inner'), { scale: 0.8, yPercent: -18, opacity: 0, duration: 1 })
-    .to(s.all('.xr'), { yPercent: 0, opacity: 1, duration: 1 }, '<.35')
+  tl.to(s.all('.hero__inner'), { scale: 0.8, yPercent: -18, autoAlpha: 0, duration: 1 })
+    .to(s.all('.xr'), { yPercent: 0, autoAlpha: 1, duration: 1 }, '<.35')
     .to(layers, { opacity: 1, duration: 0.4, stagger: 0.05 }, '<.4');
   layers.forEach((layer, i) => {
     tl.to(layer, { y: 0, duration: 1, ease: 'power2.in' });

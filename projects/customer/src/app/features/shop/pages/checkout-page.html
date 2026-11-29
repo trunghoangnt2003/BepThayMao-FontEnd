@@ -33,22 +33,9 @@
   </div>
 
   <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-    @if (errors().length > 0 || serverError()) {
+    @if (serverError(); as message) {
       <div class="summary" #summary tabindex="-1" role="alert">
-        @if (errors().length > 0) {
-          <h2>Có {{ errors().length }} chỗ cần sửa</h2>
-          <ul>
-            @for (error of errors(); track error.id) {
-              <li>
-                <a [href]="'#' + error.id" (click)="focusField(error.id, $event)">{{
-                  error.message
-                }}</a>
-              </li>
-            }
-          </ul>
-        } @else {
-          <p>{{ serverError() }}</p>
-        }
+        <p>{{ message }}</p>
       </div>
     }
 
@@ -90,7 +77,12 @@
               formControlName="name"
               autocomplete="name"
               maxlength="120"
+              [attr.aria-invalid]="errorOf('f-name') ? 'true' : null"
+              [attr.aria-describedby]="errorOf('f-name') ? 'f-name-error' : null"
             />
+            @if (errorOf('f-name'); as error) {
+              <span class="field__error" id="f-name-error" role="alert">{{ error }}</span>
+            }
           </div>
           <div class="field">
             <label class="field__label" for="f-phone">Số điện thoại</label>
@@ -101,7 +93,12 @@
               inputmode="tel"
               formControlName="phone"
               autocomplete="tel-national"
+              [attr.aria-invalid]="errorOf('f-phone') ? 'true' : null"
+              [attr.aria-describedby]="errorOf('f-phone') ? 'f-phone-error' : null"
             />
+            @if (errorOf('f-phone'); as error) {
+              <span class="field__error" id="f-phone-error" role="alert">{{ error }}</span>
+            }
           </div>
           <div class="field">
             <label class="field__label" for="f-address">Địa chỉ giao hàng</label>
@@ -112,8 +109,14 @@
               formControlName="address"
               autocomplete="street-address"
               maxlength="300"
-              aria-describedby="f-address-help"
+              [attr.aria-invalid]="errorOf('f-address') ? 'true' : null"
+              [attr.aria-describedby]="
+                errorOf('f-address') ? 'f-address-error f-address-help' : 'f-address-help'
+              "
             ></textarea>
+            @if (errorOf('f-address'); as error) {
+              <span class="field__error" id="f-address-error" role="alert">{{ error }}</span>
+            }
             <span class="field__help" id="f-address-help"
               >Số nhà, đường, phường để cơ sở giao đúng chỗ.</span
             >
@@ -204,6 +207,9 @@
                 </label>
               }
             </fieldset>
+            @if (errorOf('branch-first'); as error) {
+              <p class="field__error" id="branch-error" role="alert">{{ error }}</p>
+            }
           }
           @if (selected(); as option) {
             @if (missingNames().length > 0) {
@@ -215,6 +221,9 @@
                 <button type="button" class="btn" id="drop-missing" (click)="dropMissing()">
                   Bỏ món đang hết
                 </button>
+                @if (errorOf('drop-missing'); as error) {
+                  <p class="field__error" role="alert">{{ error }}</p>
+                }
               </div>
             }
             @if (!option.isOpenNow && option.acceptsOrders) {
@@ -224,9 +233,18 @@
                   {{ option.closeTime }}). Đơn này sẽ được giao vào ngày hôm sau.
                 </p>
                 <label class="check">
-                  <input type="checkbox" id="f-ack" formControlName="acknowledged" />
+                  <input
+                    type="checkbox"
+                    id="f-ack"
+                    formControlName="acknowledged"
+                    [attr.aria-invalid]="errorOf('f-ack') ? 'true' : null"
+                    [attr.aria-describedby]="errorOf('f-ack') ? 'f-ack-error' : null"
+                  />
                   Tôi đồng ý nhận đơn vào ngày hôm sau
                 </label>
+                @if (errorOf('f-ack'); as error) {
+                  <p class="field__error" id="f-ack-error" role="alert">{{ error }}</p>
+                }
               </div>
             }
           }

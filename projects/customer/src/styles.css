@@ -115,6 +115,15 @@
   border-color: var(--color-accent);
   background: var(--color-paper-2);
 }
+.field__input[aria-invalid='true'] {
+  border-color: var(--color-error);
+  background: var(--color-err-bg);
+}
+.field__error {
+  color: var(--color-error);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+}
 .kicker {
   display: inline-flex;
   align-items: center;

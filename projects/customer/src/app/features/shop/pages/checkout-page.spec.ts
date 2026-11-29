@@ -112,7 +112,13 @@ describe('CheckoutPage steps', () => {
     expect(heading()).toBe('Người nhận');
     await next();
     expect(heading()).toBe('Người nhận');
-    expect(find(html, '[role="alert"]').textContent).toContain('Nhập họ và tên.');
+    expect(html.querySelector('.summary')).toBeNull();
+    expect(find(html, '#f-name').getAttribute('aria-invalid')).toBe('true');
+    expect(find(html, '#f-phone').getAttribute('aria-invalid')).toBe('true');
+    expect(find(html, '#f-address').getAttribute('aria-invalid')).toBe('true');
+    expect(find(html, '#f-name-error').textContent).toContain('Nhập họ và tên.');
+    expect(find(html, '#f-phone-error').textContent).toContain('Nhập số điện thoại hợp lệ');
+    expect(find(html, '#f-address-error').textContent).toContain('Nhập địa chỉ giao hàng.');
     expect(find(html, '[role="alert"]').textContent).not.toContain('Chọn một cơ sở');
   });
 

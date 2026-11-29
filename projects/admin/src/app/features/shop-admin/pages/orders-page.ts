@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import {
@@ -12,6 +12,7 @@ import {
 } from '@bepthaymao/api-client';
 import { isApiError } from '@bepthaymao/core';
 import { HlmButton } from '@bepthaymao/ui';
+import { BrnCollapsibleImports } from '@spartan-ng/brain/collapsible';
 import { catchError, EMPTY, exhaustMap, filter, firstValueFrom, Subscription, timer } from 'rxjs';
 import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
 import {
@@ -41,7 +42,7 @@ const NEXT_STEP: Partial<
 
 @Component({
   selector: 'adm-orders-page',
-  imports: [FormsModule, HlmButton],
+  imports: [FormsModule, HlmButton, BrnCollapsibleImports],
   templateUrl: './orders-page.html',
   styleUrls: ['./shop-admin.css', './orders-page.css'],
 })
@@ -71,6 +72,7 @@ export class OrdersPage {
   protected readonly ledgerPage = signal(1);
   protected readonly notifications = signal<readonly NotificationDto[]>([]);
   protected readonly notificationsError = signal(false);
+  protected readonly visibleNotifications = computed(() => this.notifications().slice(0, 5));
   /** Đơn vừa được thanh toán qua realtime, giữ nổi bật tới khi nhân viên mở đơn. */
   protected readonly freshOrderIds = signal<ReadonlySet<string>>(new Set());
   protected paymentNote = '';

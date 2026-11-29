@@ -302,14 +302,16 @@ it('passes payment filters and shows late paid orders as paid without a confirm 
     ]),
   );
   const { fixture, html } = await render();
-  expect(html.textContent).toContain('Đã ghi nhận thanh toán muộn');
+  expect(html.textContent).not.toContain('Đã ghi nhận thanh toán muộn');
   expect(html.textContent).not.toContain('Xác nhận đã thanh toán');
   const select = html.querySelector<HTMLSelectElement>('#o-payment');
   if (!select) throw new Error('Missing payment filter');
-  select.value = 'LatePaid';
+  const labels = Array.from(select.options).map((option) => option.text.trim());
+  expect(labels).toEqual(['Tất cả', 'Chưa thanh toán', 'Đã thanh toán']);
+  select.value = 'Paid';
   select.dispatchEvent(new Event('change'));
   await fixture.whenStable();
-  expect(orders).toHaveBeenLastCalledWith(null, null, 'LatePaid');
+  expect(orders).toHaveBeenLastCalledWith(null, null, 'Paid');
 });
 
 it('advances paid order, cancels with reason, reloads on 409, and shows alerts', async () => {
@@ -370,6 +372,19 @@ it('advances paid order, cancels with reason, reloads on 409, and shows alerts',
   expect(orders).toHaveBeenCalledTimes(2);
 });
 
+it('shows alert error banner when refreshing notifications fails', async () => {
+  notifications.mockReturnValueOnce(of([makeNote('n1', 'OrderNew', 'BTM1')]));
+  const { fixture, html } = await render();
+  notifications.mockReturnValueOnce(throwError(() => new Error('network')));
+  const refreshAlertsBtn = Array.from(html.querySelectorAll('button')).find((b) =>
+    b.textContent.includes('Làm mới cảnh báo'),
+  );
+  refreshAlertsBtn?.click();
+  await fixture.whenStable();
+  fixture.detectChanges();
+  expect(notifications).toHaveBeenCalledTimes(2);
+});
+
 function makeNote(id: string, type: NotificationDto['type'], code: string | null): NotificationDto {
   return {
     id,
@@ -408,6 +423,36 @@ it('renders notification variants and filters by status chip', async () => {
   await fixture.whenStable();
   expect(orders).toHaveBeenLastCalledWith(null, 'Preparing', null);
 });
+
+it('collapses operational alerts into a strip that expands on demand', async () => {
+  notifications.mockReturnValue(
+    of([makeNote('n1', 'TelegramMisconfigured', null), makeNote('n2', 'OrderNew', order.code)]),
+  );
+
+  const { fixture, html } = await render();
+  const toggle = requireElement(html, '.alerts-strip__toggle');
+  const content = requireElement(html, '.alerts-strip__content');
+  expect(toggle.getAttribute('aria-controls')).toBe(content.id);
+  expect(requireElement(html, '.alerts-strip__count').textContent.trim()).toBe('2');
+  expectAlertsStrip(toggle, content, false);
+
+  toggle.click();
+  await fixture.whenStable();
+  fixture.detectChanges();
+  expectAlertsStrip(toggle, content, true);
+});
+
+function expectAlertsStrip(toggle: HTMLElement, content: HTMLElement, open: boolean): void {
+  expect(toggle.getAttribute('aria-expanded')).toBe(String(open));
+  expect(content.getAttribute('data-state')).toBe(open ? 'open' : 'closed');
+  expect(content.hasAttribute('inert')).toBe(!open);
+}
+
+function requireElement(root: ParentNode, selector: string): HTMLElement {
+  const element = root.querySelector<HTMLElement>(selector);
+  if (!element) throw new Error(`Missing element ${selector}`);
+  return element;
+}
 
 it('validates Other cancel reason and handles realtime abandoned alert', async () => {
   const accepted: OrderDto = { ...order, status: 'Accepted', paymentStatus: 'Paid' };

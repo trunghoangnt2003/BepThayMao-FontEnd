@@ -81,6 +81,9 @@
   position: absolute;
   inset: 0;
 }
+.lp--motion .stage > cus-landing-story {
+  pointer-events: none;
+}
 /* Hero trong khung ghim: lấp đầy chiều cao màn, ảnh co theo phần còn lại (biến đọc trong landing-hero.css). */
 .lp--motion .stage > cus-landing-hero {
   --hero-h: 100%;

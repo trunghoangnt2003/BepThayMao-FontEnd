@@ -43,6 +43,8 @@ const STEPS: readonly { title: string; hint: string; label: string }[] = [
   { title: 'Xem lại và thanh toán', hint: 'Kiểm tra lần cuối rồi lấy mã QR.', label: 'Thanh toán' },
 ];
 
+const FIELD_ORDER = ['f-name', 'f-phone', 'f-address', 'branch-first', 'drop-missing', 'f-ack'];
+
 function serverMessage(error: unknown): string {
   const apiError = toApiError(error);
   if (apiError.status === 429) return 'Bạn thử quá nhiều lần. Đợi vài phút rồi thử lại.';
@@ -237,7 +239,7 @@ export class CheckoutPage {
       const problems = problemsForStep(this.allProblems(), step);
       this.errors.set(problems);
       if (problems.length > 0) {
-        this.focusSummary();
+        this.focusFirstError(problems);
         return;
       }
       this.goTo((step + 1) as CheckoutStep, true);
@@ -248,8 +250,9 @@ export class CheckoutPage {
     if (problems.length > 0 || !option) {
       const first = problems.at(0);
       if (first) this.goTo(stepOf(first), true);
-      this.errors.set(problemsForStep(problems, this.step()));
-      this.focusSummary();
+      const stepProblems = problemsForStep(problems, this.step());
+      this.errors.set(stepProblems);
+      this.focusFirstError(stepProblems);
       return;
     }
     this.send(option.branchId, this.form.getRawValue().phone.replace(/[\s.-]/g, ''));
@@ -311,14 +314,21 @@ export class CheckoutPage {
       });
   }
 
+  protected errorOf(id: string): string | null {
+    return this.errors().find((problem) => problem.id === id)?.message ?? null;
+  }
+
   private focusSummary(): void {
     queueMicrotask(() => {
       this.summary()?.nativeElement.focus();
     });
   }
 
-  protected focusField(id: string, event: Event): void {
-    event.preventDefault();
-    document.getElementById(id)?.focus();
+  private focusFirstError(problems: readonly CheckoutProblem[]): void {
+    const id = FIELD_ORDER.find((fieldId) => problems.some((problem) => problem.id === fieldId));
+    if (!id) return;
+    queueMicrotask(() => {
+      document.getElementById(id)?.focus();
+    });
   }
 }

@@ -111,6 +111,9 @@
   grid-template-rows: auto minmax(0, 1fr) auto;
   align-content: stretch;
   padding-block: 16px 20px;
+  /* Ẩn tới khi GSAP hiện lớp này: không để lớp phủ chặn nút Đặt món ngay / Xem cơ sở của hero. */
+  visibility: hidden;
+  pointer-events: auto;
 }
 :host-context(.lp--motion) .art {
   align-self: center;

@@ -88,32 +88,52 @@
     >
       <option value="">Tất cả</option>
       <option value="Unpaid">Chưa thanh toán</option>
-      <option value="Paid">Đã thanh toán đúng hạn</option>
-      <option value="LatePaid">Đã thanh toán muộn</option>
+      <option value="Paid">Đã thanh toán</option>
     </select>
   </div>
 </div>
 
 @if (notifications().length > 0 || notificationsError()) {
-  <section class="panel" aria-labelledby="alerts-h">
-    <div class="head">
-      <h2 id="alerts-h">Cảnh báo vận hành</h2>
+  <section class="panel alerts-strip" aria-labelledby="alerts-h" brnCollapsible>
+    <div class="alerts-strip__bar">
+      <h2 id="alerts-h" class="alerts-strip__title">
+        <button type="button" class="alerts-strip__toggle" brnCollapsibleTrigger>
+          <svg
+            class="alerts-strip__chevron"
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            width="16"
+            height="16"
+          >
+            <path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" />
+          </svg>
+          <span>Cảnh báo vận hành</span>
+          @if (!notificationsError()) {
+            <span class="alerts-strip__count num">{{ visibleNotifications().length }}</span>
+          }
+        </button>
+      </h2>
       <button hlmBtn variant="outline" type="button" (click)="loadNotifications()">
         Làm mới cảnh báo
       </button>
     </div>
     @if (notificationsError()) {
-      <p class="error" role="alert">Không tải được cảnh báo. Hãy thử tải lại.</p>
-    } @else {
-      <ul class="alerts-list">
-        @for (note of notifications().slice(0, 5); track note.id) {
-          <li class="alerts-list__item">
-            <span>{{ notificationText(note) }}</span>
-            <span class="meta num">{{ formatTime(note.createdAt) }}</span>
-          </li>
-        }
-      </ul>
+      <p class="error alerts-strip__error" role="alert">
+        Không tải được cảnh báo. Hãy thử tải lại.
+      </p>
     }
+    <div brnCollapsibleContent class="alerts-strip__content">
+      @if (!notificationsError()) {
+        <ul class="alerts-list">
+          @for (note of visibleNotifications(); track note.id) {
+            <li class="alerts-list__item">
+              <span>{{ notificationText(note) }}</span>
+              <span class="meta num">{{ formatTime(note.createdAt) }}</span>
+            </li>
+          }
+        </ul>
+      }
+    </div>
   </section>
 }
 
@@ -255,9 +275,6 @@
           <dd class="num strong">{{ formatVnd(order.itemsTotal) }}</dd>
         </div>
       </dl>
-      @if (order.latePayment) {
-        <p class="meta">Đã ghi nhận thanh toán muộn.</p>
-      }
       @if (order.overpaidAmount) {
         <p class="meta">Tiền dư cần xử lý: {{ formatVnd(order.overpaidAmount) }}</p>
       }
