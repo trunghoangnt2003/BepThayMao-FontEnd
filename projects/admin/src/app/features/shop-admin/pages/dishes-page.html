@@ -8,22 +8,20 @@
 <p class="visually-hidden" role="status">{{ message() }}</p>
 
 <div class="filterbar">
-  <div class="chips" role="group" aria-label="Lọc theo nhóm món">
+  <div hlmToggleGroup class="chips" aria-label="Lọc theo nhóm món">
     <button
-      type="button"
+      hlmToggleItem
       class="chip"
-      [class.chip--active]="categoryFilter() === ''"
-      [attr.aria-pressed]="categoryFilter() === ''"
+      [pressed]="categoryFilter() === ''"
       (click)="categoryFilter.set('')"
     >
       Tất cả
     </button>
     @for (item of categories; track item[0]) {
       <button
-        type="button"
+        hlmToggleItem
         class="chip"
-        [class.chip--active]="categoryFilter() === item[0]"
-        [attr.aria-pressed]="categoryFilter() === item[0]"
+        [pressed]="categoryFilter() === item[0]"
         (click)="categoryFilter.set(item[0])"
       >
         {{ item[1] }}
@@ -33,7 +31,7 @@
 </div>
 
 <div class="layout" [class.layout--split]="editing() !== null">
-  <div class="panel">
+  <div class="panel hlm-card">
     @switch (state()) {
       @case ('loading') {
         <p class="empty status">Đang tải thực đơn…</p>
@@ -56,8 +54,8 @@
             <p class="meta">Chọn nhóm khác hoặc thêm món mới.</p>
           </div>
         } @else {
-          <div class="scroll">
-            <table>
+          <div hlmTableContainer>
+            <table hlmTable [stack]="true">
               <thead>
                 <tr>
                   <th scope="col">Món</th>
@@ -71,7 +69,7 @@
               <tbody>
                 @for (dish of visibleDishes(); track dish.id) {
                   <tr>
-                    <th scope="row">
+                    <th scope="row" data-span="full">
                       <button
                         type="button"
                         class="rowlink"
@@ -84,9 +82,9 @@
                         <span class="meta">{{ dish.description }}</span>
                       }
                     </th>
-                    <td>{{ labels[dish.category] }}</td>
-                    <td class="right num strong">{{ formatVnd(dish.price) }}</td>
-                    <td>
+                    <td data-label="Nhóm">{{ labels[dish.category] }}</td>
+                    <td class="right num strong" data-label="Giá">{{ formatVnd(dish.price) }}</td>
+                    <td data-label="Quán giới thiệu">
                       <button
                         type="button"
                         class="switch"
@@ -99,16 +97,16 @@
                         <span>{{ dish.isFeatured ? 'Có' : 'Không' }}</span>
                       </button>
                     </td>
-                    <td>
+                    <td data-label="Còn ở cơ sở">
                       @if (dish.unavailableBranchCount === 0) {
-                        <span class="pill pill--ok">Mọi cơ sở</span>
+                        <span hlmBadge variant="success">Mọi cơ sở</span>
                       } @else {
-                        <span class="pill pill--warn"
+                        <span hlmBadge variant="warning"
                           >Hết ở {{ dish.unavailableBranchCount }} cơ sở</span
                         >
                       }
                     </td>
-                    <td class="right">
+                    <td class="right cell-actions">
                       <button
                         hlmBtn
                         variant="outline"

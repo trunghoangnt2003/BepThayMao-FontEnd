@@ -4,7 +4,9 @@
     <p>Tắt món đã hết. Khách thấy "Hết món" ở cơ sở này và vẫn đặt được ở cơ sở khác.</p>
   </div>
   @if (state() === 'loaded') {
-    <span class="pill" [class.pill--warn]="soldOut() > 0">{{ soldOut() }} món đang hết</span>
+    <span hlmBadge [variant]="soldOut() > 0 ? 'warning' : 'neutral'"
+      >{{ soldOut() }} món đang hết</span
+    >
   }
 </div>
 
@@ -24,7 +26,7 @@
 
 <p class="visually-hidden" role="status">{{ message() }}</p>
 
-<div class="panel">
+<div class="panel hlm-card">
   @switch (state()) {
     @case ('loading') {
       <p class="empty status">Đang tải…</p>
@@ -42,8 +44,8 @@
           <p class="meta">Chủ quán thêm món ở mục Thực đơn.</p>
         </div>
       } @else {
-        <div class="scroll">
-          <table>
+        <div hlmTableContainer>
+          <table hlmTable>
             <thead>
               <tr>
                 <th scope="col">Món</th>

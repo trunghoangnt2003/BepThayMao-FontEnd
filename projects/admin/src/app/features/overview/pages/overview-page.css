@@ -47,9 +47,6 @@
   gap: var(--space-md);
   min-width: 0;
   padding: var(--space-lg);
-  border-radius: var(--radius-card);
-  background: var(--color-paper-2);
-  box-shadow: var(--shadow-card);
 }
 .card h2 {
   font-size: var(--text-md);
@@ -193,8 +190,10 @@
     margin: auto calc(-1 * var(--space-md)) calc(-1 * var(--space-md));
   }
 }
+/* Điện thoại: chỉ số vẫn hai cột (mẫu A), chữ số nhỏ lại để tiền không tràn thẻ. */
 @media (max-width: 30rem) {
-  .c3 {
-    grid-column: span 12;
+  .kpi__val {
+    font-size: var(--text-lg);
+    overflow-wrap: anywhere;
   }
 }

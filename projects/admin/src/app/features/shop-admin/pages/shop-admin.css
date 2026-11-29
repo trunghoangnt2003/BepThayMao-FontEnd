@@ -1,5 +1,5 @@
-/* Hallmark · shape: app screen · theme: Chanh muối admin · scope: orders, stock, menu, shop content */
-/* Hallmark · critique: tables before cards, status as words in pills, one filled action per screen */
+/* Hallmark · shape: app screen · theme: admin mẫu A, Bếp Việt ấm · scope: orders, stock, menu, shop content */
+/* Hallmark · critique: bảng helm trước thẻ, trạng thái là chữ trong badge helm, một nút chính mỗi màn */
 :host {
   display: grid;
   gap: var(--space-lg);
@@ -7,13 +7,27 @@
 .head {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: var(--space-sm);
+  gap: var(--space-sm) var(--space-md);
+}
+.head h1 {
+  margin: 0;
+  font-size: var(--text-display);
 }
 .head p {
+  margin: 4px 0 0;
+  max-width: 62ch;
   color: var(--color-muted);
   font-size: var(--text-sm);
+}
+@media (max-width: 47.99rem) {
+  .head > :last-child:not(:first-child) {
+    width: 100%;
+  }
+}
+.cell-actions {
+  white-space: nowrap;
 }
 .toolbar {
   display: flex;
@@ -22,42 +36,24 @@
   gap: var(--space-sm);
 }
 .toolbar .field {
-  min-width: 12rem;
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+@media (min-width: 48rem) {
+  .toolbar .field {
+    flex: 0 1 15rem;
+  }
 }
 .panel {
   overflow: hidden;
-  border-radius: var(--radius-card);
-  background: var(--color-paper-2);
-  box-shadow: var(--shadow-card);
-}
-.scroll {
-  position: relative;
-  overflow-x: auto;
-}
-table {
-  width: 100%;
-  min-width: 44rem;
-  border-collapse: collapse;
-  font-size: var(--text-sm);
-}
-th {
-  padding: var(--space-sm) var(--space-md);
-  border-bottom: var(--rule-hair) solid var(--color-rule);
-  color: var(--color-muted);
-  font-weight: var(--weight-strong);
-  text-align: left;
-  white-space: nowrap;
-}
-td {
-  padding: var(--space-sm) var(--space-md);
-  border-bottom: var(--rule-hair) solid var(--color-rule);
-  vertical-align: middle;
-}
-tr:last-child td {
-  border-bottom: 0;
 }
 .right {
   text-align: right;
+}
+@media (max-width: 47.99rem) {
+  .hlm-table--stack .right {
+    text-align: left;
+  }
 }
 .strong {
   font-weight: var(--weight-strong);
@@ -66,30 +62,6 @@ tr:last-child td {
   display: block;
   color: var(--color-muted);
   font-size: var(--text-sm);
-}
-.pill {
-  display: inline-flex;
-  align-items: center;
-  min-height: 24px;
-  padding-inline: var(--space-xs);
-  border-radius: var(--radius-pill);
-  background: var(--color-paper-3);
-  color: var(--color-ink-2);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-strong);
-  white-space: nowrap;
-}
-.pill--ok {
-  background: var(--color-ok-bg);
-  color: var(--color-success);
-}
-.pill--warn {
-  background: var(--color-warn-bg);
-  color: var(--color-warn);
-}
-.pill--accent {
-  background: var(--color-tint);
-  color: var(--color-accent);
 }
 .switch {
   display: inline-flex;

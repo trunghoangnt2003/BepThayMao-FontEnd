@@ -18,12 +18,11 @@
 </div>
 
 <div class="filterbar">
-  <div class="chips" role="group" aria-label="Lọc nhanh trạng thái đơn">
+  <div hlmToggleGroup class="chips" aria-label="Lọc nhanh trạng thái đơn">
     <button
-      type="button"
+      hlmToggleItem
       class="chip"
-      [class.chip--active]="status === ''"
-      [attr.aria-pressed]="status === ''"
+      [pressed]="status === ''"
       [disabled]="busy()"
       (click)="setStatusChip('')"
     >
@@ -31,10 +30,9 @@
     </button>
     @for (item of statuses; track item) {
       <button
-        type="button"
+        hlmToggleItem
         class="chip"
-        [class.chip--active]="status === item"
-        [attr.aria-pressed]="status === item"
+        [pressed]="status === item"
         [disabled]="busy()"
         (click)="setStatusChip(item)"
       >
@@ -79,7 +77,7 @@
 </div>
 
 <div class="layout" [class.layout--split]="selected() !== null">
-  <div class="panel">
+  <div class="panel hlm-card">
     @switch (state()) {
       @case ('loading') {
         <p class="empty status" role="status">Đang tải đơn…</p>
@@ -99,8 +97,8 @@
             <p class="meta">Đơn mới sẽ hiện ở đây khi khách đặt hàng.</p>
           </div>
         } @else {
-          <div class="scroll">
-            <table>
+          <div hlmTableContainer>
+            <table hlmTable [stack]="true">
               <thead>
                 <tr>
                   <th scope="col">Đơn</th>
@@ -116,7 +114,7 @@
               <tbody>
                 @for (order of orders(); track order.id) {
                   <tr [class.row--alert]="isPinned(order)" [class.row--new]="isFresh(order)">
-                    <th scope="row">
+                    <th scope="row" data-span="full">
                       <button
                         type="button"
                         class="rowlink num"
@@ -127,26 +125,30 @@
                       </button>
                       <span class="meta num">{{ formatTime(order.createdAt) }}</span>
                       @if (isFresh(order)) {
-                        <span class="pill pill--new">Mới</span>
+                        <span hlmBadge variant="accent" class="pill--new">Mới</span>
                       }
                       @if (isPinned(order)) {
-                        <span class="pill pill--warn">Chờ nhận quá hạn</span>
+                        <span hlmBadge variant="warning">Chờ nhận quá hạn</span>
                       }
                       @if (order.isNextDay) {
                         <span class="meta">Giao ngày {{ order.deliveryDate }}</span>
                       }
                     </th>
                     @if (service.isOwner() && !branchId) {
-                      <td>{{ order.branchName }}</td>
+                      <td data-label="Cơ sở">{{ order.branchName }}</td>
                     }
-                    <td>
+                    <td data-label="Khách">
                       {{ order.customerName
                       }}<span class="meta num">{{ order.customerPhone }}</span>
                     </td>
-                    <td>{{ items(order) }}</td>
-                    <td class="right num strong">{{ formatVnd(order.itemsTotal) }}</td>
-                    <td>
-                      <span [class]="pillClass(order)">{{ labels[order.status] }}</span>
+                    <td data-label="Món" data-span="full">{{ items(order) }}</td>
+                    <td class="right num strong" data-label="Tiền món">
+                      {{ formatVnd(order.itemsTotal) }}
+                    </td>
+                    <td data-label="Trạng thái">
+                      <span hlmBadge [variant]="statusVariant(order)">{{
+                        labels[order.status]
+                      }}</span>
                     </td>
                   </tr>
                 }
@@ -159,7 +161,7 @@
   </div>
 
   @if (selected(); as order) {
-    <aside class="detail" aria-labelledby="order-detail-h">
+    <aside class="detail hlm-card" aria-labelledby="order-detail-h">
       <div class="detail-head">
         <h2 id="order-detail-h">Đơn {{ order.code }}</h2>
         <button
@@ -172,9 +174,11 @@
           Đóng
         </button>
       </div>
-      <span [class]="pillClass(order)">{{ labels[order.status] }}</span>
+      <span hlmBadge class="detail__status" [variant]="statusVariant(order)">{{
+        labels[order.status]
+      }}</span>
       @if (isPinned(order)) {
-        <p class="pill pill--warn">Đơn chờ nhận quá hạn, ưu tiên xử lý</p>
+        <p hlmBadge variant="warning" class="detail__status">Đơn chờ nhận quá hạn, ưu tiên xử lý</p>
       }
       <dl class="kv">
         <div>
@@ -293,7 +297,7 @@
   }
 </div>
 
-<section class="panel ledger" aria-labelledby="ledger-h">
+<section class="panel ledger hlm-card" aria-labelledby="ledger-h">
   <div class="ledger__head">
     <div>
       <h2 id="ledger-h">Giao dịch thanh toán</h2>
@@ -308,8 +312,8 @@
   } @else if (payments().length === 0) {
     <p class="empty">Chưa có giao dịch ở trang này.</p>
   } @else {
-    <div class="scroll">
-      <table class="ledger__table">
+    <div hlmTableContainer>
+      <table hlmTable [stack]="true" class="ledger__table">
         <caption class="visually-hidden">
           Giao dịch thanh toán
         </caption>
@@ -323,7 +327,7 @@
         <tbody>
           @for (payment of payments(); track payment.id) {
             <tr [class.row--alert]="payment.actionRequired">
-              <th scope="row" class="ledger__order">
+              <th scope="row" class="ledger__order" data-span="full">
                 <span class="ledger__code">{{ payment.orderCode || 'Chưa xác định đơn' }}</span>
                 @if (payment.transactionId) {
                   <span class="meta">Giao dịch {{ payment.transactionId }}</span>
@@ -338,7 +342,7 @@
               </td>
               <td data-label="Kết quả">
                 <div class="ledger__result">
-                  <span [class]="'pill pill--' + reasonTone(payment.reason)">
+                  <span hlmBadge [variant]="reasonTone(payment.reason)">
                     {{ reasonLabel(payment.reason) }}
                   </span>
                   @if (payment.actionRequired) {

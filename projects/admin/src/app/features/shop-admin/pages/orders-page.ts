@@ -10,7 +10,13 @@ import {
   PaymentView,
 } from '@bepthaymao/api-client';
 import { isApiError } from '@bepthaymao/core';
-import { HlmButton } from '@bepthaymao/ui';
+import {
+  HlmBadge,
+  HlmBadgeVariant,
+  HlmButton,
+  HlmTableImports,
+  HlmToggleGroupImports,
+} from '@bepthaymao/ui';
 import { catchError, EMPTY, exhaustMap, filter, firstValueFrom, Subscription, timer } from 'rxjs';
 import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
 import {
@@ -41,7 +47,7 @@ const NEXT_STEP: Partial<
 
 @Component({
   selector: 'adm-orders-page',
-  imports: [FormsModule, HlmButton],
+  imports: [FormsModule, HlmButton, HlmBadge, HlmTableImports, HlmToggleGroupImports],
   templateUrl: './orders-page.html',
   styleUrls: ['./shop-admin.css', './filter-detail.css', './orders-page.css'],
 })
@@ -324,18 +330,18 @@ export class OrdersPage {
       });
   }
 
-  protected reasonTone(reason: string): 'ok' | 'accent' | 'warn' | 'danger' {
+  protected reasonTone(reason: string): HlmBadgeVariant {
     switch (reason) {
       case 'matched':
       case 'late_restored':
-        return 'ok';
+        return 'success';
       case 'owner_confirmed':
         return 'accent';
       case 'wrong_destination':
       case 'transaction_payload_conflict':
         return 'danger';
       default:
-        return 'warn';
+        return 'warning';
     }
   }
 
@@ -358,11 +364,12 @@ export class OrdersPage {
     return order.items.map((item) => `${item.dishName} × ${String(item.quantity)}`).join(', ');
   }
 
-  protected pillClass(order: OrderDto): string {
-    if (this.isPinned(order)) return 'pill pill--warn';
-    if (order.status === 'Completed') return 'pill pill--ok';
-    if (order.status === 'Cancelled') return 'pill pill--danger';
-    if (order.status === 'PendingPayment') return 'pill pill--warn';
-    return 'pill pill--accent';
+  protected statusVariant(order: OrderDto): HlmBadgeVariant {
+    if (this.isPinned(order)) return 'warning';
+    if (order.status === 'Completed') return 'success';
+    if (order.status === 'Cancelled') return 'danger';
+    if (order.status === 'PendingPayment') return 'warning';
+    if (order.status === 'Paid') return 'info';
+    return 'neutral';
   }
 }

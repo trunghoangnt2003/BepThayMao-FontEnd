@@ -13,7 +13,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { DishCategory, DishDto, DishInputRequest } from '@bepthaymao/api-client';
 import { toApiError } from '@bepthaymao/core';
-import { HlmButton } from '@bepthaymao/ui';
+import { HlmBadge, HlmButton, HlmTableImports, HlmToggleGroupImports } from '@bepthaymao/ui';
 import { Subscription } from 'rxjs';
 import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
 import { IconComponent } from '../../../shared/icon/icon';
@@ -46,7 +46,14 @@ function formValue(dish: DishDto | null): typeof EMPTY_DISH {
 
 @Component({
   selector: 'adm-dishes-page',
-  imports: [ReactiveFormsModule, HlmButton, IconComponent],
+  imports: [
+    ReactiveFormsModule,
+    HlmButton,
+    HlmBadge,
+    HlmTableImports,
+    HlmToggleGroupImports,
+    IconComponent,
+  ],
   templateUrl: './dishes-page.html',
   styleUrls: ['./shop-admin.css', './filter-detail.css', './dish-image.css'],
 })

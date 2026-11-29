@@ -2,7 +2,7 @@ import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { BranchResponse, OrderDto, OverviewDto } from '@bepthaymao/api-client';
-import { HlmButton } from '@bepthaymao/ui';
+import { HlmButton, HlmCard } from '@bepthaymao/ui';
 import { LineIconComponent } from '../../../shared/icon/line-icon';
 import { dayLabel, hourPoints } from '../data-access/overview-model';
 import { OverviewService } from '../data-access/overview.service';
@@ -21,6 +21,7 @@ import { TrendChartComponent } from '../ui/trend-chart';
   imports: [
     RouterLink,
     HlmButton,
+    HlmCard,
     LineIconComponent,
     SparklineComponent,
     TrendChartComponent,

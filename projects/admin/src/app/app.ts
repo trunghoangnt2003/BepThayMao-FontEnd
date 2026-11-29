@@ -20,6 +20,8 @@ import { LineIconComponent, LineIconName } from './shared/icon/line-icon';
 interface NavItem {
   readonly path: string;
   readonly label: string;
+  /** Nhãn ngắn dưới icon ở thanh rail (tablet) và thanh dưới (điện thoại). */
+  readonly short?: string;
   readonly icon: LineIconName;
 }
 interface NavGroup {
@@ -27,8 +29,10 @@ interface NavGroup {
   readonly items: readonly NavItem[];
 }
 
-const SIDE_KEY = 'btm.side';
-const MOBILE_QUERY = '(max-width: 56rem)';
+/** Dưới mốc này khung dùng thanh điều hướng dưới (khớp `max-width: 47.99rem` trong app.css). */
+const PHONE_QUERY = '(max-width: 47.99rem)';
+/** Số trang đặt thẳng trên thanh dưới; các trang còn lại nằm trong bảng "Thêm". */
+const BOTTOM_SLOTS = 4;
 
 const OWNER_NAV: readonly NavGroup[] = [
   {
@@ -43,10 +47,10 @@ const OWNER_NAV: readonly NavGroup[] = [
     title: 'Quản trị',
     items: [
       { path: '/owner/dishes', label: 'Thực đơn', icon: 'bowl' },
-      { path: '/owner/content', label: 'Giới thiệu quán', icon: 'image' },
+      { path: '/owner/content', label: 'Giới thiệu quán', short: 'Giới thiệu', icon: 'image' },
       { path: '/owner/branches', label: 'Cơ sở', icon: 'store' },
-      { path: '/owner/telegram', label: 'Liên kết bên thứ 3', icon: 'send' },
-      { path: '/owner/legal', label: 'Pháp lý và chính sách', icon: 'doc' },
+      { path: '/owner/telegram', label: 'Liên kết bên thứ 3', short: 'Liên kết', icon: 'send' },
+      { path: '/owner/legal', label: 'Pháp lý và chính sách', short: 'Pháp lý', icon: 'doc' },
     ],
   },
 ];
@@ -62,35 +66,22 @@ const MANAGER_NAV: readonly NavGroup[] = [
   {
     title: 'Cơ sở',
     items: [
-      { path: '/manager/settings', label: 'Thông số cơ sở', icon: 'settings' },
-      { path: '/manager/telegram', label: 'Liên kết bên thứ 3', icon: 'send' },
+      { path: '/manager/settings', label: 'Thông số cơ sở', short: 'Thông số', icon: 'settings' },
+      { path: '/manager/telegram', label: 'Liên kết bên thứ 3', short: 'Liên kết', icon: 'send' },
     ],
   },
 ];
 
-function readCollapsed(): boolean {
-  try {
-    return localStorage.getItem(SIDE_KEY) === 'collapsed';
-  } catch {
-    return false;
-  }
-}
-
-function saveCollapsed(collapsed: boolean): void {
-  try {
-    localStorage.setItem(SIDE_KEY, collapsed ? 'collapsed' : 'open');
-  } catch {
-    // Bộ nhớ trình duyệt bị chặn: chỉ mất ghi nhớ, sidebar vẫn dùng được.
-  }
-}
-
-/** Khung admin toàn trang: sidebar thu gọn thành thanh icon trên desktop, ngăn kéo có nền mờ dưới 56rem. */
+/**
+ * Khung admin mẫu A, mobile trước: thanh điều hướng dưới trên điện thoại (bảng "Thêm" cho các trang còn lại),
+ * thanh icon có nhãn ngắn từ 768px, sidebar đầy đủ từ 1200px. Bố cục do CSS quyết định; script chỉ giữ bảng "Thêm".
+ */
 @Component({
   selector: 'adm-root',
   imports: [RouterOutlet, RouterLink, RouterLinkActive, LineIconComponent, AlertsBell],
   templateUrl: './app.html',
   styleUrl: './app.css',
-  host: { '(document:keydown.escape)': 'closeDrawer()' },
+  host: { '(document:keydown.escape)': 'closeMore()' },
 })
 export class App {
   protected readonly store = inject(AccessTokenStore);
@@ -98,18 +89,12 @@ export class App {
   protected readonly nav = computed(() =>
     this.staffSession()?.role === 'Owner' ? OWNER_NAV : MANAGER_NAV,
   );
-  protected readonly collapsed = signal(readCollapsed());
-  protected readonly drawerOpen = signal(false);
-  protected readonly mobile = signal(false);
-  protected readonly menuLabel = computed(() => {
-    if (this.mobile()) return this.drawerOpen() ? 'Đóng menu' : 'Mở menu';
-    return this.collapsed() ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng';
-  });
-  protected readonly menuExpanded = computed(() =>
-    this.mobile() ? this.drawerOpen() : !this.collapsed(),
-  );
-  private readonly side = viewChild<ElementRef<HTMLElement>>('side');
-  private readonly menuButton = viewChild<ElementRef<HTMLButtonElement>>('menuButton');
+  private readonly flatNav = computed(() => this.nav().flatMap((group) => group.items));
+  protected readonly bottomNav = computed(() => this.flatNav().slice(0, BOTTOM_SLOTS));
+  protected readonly moreNav = computed(() => this.flatNav().slice(BOTTOM_SLOTS));
+  protected readonly moreOpen = signal(false);
+  private readonly morePanel = viewChild<ElementRef<HTMLElement>>('morePanel');
+  private readonly moreButton = viewChild<ElementRef<HTMLButtonElement>>('moreButton');
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
@@ -118,10 +103,9 @@ export class App {
   constructor() {
     const query = this.matchMedia();
     if (query) {
-      this.mobile.set(query.matches);
-      const onChange = (event: MediaQueryListEvent): void => {
-        this.mobile.set(event.matches);
-        this.drawerOpen.set(false);
+      // Rời khỏi cỡ điện thoại thì bảng "Thêm" không còn chỗ neo: đóng nó.
+      const onChange = (): void => {
+        this.moreOpen.set(false);
       };
       query.addEventListener('change', onChange);
       inject(DestroyRef).onDestroy(() => {
@@ -134,42 +118,39 @@ export class App {
         takeUntilDestroyed(),
       )
       .subscribe(() => {
-        this.drawerOpen.set(false);
+        this.moreOpen.set(false);
       });
   }
 
   private matchMedia(): MediaQueryList | null {
     const view = this.document.defaultView;
-    return view && typeof view.matchMedia === 'function' ? view.matchMedia(MOBILE_QUERY) : null;
+    return view && typeof view.matchMedia === 'function' ? view.matchMedia(PHONE_QUERY) : null;
   }
 
-  protected toggleMenu(): void {
-    if (!this.mobile()) {
-      const next = !this.collapsed();
-      this.collapsed.set(next);
-      saveCollapsed(next);
+  protected roleLabel(role: string): string {
+    return role === 'Owner' ? 'Chủ sở hữu' : 'Quản lý cơ sở';
+  }
+
+  protected toggleMore(): void {
+    if (this.moreOpen()) {
+      this.closeMore();
       return;
     }
-    if (this.drawerOpen()) {
-      this.closeDrawer();
-      return;
-    }
-    this.drawerOpen.set(true);
-    // inert chỉ gỡ sau lần render kế tiếp, nên focus sau render.
+    this.moreOpen.set(true);
     afterNextRender(
       () => {
-        this.side()?.nativeElement.querySelector<HTMLElement>('a')?.focus();
+        this.morePanel()?.nativeElement.querySelector<HTMLElement>('a, button')?.focus();
       },
       { injector: this.injector },
     );
   }
 
-  protected closeDrawer(): void {
-    if (!this.drawerOpen()) return;
-    this.drawerOpen.set(false);
+  protected closeMore(): void {
+    if (!this.moreOpen()) return;
+    this.moreOpen.set(false);
     afterNextRender(
       () => {
-        this.menuButton()?.nativeElement.focus();
+        this.moreButton()?.nativeElement.focus();
       },
       { injector: this.injector },
     );
