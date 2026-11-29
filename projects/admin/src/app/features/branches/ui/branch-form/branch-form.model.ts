@@ -7,7 +7,6 @@ import {
   managerPasswordValidator,
   parseCoordinate,
   requiredField,
-  telegramChatIdValidator,
   thresholdValidator,
   timeOrderValidator,
   vnPhoneValidator,
@@ -26,7 +25,6 @@ export const BRANCH_FIELD_IDS = {
   openTime: 'branch-open',
   closeTime: 'branch-close',
   threshold: 'branch-threshold',
-  telegramChatId: 'branch-telegram-chat-id',
   bankCode: 'branch-bank-code',
   bankAccountNo: 'branch-bank-account',
   sepayAccountRef: 'branch-sepay',
@@ -55,7 +53,6 @@ export function createBranchFields() {
       openTime: field(DEFAULT_OPEN_TIME, [requiredField('giờ mở nhận đơn')]),
       closeTime: field(DEFAULT_CLOSE_TIME, [requiredField('giờ đóng nhận đơn')]),
       threshold: field(DEFAULT_THRESHOLD, [thresholdValidator]),
-      telegramChatId: field('', [telegramChatIdValidator]),
       bankCode: field(),
       bankAccountNo: field(),
       sepayAccountRef: field(),
@@ -126,7 +123,6 @@ const API_FIELD: Readonly<Partial<Record<string, BranchFieldKey>>> = {
   opentime: 'openTime',
   closetime: 'closeTime',
   abandonedthresholdminutes: 'threshold',
-  telegramchatid: 'telegramChatId',
   bankcode: 'bankCode',
   bankaccountno: 'bankAccountNo',
   sepayaccountref: 'sepayAccountRef',
@@ -174,11 +170,6 @@ export function applyManagerServerErrors(
   return applied;
 }
 
-export function parseTelegramChatId(text: string): number | null {
-  const trimmed = text.trim();
-  return trimmed.length > 0 ? Number(trimmed) : null;
-}
-
 function optional(text: string): string | null {
   const trimmed = text.trim();
   return trimmed.length > 0 ? trimmed : null;
@@ -194,7 +185,6 @@ export function toBranchSettings(fields: BranchFieldsValue): BranchOwnerSettings
     openTime: fields.openTime,
     closeTime: fields.closeTime,
     abandonedThresholdMinutes: Number(fields.threshold),
-    telegramChatId: parseTelegramChatId(fields.telegramChatId),
     isActive: true,
     bankCode: optional(fields.bankCode),
     bankAccountNo: optional(fields.bankAccountNo),
@@ -214,7 +204,6 @@ export function branchToFormValue(branch: BranchResponse): BranchFieldsValue {
     openTime: branch.openTime.slice(0, 5),
     closeTime: branch.closeTime.slice(0, 5),
     threshold: String(branch.abandonedThresholdMinutes),
-    telegramChatId: branch.telegramChatId === null ? '' : String(branch.telegramChatId),
     bankCode: branch.bankCode ?? '',
     bankAccountNo: branch.bankAccountNo ?? '',
     sepayAccountRef: branch.sepayAccountRef ?? '',

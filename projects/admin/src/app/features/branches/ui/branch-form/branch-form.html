@@ -121,23 +121,6 @@
         help="Đơn đã thanh toán mà chưa ai nhận quá số phút này sẽ được cảnh báo."
       />
     </div>
-    <div class="field">
-      <label hlmLabel for="branch-telegram-chat-id">chat_id group Telegram (không bắt buộc)</label>
-      <input
-        hlmInput
-        id="branch-telegram-chat-id"
-        type="text"
-        inputmode="numeric"
-        formControlName="telegramChatId"
-        autocomplete="off"
-        [attr.aria-describedby]="describedBy('telegramChatId')"
-      />
-      <adm-field-note
-        noteId="branch-telegram-chat-id-note"
-        [error]="errors().telegramChatId"
-        help="chat_id group Telegram nhận đơn mới và cảnh báo (thường bắt đầu bằng -100…). Để trống nếu chưa bật."
-      />
-    </div>
   </section>
   <section class="block" aria-labelledby="branch-bank-title">
     <h2 id="branch-bank-title">Tài khoản nhận tiền</h2>

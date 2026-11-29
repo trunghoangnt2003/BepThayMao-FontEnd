@@ -11,7 +11,7 @@ import {
 } from './branch-form.model';
 import { outsideVietnamWarning } from './branch-form.validators';
 
-const FIELDS_WITH_HELP: ReadonlySet<BranchFieldKey> = new Set(['threshold', 'telegramChatId']);
+const FIELDS_WITH_HELP: ReadonlySet<BranchFieldKey> = new Set(['threshold']);
 
 @Component({
   selector: 'adm-branch-form',

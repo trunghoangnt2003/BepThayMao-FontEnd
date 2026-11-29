@@ -24,6 +24,4 @@ export interface BranchOwnerSettingsRequest {
   /** @nullable */
   sepayAccountRef?: string | null;
   qrProvider?: QrProvider;
-  /** @nullable */
-  telegramChatId?: number | null;
 }

@@ -60,18 +60,6 @@ export const vnPhoneValidator: ValidatorFn = (control) => {
   return value === '' || PHONE_PATTERN.test(value) ? null : { phone: MESSAGES.phone };
 };
 
-export const telegramChatIdValidator: ValidatorFn = (control) => {
-  const value = text(control).trim();
-  if (value === '') return null;
-  if (!/^-?\d+$/.test(value))
-    return { telegramChatId: 'chat_id Telegram phải là số nguyên (ví dụ -1001234567890).' };
-  const parsed = Number(value);
-  if (!Number.isSafeInteger(parsed) || parsed === 0) {
-    return { telegramChatId: 'chat_id Telegram không hợp lệ.' };
-  }
-  return null;
-};
-
 export const managerIdentifierValidator: ValidatorFn = (control) => {
   const value = text(control);
   return value === '' || IDENTIFIER_PATTERN.test(value)

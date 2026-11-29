@@ -73,6 +73,20 @@ export const routes: Routes = [
           import('./features/shop-admin/pages/legal-page').then((m) => m.LegalPage),
       },
       {
+        path: 'telegram',
+        title: 'Telegram',
+        loadComponent: () =>
+          import('./features/telegram/pages/telegram-connections-page').then(
+            (m) => m.TelegramConnectionsPage,
+          ),
+      },
+      {
+        path: 'telegram/link',
+        title: 'Liên kết Telegram',
+        loadComponent: () =>
+          import('./features/telegram/pages/telegram-link-page').then((m) => m.TelegramLinkPage),
+      },
+      {
         path: 'branches',
         title: 'Danh sách cơ sở',
         loadComponent: () =>
@@ -103,6 +117,12 @@ export const routes: Routes = [
         title: 'Còn món',
         loadComponent: () =>
           import('./features/shop-admin/pages/stock-page').then((m) => m.StockPage),
+      },
+      {
+        path: 'telegram',
+        title: 'Liên kết Telegram',
+        loadComponent: () =>
+          import('./features/telegram/pages/telegram-link-page').then((m) => m.TelegramLinkPage),
       },
       {
         path: 'settings',

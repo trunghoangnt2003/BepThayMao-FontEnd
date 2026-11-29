@@ -33,11 +33,13 @@ import type {
   ChangeOrderStatusRequest,
   ConfirmPaymentRequest,
   CreateBranchRequest,
+  DiscoveredChatDto,
   DishAvailabilityRequest,
   DishDto,
   DishInputRequest,
   GetOwnerOverviewParams,
   LegalInputRequest,
+  LinkBranchTelegramBody,
   ListOwnerNotificationsParams,
   ListOwnerOrdersParams,
   ListOwnerPaymentsParams,
@@ -50,6 +52,8 @@ import type {
   PolicyInputRequest,
   ResetManagerPasswordRequest,
   ShopContentDto,
+  TelegramConnectionDto,
+  TelegramLinkedUserDto,
   UploadDishImageBody,
   UploadedImageDto
 } from '../../models';
@@ -1150,6 +1154,254 @@ formData.append(`file`, uploadDishImageBody.file);
       }
     );
   }
+/**
+ * Chỉ trả cơ sở của Owner đang đăng nhập, kèm trạng thái kết nối và mô tả lỗi đã làm sạch (không chứa token).
+ * @summary Cơ sở, group Telegram, trạng thái và lỗi gần nhất
+ */
+ listTelegramConnections<TData = TelegramConnectionDto[]>( options?: HttpClientBodyOptions): Observable<TData>;
+ listTelegramConnections<TData = TelegramConnectionDto[]>( options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ listTelegramConnections<TData = TelegramConnectionDto[]>( options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  listTelegramConnections<TData = TelegramConnectionDto[]>(
+     options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.get<TData>(
+      `/api/v1/owner/telegram/connections`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get<TData>(
+      `/api/v1/owner/telegram/connections`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.get<TData>(
+      `/api/v1/owner/telegram/connections`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
+ * Group bot đã được thêm vào và chưa gán cho cơ sở nào; Owner chọn một group để liên kết.
+ * @summary Group đã thêm bot, chờ liên kết với cơ sở
+ */
+ listTelegramDiscoveredChats<TData = DiscoveredChatDto[]>( options?: HttpClientBodyOptions): Observable<TData>;
+ listTelegramDiscoveredChats<TData = DiscoveredChatDto[]>( options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ listTelegramDiscoveredChats<TData = DiscoveredChatDto[]>( options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  listTelegramDiscoveredChats<TData = DiscoveredChatDto[]>(
+     options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.get<TData>(
+      `/api/v1/owner/telegram/discovered-chats`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get<TData>(
+      `/api/v1/owner/telegram/discovered-chats`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.get<TData>(
+      `/api/v1/owner/telegram/discovered-chats`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
+ * Group phải nằm trong danh sách chờ và chưa gắn cơ sở khác; liên kết xong thì bật nút Nhận/Hủy cho cơ sở.
+ * @summary Liên kết group Telegram với cơ sở (chọn từ danh sách chờ)
+ */
+ linkBranchTelegram<TData = TelegramConnectionDto>(branchId: string,
+    linkBranchTelegramBody: LinkBranchTelegramBody, options?: HttpClientBodyOptions): Observable<TData>;
+ linkBranchTelegram<TData = TelegramConnectionDto>(branchId: string,
+    linkBranchTelegramBody: LinkBranchTelegramBody, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ linkBranchTelegram<TData = TelegramConnectionDto>(branchId: string,
+    linkBranchTelegramBody: LinkBranchTelegramBody, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  linkBranchTelegram<TData = TelegramConnectionDto>(
+    branchId: string,
+    linkBranchTelegramBody: LinkBranchTelegramBody, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.put<TData>(
+      `/api/v1/owner/branches/${branchId}/telegram`,
+      linkBranchTelegramBody,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.put<TData>(
+      `/api/v1/owner/branches/${branchId}/telegram`,
+      linkBranchTelegramBody,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.put<TData>(
+      `/api/v1/owner/branches/${branchId}/telegram`,
+      linkBranchTelegramBody,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
+ * Tắt thông báo Telegram của cơ sở; đơn vẫn xử lý được trên Web Admin.
+ * @summary Ngắt liên kết group Telegram của cơ sở
+ */
+ unlinkBranchTelegram<TData = void>(branchId: string, options?: HttpClientBodyOptions): Observable<TData>;
+ unlinkBranchTelegram<TData = void>(branchId: string, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ unlinkBranchTelegram<TData = void>(branchId: string, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  unlinkBranchTelegram<TData = void>(
+    branchId: string, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.delete<TData>(
+      `/api/v1/owner/branches/${branchId}/telegram`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.delete<TData>(
+      `/api/v1/owner/branches/${branchId}/telegram`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.delete<TData>(
+      `/api/v1/owner/branches/${branchId}/telegram`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
+ * Ghi yêu cầu vào outbox; Worker gửi và cập nhật trạng thái kết nối.
+ * @summary Gửi tin thử tới group của cơ sở
+ */
+ testBranchTelegram<TData = void>(branchId: string, options?: HttpClientBodyOptions): Observable<TData>;
+ testBranchTelegram<TData = void>(branchId: string, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ testBranchTelegram<TData = void>(branchId: string, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  testBranchTelegram<TData = void>(
+    branchId: string, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.post<TData>(
+      `/api/v1/owner/branches/${branchId}/telegram/test`,
+      undefined,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.post<TData>(
+      `/api/v1/owner/branches/${branchId}/telegram/test`,
+      undefined,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.post<TData>(
+      `/api/v1/owner/branches/${branchId}/telegram/test`,
+      undefined,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
+ * Gồm Owner và Manager thuộc các cơ sở của Owner đang đăng nhập; không trả Telegram User ID.
+ * @summary Tài khoản đã liên kết Telegram trong các cơ sở của Owner
+ */
+ listTelegramLinkedUsers<TData = TelegramLinkedUserDto[]>( options?: HttpClientBodyOptions): Observable<TData>;
+ listTelegramLinkedUsers<TData = TelegramLinkedUserDto[]>( options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ listTelegramLinkedUsers<TData = TelegramLinkedUserDto[]>( options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  listTelegramLinkedUsers<TData = TelegramLinkedUserDto[]>(
+     options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.get<TData>(
+      `/api/v1/owner/telegram/users`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get<TData>(
+      `/api/v1/owner/telegram/users`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.get<TData>(
+      `/api/v1/owner/telegram/users`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
+ * Tài khoản ngoài phạm vi Owner nhận 404.
+ * @summary Gỡ liên kết Telegram của một tài khoản thuộc cơ sở mình
+ */
+ unlinkTelegramUser<TData = void>(userId: string, options?: HttpClientBodyOptions): Observable<TData>;
+ unlinkTelegramUser<TData = void>(userId: string, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ unlinkTelegramUser<TData = void>(userId: string, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  unlinkTelegramUser<TData = void>(
+    userId: string, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.delete<TData>(
+      `/api/v1/owner/telegram/users/${userId}`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.delete<TData>(
+      `/api/v1/owner/telegram/users/${userId}`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.delete<TData>(
+      `/api/v1/owner/telegram/users/${userId}`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
 };
 
 export type ListOwnerOrdersClientResult = NonNullable<OrderDto[]>
@@ -1178,3 +1430,10 @@ export type UpdateOwnerAboutClientResult = NonNullable<ShopContentDto>
 export type GetOwnerLegalClientResult = NonNullable<OwnerLegalDto>
 export type UpdateOwnerLegalClientResult = NonNullable<OwnerLegalDto>
 export type UpdateOwnerPolicyClientResult = NonNullable<PolicyDto>
+export type ListTelegramConnectionsClientResult = NonNullable<TelegramConnectionDto[]>
+export type ListTelegramDiscoveredChatsClientResult = NonNullable<DiscoveredChatDto[]>
+export type LinkBranchTelegramClientResult = NonNullable<TelegramConnectionDto>
+export type UnlinkBranchTelegramClientResult = NonNullable<void>
+export type TestBranchTelegramClientResult = NonNullable<void>
+export type ListTelegramLinkedUsersClientResult = NonNullable<TelegramLinkedUserDto[]>
+export type UnlinkTelegramUserClientResult = NonNullable<void>

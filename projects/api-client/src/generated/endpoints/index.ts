@@ -5,4 +5,5 @@ export * from './menu/menu.service';
 export * from './orders/orders.service';
 export * from './owner/owner.service';
 export * from './shop/shop.service';
+export * from './telegram/telegram.service';
 export * from './webhooks/webhooks.service';

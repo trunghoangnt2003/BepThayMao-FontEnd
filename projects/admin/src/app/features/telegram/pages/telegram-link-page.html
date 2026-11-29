@@ -1,0 +1,74 @@
+<h1 tabindex="-1">Liên kết Telegram</h1>
+<p class="lead">
+  Liên kết tài khoản của bạn với Telegram để bấm Nhận đơn hoặc Hủy ngay dưới tin đơn mới trong group
+  của cơ sở.
+</p>
+@if (loading()) {
+  <p role="status" aria-busy="true">Đang tải trạng thái liên kết…</p>
+} @else if (loadFailure()) {
+  <adm-banner kind="error">{{ loadMessage() }}</adm-banner>
+  <button hlmBtn variant="outline" type="button" (click)="load()">Thử lại</button>
+} @else {
+  @if (failure()) {
+    <adm-banner kind="error">{{ failureMessage() }}</adm-banner>
+  }
+  @if (status()?.linked) {
+    <section class="block" aria-labelledby="linked-title">
+      <h2 id="linked-title">Đã liên kết</h2>
+      <p>
+        Tài khoản này đã gắn với Telegram
+        @if (status()?.telegramUsername; as name) {
+          <b>&#64;{{ name }}</b>
+        }
+        . Bạn bấm được Nhận đơn và Hủy trong group của cơ sở.
+      </p>
+      <button hlmBtn variant="danger" type="button" [disabled]="busy()" (click)="unlink()">
+        Hủy liên kết
+      </button>
+    </section>
+  } @else {
+    <section class="block" aria-labelledby="how-title">
+      <h2 id="how-title">Cách liên kết</h2>
+      <ol>
+        <li>Bấm “Tạo mã liên kết” ở dưới.</li>
+        <li>Mở liên kết trên điện thoại có Telegram (hoặc gửi mã cho bot trong chat riêng).</li>
+        <li>Bấm Start. Bot trả lời “Đã liên kết tài khoản”.</li>
+      </ol>
+      <button
+        hlmBtn
+        type="button"
+        [disabled]="busy()"
+        [attr.aria-busy]="busy()"
+        (click)="createCode()"
+      >
+        {{ code() ? 'Tạo mã mới' : 'Tạo mã liên kết' }}
+      </button>
+    </section>
+    @if (code(); as current) {
+      <section class="block" aria-labelledby="code-title">
+        <h2 id="code-title">Mã liên kết</h2>
+        @if (expired()) {
+          <adm-banner kind="info">Mã đã hết hạn. Tạo mã mới để tiếp tục.</adm-banner>
+        } @else {
+          <p>
+            Còn hiệu lực <b>{{ countdown() }}</b
+            >, dùng được một lần.
+          </p>
+          @if (current.deepLink) {
+            <a
+              hlmBtn
+              class="deep-link"
+              [href]="current.deepLink"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Mở Telegram để liên kết
+            </a>
+          }
+          <p class="code-label">Hoặc gửi mã này cho bot trong chat riêng:</p>
+          <code class="code" aria-label="Mã liên kết">{{ current.code }}</code>
+        }
+      </section>
+    }
+  }
+}

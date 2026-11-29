@@ -117,6 +117,44 @@ export class WebhooksService {
       }
     );
   }
+/**
+ * Xác thực header X-Telegram-Bot-Api-Secret-Token, ghi update bền vững rồi trả 200; Worker xử lý bất đồng bộ.
+ * @summary Nhận update từ Telegram
+ */
+ receiveTelegramWebhook<TData = void>( options?: HttpClientBodyOptions): Observable<TData>;
+ receiveTelegramWebhook<TData = void>( options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ receiveTelegramWebhook<TData = void>( options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  receiveTelegramWebhook<TData = void>(
+     options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.post<TData>(
+      `/api/v1/webhooks/telegram`,
+      undefined,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.post<TData>(
+      `/api/v1/webhooks/telegram`,
+      undefined,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.post<TData>(
+      `/api/v1/webhooks/telegram`,
+      undefined,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
 };
 
 export type ReceiveSepayWebhookClientResult = NonNullable<void>
+export type ReceiveTelegramWebhookClientResult = NonNullable<void>
