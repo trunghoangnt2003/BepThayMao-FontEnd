@@ -282,12 +282,13 @@ it('renders amounts, action reasons and ledger pagination without raw payload', 
     .find((button) => button.textContent.includes('Trang trước'))
     ?.click();
   await fixture.whenStable();
+  expect(html.querySelector('[role="dialog"]')).not.toBeNull();
   expect(payments).toHaveBeenLastCalledWith(1);
   Array.from(html.querySelectorAll('button'))
     .find((button) => button.textContent.trim() === 'Đóng')
     ?.click();
   fixture.detectChanges();
-  expect(html.querySelector('aside')).toBeNull();
+  expect(html.querySelector('[role="dialog"]')).toBeNull();
 });
 it('passes payment filters and shows late paid orders as paid without a confirm button', async () => {
   orders.mockReturnValue(
@@ -307,7 +308,7 @@ it('passes payment filters and shows late paid orders as paid without a confirm 
   const select = html.querySelector<HTMLSelectElement>('#o-payment');
   if (!select) throw new Error('Missing payment filter');
   const labels = Array.from(select.options).map((option) => option.text.trim());
-  expect(labels).toEqual(['Tất cả', 'Chưa thanh toán', 'Đã thanh toán']);
+  expect(labels).toEqual(['Mọi thanh toán', 'Chưa thanh toán', 'Đã thanh toán']);
   select.value = 'Paid';
   select.dispatchEvent(new Event('change'));
   await fixture.whenStable();

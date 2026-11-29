@@ -2,6 +2,10 @@
 import { Directive, input } from '@angular/core';
 import { BrnButton } from '@spartan-ng/brain/button';
 
+export type HlmButtonVariant = 'default' | 'outline' | 'ghost' | 'danger';
+/** `icon` là nút vuông chỉ chứa icon: luôn kèm `aria-label` hoặc chữ ẩn trực quan. */
+export type HlmButtonSize = 'default' | 'sm' | 'lg' | 'icon';
+
 @Directive({
   selector: 'button[hlmBtn], a[hlmBtn]',
   exportAs: 'hlmBtn',
@@ -10,8 +14,13 @@ import { BrnButton } from '@spartan-ng/brain/button';
     class: 'btn',
     '[class.btn--primary]': "variant() === 'default'",
     '[class.btn--danger]': "variant() === 'danger'",
+    '[class.btn--ghost]': "variant() === 'ghost'",
+    '[class.btn--sm]': "size() === 'sm'",
+    '[class.btn--lg]': "size() === 'lg'",
+    '[class.btn--icon]': "size() === 'icon'",
   },
 })
 export class HlmButton {
-  readonly variant = input<'default' | 'outline' | 'danger'>('default');
+  readonly variant = input<HlmButtonVariant>('default');
+  readonly size = input<HlmButtonSize>('default');
 }

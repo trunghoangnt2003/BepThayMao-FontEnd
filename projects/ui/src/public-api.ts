@@ -1,5 +1,5 @@
 export { formatOpeningHours } from './lib/format-opening-hours';
-export { HlmButton } from './lib/button/hlm-button';
+export { HlmButton, type HlmButtonSize, type HlmButtonVariant } from './lib/button/hlm-button';
 export { HlmInput } from './lib/input/hlm-input';
 export { HlmLabel } from './lib/label/hlm-label';
 export {

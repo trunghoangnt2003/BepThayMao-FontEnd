@@ -59,3 +59,78 @@
     padding: var(--space-sm) var(--space-md);
   }
 }
+/* Mẫu A: ô tìm có icon, cột chọn và cột thao tác hẹp; dưới 768px hai cột này nằm ở góc trên thẻ. */
+.search {
+  position: relative;
+}
+.toolbar .search {
+  flex: 2 1 16rem;
+}
+.search__icon {
+  position: absolute;
+  top: 50%;
+  left: var(--space-sm);
+  color: var(--color-muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.search__input {
+  padding-left: 2.25rem;
+}
+.orders .w-check,
+.orders .w-act {
+  width: 1%;
+}
+.orders .w-act {
+  text-align: right;
+}
+.orders__items {
+  color: var(--color-muted);
+}
+.orders tr[data-state='selected'] {
+  background: var(--color-paper-3);
+}
+@media (max-width: 47.99rem) {
+  .orders tbody tr {
+    position: relative;
+    padding-left: calc(var(--space-md) + 1.75rem);
+  }
+  .orders .w-check {
+    position: absolute;
+    top: calc(var(--space-sm) + 2px);
+    left: var(--space-md);
+  }
+  .orders .w-act {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: auto;
+  }
+  .orders__main {
+    padding-right: 2.75rem;
+  }
+}
+.sheet-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+.sheet-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sheet-items li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding-block: var(--space-xs);
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
+.sheet-cancel {
+  padding-top: var(--space-md);
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
+.sheet-cancel__btn {
+  color: var(--color-error);
+}

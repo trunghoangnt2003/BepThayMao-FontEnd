@@ -268,3 +268,15 @@
     display: none;
   }
 }
+
+/* nhãn nhóm trong sidebar (chỉ hiện từ 75rem): chữ nhỏ, màu phụ, không chữ hoa giãn */
+.nav__group {
+  margin: var(--space-sm) 0 2px;
+  padding-inline: var(--space-sm);
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  font-weight: var(--weight-strong);
+}
+.nav__group:first-child {
+  margin-top: 0;
+}

@@ -73,3 +73,45 @@
     animation: none;
   }
 }
+/* Mẫu A: món có ảnh thu nhỏ (hoặc ô icon khi chưa có ảnh), cột thao tác hẹp; dưới 768px menu nằm góc trên thẻ. */
+.dish {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+.dish__thumb {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-control);
+  background: var(--color-tint);
+  color: var(--color-tint-ink);
+  object-fit: cover;
+}
+.dish__text {
+  min-width: 0;
+}
+.dishes .w-act {
+  width: 1%;
+  text-align: right;
+}
+.dishes tr[data-state='selected'] {
+  background: var(--color-paper-3);
+}
+@media (max-width: 47.99rem) {
+  .dishes tbody tr {
+    position: relative;
+  }
+  .dishes .w-act {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: auto;
+  }
+  .dishes__main {
+    padding-right: 2.75rem;
+  }
+}
