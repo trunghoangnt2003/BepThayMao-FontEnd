@@ -4,16 +4,12 @@
 .row--new {
   background: var(--color-tint);
 }
-.pill--new {
-  background: var(--color-accent);
-  color: var(--color-paper);
-}
 .head__actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-xs);
 }
-/* Sổ giao dịch: đầu/chân panel có lề, số tiền căn phải tabular, kết quả là pill theo mức độ; điện thoại xếp mỗi giao dịch thành một khối. */
+/* Sổ giao dịch: đầu/chân panel có lề, số tiền căn phải tabular, kết quả là badge theo mức độ; dưới 768px bảng helm tự xếp mỗi giao dịch thành một khối. */
 .ledger__head,
 .ledger__pager {
   display: flex;
@@ -32,12 +28,6 @@
 }
 .ledger__pager {
   border-top: var(--rule-hair) solid var(--color-rule);
-}
-.ledger__table {
-  min-width: 0;
-}
-.ledger__table thead th {
-  background: var(--color-paper);
 }
 .ledger__order {
   color: var(--color-ink);
@@ -63,28 +53,84 @@
   color: var(--color-warn);
   font-size: var(--text-sm);
 }
-@media (max-width: 40rem) {
+@media (max-width: 47.99rem) {
   .ledger__head,
   .ledger__pager {
     padding: var(--space-sm) var(--space-md);
   }
-  .ledger__table thead {
+}
+/* Mẫu A: ô tìm có icon, cột chọn và cột thao tác hẹp; dưới 768px hai cột này nằm ở góc trên thẻ. */
+.search {
+  position: relative;
+}
+.toolbar .search {
+  flex: 2 1 16rem;
+}
+.search__icon {
+  position: absolute;
+  top: 50%;
+  left: var(--space-sm);
+  color: var(--color-muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.search__input {
+  padding-left: 2.25rem;
+}
+.orders .w-check,
+.orders .w-act {
+  width: 1%;
+}
+.orders .w-act {
+  text-align: right;
+}
+.orders__items {
+  color: var(--color-muted);
+}
+.orders tr[data-state='selected'] {
+  background: var(--color-paper-3);
+}
+@media (max-width: 47.99rem) {
+  .orders tbody tr {
+    position: relative;
+    padding-left: calc(var(--space-md) + 1.75rem);
+  }
+  .orders .w-check {
     position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+    top: calc(var(--space-sm) + 2px);
+    left: var(--space-md);
   }
-  .ledger__table tr {
-    display: grid;
-    gap: var(--space-xs);
-    padding: var(--space-sm) var(--space-md);
-    border-bottom: var(--rule-hair) solid var(--color-rule);
+  .orders .w-act {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: auto;
   }
-  .ledger__table th,
-  .ledger__table td {
-    padding: 0;
-    border: 0;
-    text-align: left;
+  .orders__main {
+    padding-right: 2.75rem;
   }
+}
+.sheet-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+.sheet-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sheet-items li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding-block: var(--space-xs);
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
+.sheet-cancel {
+  padding-top: var(--space-md);
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
+.sheet-cancel__btn {
+  color: var(--color-error);
 }

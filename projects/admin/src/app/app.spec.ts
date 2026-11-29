@@ -57,20 +57,23 @@ describe('App', () => {
     },
   );
 
-  it('collapses the sidebar on desktop and remembers it', async () => {
+  it('lists every page for the role in the sidebar without a collapse toggle', async () => {
     TestBed.inject(AccessTokenStore).set({ identifier: 'chu', role: 'Owner', accessToken: 't' });
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const html = fixture.nativeElement as HTMLElement;
-    const toggle = html.querySelector<HTMLButtonElement>('button[aria-controls="side"]');
-    expect(toggle?.getAttribute('aria-label')).toBe('Thu gọn thanh điều hướng');
-    toggle?.click();
-    await fixture.whenStable();
-    expect(html.querySelector('.app')?.getAttribute('data-collapsed')).toBe('true');
-    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
-    expect(localStorage.getItem('btm.side')).toBe('collapsed');
-    expect(html.querySelector('.nav__label')?.textContent).toContain('Tổng quan');
-    localStorage.removeItem('btm.side');
+    const labels = [...html.querySelectorAll('.side .nav__label')].map((node) => node.textContent);
+    expect(labels).toEqual([
+      'Tổng quan',
+      'Đơn hàng',
+      'Còn món',
+      'Thực đơn',
+      'Giới thiệu quán',
+      'Cơ sở',
+      'Liên kết bên thứ 3',
+      'Pháp lý và chính sách',
+    ]);
+    expect(html.querySelector('button[aria-controls="side"]')).toBeNull();
   });
 });
 
@@ -103,11 +106,11 @@ describe('App on phones', () => {
     }).compileComponents();
   });
 
-  it('opens a drawer, locks the page behind it and closes on Escape or the scrim', async () => {
-    const media: { listener: ((event: { matches: boolean }) => void) | null } = { listener: null };
+  it('opens the more panel from the bottom bar, locks the page and closes on Escape or the scrim', async () => {
+    const media: { listener: (() => void) | null } = { listener: null };
     vi.stubGlobal('matchMedia', () => ({
       matches: true,
-      addEventListener: (_: string, handler: (event: { matches: boolean }) => void) => {
+      addEventListener: (_: string, handler: () => void) => {
         media.listener = handler;
       },
       removeEventListener: () => undefined,
@@ -120,28 +123,28 @@ describe('App on phones', () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const html = fixture.nativeElement as HTMLElement;
-    const toggle = el(html, 'button[aria-controls="side"]');
-    const drawer = () => el(html, '.app').getAttribute('data-drawer');
-    expect(toggle.getAttribute('aria-label')).toBe('Mở menu');
-    expect(el(html, '#side').hasAttribute('inert')).toBe(true);
-    toggle.click();
+    const quick = [...html.querySelectorAll('.bottom a')].map((node) => node.textContent.trim());
+    expect(quick).toEqual(['Tổng quan', 'Đơn hàng', 'Còn món', 'Thông số']);
+    const more = el(html, 'button[aria-controls="more"]');
+    more.click();
     await fixture.whenStable();
-    expect(drawer()).toBe('open');
+    expect(more.getAttribute('aria-expanded')).toBe('true');
     expect(el(html, '.column').hasAttribute('inert')).toBe(true);
-    expect(html.textContent).toContain('Thông số cơ sở');
+    expect(el(html, '#more').textContent).toContain('Liên kết bên thứ 3');
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await fixture.whenStable();
-    expect(drawer()).toBe('closed');
-    toggle.click();
+    expect(html.querySelector('#more')).toBeNull();
+    expect(el(html, '.column').hasAttribute('inert')).toBe(false);
+    more.click();
     await fixture.whenStable();
     el(html, '.adm-scrim').click();
     await fixture.whenStable();
-    expect(html.querySelector('.adm-scrim')).toBeNull();
-    media.listener?.({ matches: false });
+    expect(html.querySelector('#more')).toBeNull();
+    more.click();
     await fixture.whenStable();
-    expect(el(html, 'button.side-toggle').getAttribute('aria-label')).toBe(
-      'Thu gọn thanh điều hướng',
-    );
+    media.listener?.();
+    await fixture.whenStable();
+    expect(html.querySelector('#more')).toBeNull();
     fixture.destroy();
     vi.unstubAllGlobals();
   });

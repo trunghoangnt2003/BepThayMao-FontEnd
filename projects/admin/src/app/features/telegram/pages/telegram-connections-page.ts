@@ -6,7 +6,7 @@ import {
   TelegramLinkedUserDto,
 } from '@bepthaymao/api-client';
 import { ApiError, toApiError } from '@bepthaymao/core';
-import { HlmButton, HlmLabel } from '@bepthaymao/ui';
+import { HlmBadge, HlmBadgeVariant, HlmButton, HlmCard, HlmLabel } from '@bepthaymao/ui';
 import { finalize, forkJoin, Observable, switchMap, timer } from 'rxjs';
 import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
 import { failureText } from '../../../shared/forms/api-failure';
@@ -19,7 +19,7 @@ export const DISCOVERY_POLL_MS = 5000;
 /** Owner screen: pair each branch with a Telegram group the bot has been added to, test it, and manage linked staff. */
 @Component({
   selector: 'adm-telegram-connections-page',
-  imports: [HlmButton, HlmLabel, Banner, TelegramAccountLink],
+  imports: [HlmButton, HlmBadge, HlmCard, HlmLabel, Banner, TelegramAccountLink],
   templateUrl: './telegram-connections-page.html',
   styleUrl: './telegram-connections-page.css',
 })
@@ -91,6 +91,11 @@ export class TelegramConnectionsPage {
   statusLabel(connection: TelegramConnectionDto): string {
     if (connection.chatId === null) return 'Chưa kết nối';
     return connection.status === 'Error' ? 'Lỗi kết nối' : 'Đã kết nối';
+  }
+
+  statusVariant(connection: TelegramConnectionDto): HlmBadgeVariant {
+    if (connection.chatId === null) return 'neutral';
+    return connection.status === 'Error' ? 'danger' : 'success';
   }
 
   select(branchId: string, event: Event): void {

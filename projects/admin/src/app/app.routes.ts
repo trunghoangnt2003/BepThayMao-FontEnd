@@ -1,6 +1,21 @@
-import { Routes } from '@angular/router';
-import { unsavedChangesGuard } from './features/branches/pages/branch-edit/unsaved-changes.guard';
+import { EnvironmentInjector, inject, runInInjectionContext } from '@angular/core';
+import { CanDeactivateFn, Routes } from '@angular/router';
+import type { HasUnsavedChanges } from './features/branches/pages/branch-edit/unsaved-changes.guard';
 import { authGuard, homeGuard, loginGuard, roleGuard } from './shared/auth/auth.guards';
+/**
+ * Guard "rời trang khi chưa lưu" kéo theo dialog của CDK; nạp nó khi rời trang sửa cơ sở,
+ * để bundle khởi tạo của admin không chứa dialog và forms.
+ */
+const lazyUnsavedChangesGuard: CanDeactivateFn<HasUnsavedChanges> = (...args) => {
+  const injector = inject(EnvironmentInjector);
+  return import('./features/branches/pages/branch-edit/unsaved-changes.guard').then(
+    (module) =>
+      // Guard thật chỉ trả boolean hoặc Promise<boolean> (ConfirmDialog.confirm), nên Promise này phẳng được.
+      runInInjectionContext(injector, () => module.unsavedChangesGuard(...args)) as
+        boolean | Promise<boolean>,
+  );
+};
+
 export const routes: Routes = [
   {
     path: 'logout',
@@ -36,7 +51,7 @@ export const routes: Routes = [
       {
         path: 'branches/:id',
         title: 'Sửa cơ sở',
-        canDeactivate: [unsavedChangesGuard],
+        canDeactivate: [lazyUnsavedChangesGuard],
         loadComponent: () =>
           import('./features/branches/pages/branch-edit/branch-edit-page').then(
             (m) => m.BranchEditPage,

@@ -1,3 +1,5 @@
+import { A11yModule } from '@angular/cdk/a11y';
+import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import {
   afterNextRender,
   Component,
@@ -13,10 +15,11 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { DishCategory, DishDto, DishInputRequest } from '@bepthaymao/api-client';
 import { toApiError } from '@bepthaymao/core';
-import { HlmButton } from '@bepthaymao/ui';
+import { HlmBadge, HlmButton, HlmTableImports, HlmToggleGroupImports } from '@bepthaymao/ui';
 import { Subscription } from 'rxjs';
 import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
 import { IconComponent } from '../../../shared/icon/icon';
+import { LineIconComponent } from '../../../shared/icon/line-icon';
 import { checkDishImage, uploadErrorMessage } from '../data-access/dish-image-rules';
 import { CATEGORY_LABELS, formatVnd, ShopAdminService } from '../data-access/shop-admin.service';
 
@@ -46,9 +49,22 @@ function formValue(dish: DishDto | null): typeof EMPTY_DISH {
 
 @Component({
   selector: 'adm-dishes-page',
-  imports: [ReactiveFormsModule, HlmButton, IconComponent],
+  imports: [
+    ReactiveFormsModule,
+    HlmButton,
+    HlmBadge,
+    HlmTableImports,
+    HlmToggleGroupImports,
+    IconComponent,
+    LineIconComponent,
+    A11yModule,
+    CdkMenu,
+    CdkMenuItem,
+    CdkMenuTrigger,
+  ],
   templateUrl: './dishes-page.html',
   styleUrls: ['./shop-admin.css', './filter-detail.css', './dish-image.css'],
+  host: { '(document:keydown.escape)': 'closeSheet()' },
 })
 export class DishesPage {
   private readonly service = inject(ShopAdminService);
@@ -73,7 +89,6 @@ export class DishesPage {
   protected readonly imageState = signal<'idle' | 'uploading' | 'done' | 'error'>('idle');
   protected readonly imageError = signal<string | null>(null);
   private upload: Subscription | null = null;
-  private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
   private readonly imageFile = viewChild<ElementRef<HTMLInputElement>>('imageFile');
 
   protected readonly form = inject(NonNullableFormBuilder).group({
@@ -122,9 +137,6 @@ export class DishesPage {
     this.formError.set(null);
     this.form.reset(formValue(dish));
     this.editing.set(dish ?? 'new');
-    queueMicrotask(() => {
-      this.panel()?.nativeElement.querySelector<HTMLInputElement>('input')?.focus();
-    });
   }
 
   protected save(): void {
@@ -202,6 +214,16 @@ export class DishesPage {
           this.message.set(`Không xóa được ${dish.name}. Thử lại.`);
         },
       });
+  }
+
+  protected closeSheet(): void {
+    if (this.editing() !== null) this.close();
+  }
+
+  /** Ảnh thu nhỏ trong bảng: chỉ đường dẫn cùng origin, như ô xem trước trong biểu mẫu. */
+  protected thumb(dish: DishDto): string | null {
+    const url = dish.imageUrl?.trim() ?? '';
+    return url.startsWith('/') && !url.startsWith('//') ? url : null;
   }
 
   protected close(): void {

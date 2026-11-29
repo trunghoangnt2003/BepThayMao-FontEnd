@@ -1,4 +1,16 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { A11yModule } from '@angular/cdk/a11y';
+import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  Injector,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import {
@@ -10,9 +22,16 @@ import {
   PaymentView,
 } from '@bepthaymao/api-client';
 import { isApiError } from '@bepthaymao/core';
-import { HlmButton } from '@bepthaymao/ui';
+import {
+  HlmBadge,
+  HlmBadgeVariant,
+  HlmButton,
+  HlmTableImports,
+  HlmToggleGroupImports,
+} from '@bepthaymao/ui';
 import { catchError, EMPTY, exhaustMap, filter, firstValueFrom, Subscription, timer } from 'rxjs';
 import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
+import { LineIconComponent } from '../../../shared/icon/line-icon';
 import {
   CANCEL_REASON_LABELS,
   formatTime,
@@ -39,11 +58,26 @@ const NEXT_STEP: Partial<
   Delivering: { to: 'Completed', label: 'Hoàn tất đơn' },
 };
 
+/** Năm bước của một đơn đã thanh toán, để vẽ thanh tiến độ trong sheet chi tiết. */
+const FLOW: readonly OrderStatus[] = ['Paid', 'Accepted', 'Preparing', 'Delivering', 'Completed'];
+
 @Component({
   selector: 'adm-orders-page',
-  imports: [FormsModule, HlmButton],
+  imports: [
+    FormsModule,
+    A11yModule,
+    CdkMenu,
+    CdkMenuItem,
+    CdkMenuTrigger,
+    HlmButton,
+    HlmBadge,
+    HlmTableImports,
+    HlmToggleGroupImports,
+    LineIconComponent,
+  ],
   templateUrl: './orders-page.html',
   styleUrls: ['./shop-admin.css', './filter-detail.css', './orders-page.css'],
+  host: { '(document:keydown.escape)': 'closeSheet()' },
 })
 export class OrdersPage {
   protected readonly service = inject(ShopAdminService);
@@ -78,6 +112,26 @@ export class OrdersPage {
   private ledgerRequest: Subscription | undefined;
   protected branchId = '';
   protected status: OrderStatus | '' = '';
+  private readonly injector = inject(Injector);
+  private readonly cancelSelect = viewChild<ElementRef<HTMLSelectElement>>('cancelSelect');
+  /** Từ khóa tìm trong danh sách đã tải: mã đơn, tên hoặc số điện thoại khách. */
+  protected readonly query = signal('');
+  protected readonly visibleOrders = computed(() => {
+    const term = this.query().trim().toLowerCase();
+    if (!term) return this.orders();
+    return this.orders().filter((order) =>
+      [order.code, order.customerName, order.customerPhone].join(' ').toLowerCase().includes(term),
+    );
+  });
+  /** Chọn nhiều đơn để chuyển bước hàng loạt; chỉ đơn còn bước tiếp mới chọn được. */
+  protected readonly selectedIds = signal<ReadonlySet<string>>(new Set());
+  protected readonly selectableOrders = computed(() =>
+    this.visibleOrders().filter((order) => this.nextStep(order) !== null),
+  );
+  protected readonly selectedOrders = computed(() =>
+    this.selectableOrders().filter((order) => this.selectedIds().has(order.id)),
+  );
+  protected readonly bulkError = signal<string | null>(null);
 
   constructor() {
     this.service
@@ -158,6 +212,7 @@ export class OrdersPage {
     this.state.set('loading');
     this.selected.set(null);
     this.actionError.set(null);
+    this.selectedIds.set(new Set());
     this.loadRequest = this.service
       .orders(this.branchId || null, this.status || null, this.paymentStatus || null)
       .pipe(takeUntilDestroyed(this.destroy))
@@ -194,6 +249,86 @@ export class OrdersPage {
     this.cancelCode = 'OutOfStock';
     this.cancelReason = '';
   }
+
+  protected closeSheet(): void {
+    if (this.selected()) this.selectOrder(null);
+  }
+
+  /** Mở sheet chi tiết rồi đưa focus tới ô lý do hủy, cho mục "Hủy đơn" ở menu của dòng. */
+  protected startCancel(order: OrderDto): void {
+    this.selectOrder(order);
+    afterNextRender(
+      () => {
+        this.cancelSelect()?.nativeElement.focus();
+      },
+      { injector: this.injector },
+    );
+  }
+
+  protected isSelected(order: OrderDto): boolean {
+    return this.selectedIds().has(order.id);
+  }
+
+  protected toggleSelected(order: OrderDto): void {
+    this.selectedIds.update((ids) => {
+      const next = new Set(ids);
+      if (!next.delete(order.id)) next.add(order.id);
+      return next;
+    });
+  }
+
+  protected toggleAll(): void {
+    const all = this.selectableOrders();
+    const allOn = all.length > 0 && this.selectedOrders().length === all.length;
+    this.selectedIds.set(allOn ? new Set() : new Set(all.map((order) => order.id)));
+  }
+
+  protected clearSelection(): void {
+    this.selectedIds.set(new Set());
+    this.bulkError.set(null);
+  }
+
+  /** Chuyển từng đơn đã chọn sang bước tiếp, lần lượt để giữ thứ tự và báo đúng số đơn lỗi. */
+  protected async advanceSelected(): Promise<void> {
+    const targets = this.selectedOrders();
+    if (this.busy() || targets.length === 0) return;
+    this.busy.set(true);
+    this.bulkError.set(null);
+    let failed = 0;
+    for (const order of targets) {
+      const step = this.nextStep(order);
+      if (!step) continue;
+      try {
+        const updated = await firstValueFrom(
+          this.service
+            .changeOrderStatus(order.id, { to: step.to })
+            .pipe(takeUntilDestroyed(this.destroy)),
+        );
+        this.orders.update((orders) =>
+          orders.map((value) => (value.id === updated.id ? updated : value)),
+        );
+      } catch {
+        failed++;
+      }
+    }
+    this.busy.set(false);
+    if (failed > 0) {
+      this.load();
+      this.bulkError.set(
+        `Không chuyển được ${String(failed)} trên ${String(targets.length)} đơn. Danh sách đã tải lại.`,
+      );
+      return;
+    }
+    this.selectedIds.set(new Set());
+  }
+
+  /** Vị trí của đơn trong năm bước (1..5), hoặc null với đơn chờ thanh toán hay đã hủy. */
+  protected stepIndex(order: OrderDto): number | null {
+    const index = FLOW.indexOf(order.status);
+    return index < 0 ? null : index + 1;
+  }
+
+  protected readonly flow = FLOW;
 
   protected isPinned(order: OrderDto): boolean {
     return order.status === 'Paid' && Boolean(order.abandonedAlertedAt);
@@ -324,18 +459,18 @@ export class OrdersPage {
       });
   }
 
-  protected reasonTone(reason: string): 'ok' | 'accent' | 'warn' | 'danger' {
+  protected reasonTone(reason: string): HlmBadgeVariant {
     switch (reason) {
       case 'matched':
       case 'late_restored':
-        return 'ok';
+        return 'success';
       case 'owner_confirmed':
         return 'accent';
       case 'wrong_destination':
       case 'transaction_payload_conflict':
         return 'danger';
       default:
-        return 'warn';
+        return 'warning';
     }
   }
 
@@ -358,11 +493,12 @@ export class OrdersPage {
     return order.items.map((item) => `${item.dishName} × ${String(item.quantity)}`).join(', ');
   }
 
-  protected pillClass(order: OrderDto): string {
-    if (this.isPinned(order)) return 'pill pill--warn';
-    if (order.status === 'Completed') return 'pill pill--ok';
-    if (order.status === 'Cancelled') return 'pill pill--danger';
-    if (order.status === 'PendingPayment') return 'pill pill--warn';
-    return 'pill pill--accent';
+  protected statusVariant(order: OrderDto): HlmBadgeVariant {
+    if (this.isPinned(order)) return 'warning';
+    if (order.status === 'Completed') return 'success';
+    if (order.status === 'Cancelled') return 'danger';
+    if (order.status === 'PendingPayment') return 'warning';
+    if (order.status === 'Paid') return 'info';
+    return 'neutral';
   }
 }

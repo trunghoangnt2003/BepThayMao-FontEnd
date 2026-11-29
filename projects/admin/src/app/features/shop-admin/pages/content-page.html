@@ -11,7 +11,7 @@
 <p class="visually-hidden" role="status">{{ message() }}</p>
 
 <div class="layout" [class.layout--split]="editing() !== null">
-  <section class="panel" aria-labelledby="banners-h">
+  <section class="panel hlm-card" aria-labelledby="banners-h">
     <h2 id="banners-h" class="visually-hidden">Banner trang chủ</h2>
     @switch (state()) {
       @case ('loading') {
@@ -30,8 +30,8 @@
             <p class="meta">Thêm banner giới thiệu quán hoặc món quán giới thiệu.</p>
           </div>
         } @else {
-          <div class="scroll">
-            <table>
+          <div hlmTableContainer>
+            <table hlmTable>
               <thead>
                 <tr>
                   <th scope="col">Thứ tự</th>

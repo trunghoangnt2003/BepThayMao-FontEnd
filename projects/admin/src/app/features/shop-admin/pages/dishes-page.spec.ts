@@ -105,7 +105,7 @@ describe('DishesPage image upload', () => {
     const { fixture, root } = await mountEditing();
     pick(root, image());
     await fixture.whenStable();
-    root.querySelector<HTMLButtonElement>('.detail-head button')?.click();
+    root.querySelector<HTMLButtonElement>('.hlm-sheet__header button')?.click();
     await fixture.whenStable();
     root.querySelector<HTMLButtonElement>('button.rowlink')?.click();
     await fixture.whenStable();

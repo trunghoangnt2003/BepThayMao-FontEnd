@@ -2,7 +2,7 @@ import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { BranchDishDto, BranchResponse } from '@bepthaymao/api-client';
-import { HlmButton } from '@bepthaymao/ui';
+import { HlmBadge, HlmButton, HlmTableImports } from '@bepthaymao/ui';
 import { switchMap } from 'rxjs';
 import {
   BranchStock,
@@ -13,7 +13,7 @@ import {
 
 @Component({
   selector: 'adm-stock-page',
-  imports: [FormsModule, HlmButton],
+  imports: [FormsModule, HlmButton, HlmBadge, HlmTableImports],
   templateUrl: './stock-page.html',
   styleUrl: './shop-admin.css',
 })

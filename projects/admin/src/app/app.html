@@ -1,39 +1,11 @@
 <a class="skip-link" href="#main" (click)="focusMain($event)">Bỏ qua tới nội dung chính</a>
-<div
-  class="app"
-  [class.app--bare]="!staffSession()"
-  [attr.data-collapsed]="!!staffSession() && collapsed() && !mobile()"
-  [attr.data-drawer]="drawerOpen() ? 'open' : 'closed'"
->
+<div class="app" [class.app--bare]="!staffSession()">
   @if (staffSession(); as session) {
-    <aside
-      #side
-      id="side"
-      class="side"
-      aria-label="Thanh điều hướng quản trị"
-      [attr.inert]="mobile() && !drawerOpen() ? '' : null"
-    >
+    <aside class="side" aria-label="Thanh điều hướng quản trị">
       <span class="brand"
         ><span class="brand__mark" aria-hidden="true">BTM</span
-        ><span class="brand__name">Bếp Thầy Mão</span>
-        @if (mobile()) {
-          <button
-            class="adm-iconbtn side__close"
-            type="button"
-            aria-label="Đóng menu"
-            (click)="closeDrawer()"
-          >
-            <adm-line-icon name="close" />
-          </button>
-        }
-      </span>
-      <div class="profile">
-        <span class="adm-avatar profile__avatar" aria-hidden="true">{{
-          session.identifier.charAt(0).toUpperCase()
-        }}</span>
-        <b class="profile__name">{{ session.identifier }}</b>
-        <small>{{ session.role === 'Owner' ? 'Chủ sở hữu' : 'Quản lý cơ sở' }}</small>
-      </div>
+        ><span class="brand__name">Bếp Thầy Mão</span></span
+      >
       <nav class="nav" aria-label="Điều hướng chính">
         @for (group of nav(); track group.title) {
           <p class="nav__group">{{ group.title }}</p>
@@ -43,57 +15,39 @@
               [routerLink]="item.path"
               routerLinkActive="nav__link--active"
               ariaCurrentWhenActive="page"
-              [attr.title]="collapsed() && !mobile() ? item.label : null"
-              ><adm-line-icon [name]="item.icon" /><span class="nav__label">{{
-                item.label
-              }}</span></a
-            >
+              [attr.title]="item.short ? item.label : null"
+              ><adm-line-icon [name]="item.icon" /><span class="nav__label">{{ item.label }}</span>
+              @if (item.short) {
+                <span class="nav__short" aria-hidden="true">{{ item.short }}</span>
+              }
+            </a>
           }
         }
       </nav>
+      <div class="profile">
+        <span class="adm-avatar profile__avatar" aria-hidden="true">{{
+          session.identifier.charAt(0).toUpperCase()
+        }}</span>
+        <span class="profile__text"
+          ><b class="profile__name">{{ session.identifier }}</b
+          ><small>{{ roleLabel(session.role) }}</small></span
+        >
+      </div>
     </aside>
-    @if (!mobile()) {
-      <button
-        class="side-toggle"
-        type="button"
-        aria-controls="side"
-        [attr.aria-expanded]="menuExpanded()"
-        [attr.aria-label]="menuLabel()"
-        [attr.title]="menuLabel()"
-        (click)="toggleMenu()"
-      >
-        <adm-line-icon [name]="collapsed() ? 'chevronRight' : 'chevronLeft'" />
-      </button>
-    }
-    @if (drawerOpen()) {
-      <button
-        class="adm-scrim"
-        type="button"
-        tabindex="-1"
-        aria-label="Đóng menu"
-        (click)="closeDrawer()"
-      ></button>
-    }
   }
-  <div class="column" [attr.inert]="drawerOpen() ? '' : null">
+  <div class="column" [attr.inert]="moreOpen() ? '' : null">
     @if (staffSession(); as session) {
       <header class="top">
-        @if (mobile()) {
-          <button
-            #menuButton
-            class="adm-iconbtn"
-            type="button"
-            aria-controls="side"
-            [attr.aria-expanded]="menuExpanded()"
-            [attr.aria-label]="menuLabel()"
-            (click)="toggleMenu()"
-          >
-            <adm-line-icon name="burger" />
-          </button>
-        }
-        <span class="top__brand" aria-hidden="true">Bếp Thầy Mão</span>
+        <span class="top__brand"
+          ><span class="brand__mark" aria-hidden="true">BTM</span>Bếp Thầy Mão</span
+        >
         <div class="top__right">
-          <adm-alerts-bell />
+          <!-- Chuông kéo theo popover và overlay của CDK: nạp chậm để giữ bundle khởi tạo trong ngân sách. -->
+          @defer (on idle) {
+            <adm-alerts-bell />
+          } @placeholder {
+            <span class="adm-iconbtn" aria-hidden="true"></span>
+          }
           <span class="top__who"
             ><span class="adm-avatar top__avatar" aria-hidden="true">{{
               session.identifier.charAt(0).toUpperCase()
@@ -101,7 +55,7 @@
             ><span class="top__name">{{ session.identifier }}</span></span
           >
           <button
-            class="adm-iconbtn"
+            class="adm-iconbtn top__logout"
             type="button"
             (click)="logout()"
             [attr.aria-label]="'Đăng xuất khỏi tài khoản ' + session.identifier"
@@ -116,4 +70,55 @@
       <router-outlet />
     </main>
   </div>
+  @if (staffSession(); as session) {
+    <nav class="bottom" aria-label="Điều hướng nhanh">
+      @for (item of bottomNav(); track item.path) {
+        <a
+          class="bottom__link"
+          [routerLink]="item.path"
+          routerLinkActive="bottom__link--active"
+          ariaCurrentWhenActive="page"
+          ><adm-line-icon [name]="item.icon" /><span>{{ item.short ?? item.label }}</span></a
+        >
+      }
+      <button
+        #moreButton
+        class="bottom__link"
+        type="button"
+        aria-controls="more"
+        [attr.aria-expanded]="moreOpen()"
+        (click)="toggleMore()"
+      >
+        <adm-line-icon name="burger" /><span>Thêm</span>
+      </button>
+    </nav>
+    @if (moreOpen()) {
+      <button
+        class="adm-scrim"
+        type="button"
+        tabindex="-1"
+        aria-label="Đóng bảng trang khác"
+        (click)="closeMore()"
+      ></button>
+      <div #morePanel id="more" class="more" role="region" aria-label="Trang khác">
+        <p class="more__who">
+          <b>{{ session.identifier }}</b> <small>{{ roleLabel(session.role) }}</small>
+        </p>
+        <nav aria-label="Trang khác">
+          @for (item of moreNav(); track item.path) {
+            <a
+              class="more__link"
+              [routerLink]="item.path"
+              routerLinkActive="more__link--active"
+              ariaCurrentWhenActive="page"
+              ><adm-line-icon [name]="item.icon" />{{ item.label }}</a
+            >
+          }
+        </nav>
+        <button class="more__link more__logout" type="button" (click)="logout()">
+          <adm-line-icon name="logout" />Đăng xuất
+        </button>
+      </div>
+    }
+  }
 </div>
