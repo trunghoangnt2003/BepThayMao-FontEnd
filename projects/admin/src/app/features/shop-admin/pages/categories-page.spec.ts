@@ -1,0 +1,113 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { TestBed } from '@angular/core/testing';
+import { MenuCategoryDto } from '@bepthaymao/api-client';
+import { of, throwError } from 'rxjs';
+import { ShopAdminService } from '../data-access/shop-admin.service';
+import { CategoriesPage } from './categories-page';
+
+const categories: MenuCategoryDto[] = [
+  { id: 'c-1', name: 'Xôi mặn', isAddon: false, sortOrder: 1, isActive: true },
+  { id: 'c-2', name: 'Đồ ăn kèm', isAddon: true, sortOrder: 4, isActive: true },
+];
+
+const saveCategory = vi.fn<ShopAdminService['saveCategory']>();
+
+beforeEach(() => {
+  saveCategory.mockReset();
+  TestBed.configureTestingModule({
+    providers: [
+      { provide: ShopAdminService, useValue: { categories: () => of(categories), saveCategory } },
+    ],
+  });
+});
+
+afterEach(() => {
+  document.body.replaceChildren();
+});
+
+let settle: () => Promise<void>;
+
+async function mount(): Promise<HTMLElement> {
+  const fixture = TestBed.createComponent(CategoriesPage);
+  const root = fixture.nativeElement as HTMLElement;
+  document.body.appendChild(root);
+  settle = () => fixture.whenStable();
+  await settle();
+  return root;
+}
+
+function type(root: HTMLElement, selector: string, value: string): void {
+  const input = root.querySelector<HTMLInputElement>(selector);
+  if (!input) throw new Error(`Thiếu ô ${selector}`);
+  input.value = value;
+  input.dispatchEvent(new Event('input'));
+}
+
+function rowButton(root: HTMLElement, name: string): HTMLButtonElement {
+  const button = [...root.querySelectorAll<HTMLButtonElement>('button.rowlink')].find(
+    (item) => item.textContent.trim() === name,
+  );
+  if (!button) throw new Error(`Thiếu dòng ${name}`);
+  return button;
+}
+
+function submit(root: HTMLElement): void {
+  root.querySelector('form')?.dispatchEvent(new Event('submit'));
+}
+
+describe('CategoriesPage', () => {
+  it('lists categories and marks the add-on group', async () => {
+    const root = await mount();
+    const rows = [...root.querySelectorAll('tbody tr')].map((row) => row.textContent);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toContain('Xôi mặn');
+    expect(rows[1]).toContain('Đồ ăn kèm');
+    expect(rows[1]).toContain('Nhóm ăn kèm');
+  });
+
+  it('creates a category with the trimmed name', async () => {
+    saveCategory.mockReturnValue(
+      of({ id: 'c-3', name: 'Món mới', isAddon: false, sortOrder: 5, isActive: true }),
+    );
+    const root = await mount();
+    root.querySelector<HTMLButtonElement>('.head button')?.click();
+    await settle();
+    type(root, '#c-name', '  Món mới ');
+    type(root, '#c-sort', '5');
+    submit(root);
+    expect(saveCategory).toHaveBeenCalledWith(null, {
+      name: 'Món mới',
+      sortOrder: 5,
+      isActive: true,
+    });
+  });
+
+  it('locks visibility of the add-on group so it cannot be hidden', async () => {
+    const root = await mount();
+    rowButton(root, 'Đồ ăn kèm').click();
+    await settle();
+    const active = root.querySelector<HTMLInputElement>('#c-active');
+    expect(active?.disabled).toBe(true);
+  });
+
+  it('shows the server validation message inline and keeps the sheet open', async () => {
+    saveCategory.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 409,
+            error: { errors: { name: ['Tên danh mục đã tồn tại.'] } },
+          }),
+      ),
+    );
+    const root = await mount();
+    rowButton(root, 'Xôi mặn').click();
+    await settle();
+    submit(root);
+    await settle();
+    expect(root.querySelector('[role="dialog"]')).not.toBeNull();
+    expect(root.querySelector('.hlm-sheet [role="alert"]')?.textContent).toContain(
+      'Tên danh mục đã tồn tại.',
+    );
+  });
+});

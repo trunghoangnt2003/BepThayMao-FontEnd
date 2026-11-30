@@ -17,14 +17,14 @@
     >
       Tất cả
     </button>
-    @for (item of categories; track item[0]) {
+    @for (item of categories(); track item.id) {
       <button
         hlmToggleItem
         class="chip"
-        [pressed]="categoryFilter() === item[0]"
-        (click)="categoryFilter.set(item[0])"
+        [pressed]="categoryFilter() === item.id"
+        (click)="categoryFilter.set(item.id)"
       >
-        {{ item[1] }}
+        {{ item.name }}
       </button>
     }
   </div>
@@ -91,7 +91,7 @@
                     </span>
                   </th>
                   <td data-label="Nhóm">
-                    <span hlmBadge variant="outline">{{ labels[dish.category] }}</span>
+                    <span hlmBadge variant="outline">{{ categoryName(dish) }}</span>
                   </td>
                   <td class="right num strong" data-label="Giá">{{ formatVnd(dish.price) }}</td>
                   <td data-label="Quán giới thiệu">
@@ -224,9 +224,11 @@
           </div>
           <div class="field">
             <label class="field__label" for="d-cat">Nhóm món</label>
-            <select id="d-cat" class="field__input" formControlName="category">
-              @for (item of categories; track item[0]) {
-                <option [value]="item[0]">{{ item[1] }}</option>
+            <select id="d-cat" class="field__input" formControlName="categoryId">
+              @for (item of categories(); track item.id) {
+                <option [value]="item.id">
+                  {{ item.isActive ? item.name : item.name + ' (đang ẩn)' }}
+                </option>
               }
             </select>
           </div>
