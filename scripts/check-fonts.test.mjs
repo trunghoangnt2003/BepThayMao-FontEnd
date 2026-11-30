@@ -3,24 +3,53 @@ import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { checkFonts } from './check-fonts.mjs';
+import { checkFonts, REQUIRED_FONTS } from './check-fonts.mjs';
 
-test('requires a Vietnamese font for each actual font weight', () => {
+function withFonts(fonts, run) {
   const directory = mkdtempSync(join(tmpdir(), 'bep-font-test-'));
   try {
-    assert.throws(() => checkFonts(directory), /be-vietnam-pro-vietnamese-400/);
-    for (const font of [
-      'be-vietnam-pro-vietnamese-400',
-      'be-vietnam-pro-vietnamese-600',
-      'be-vietnam-pro-vietnamese-700',
-      'be-vietnam-pro-vietnamese-800',
-    ]) {
+    for (const font of fonts)
       writeFileSync(join(directory, `${font}-normal-test.woff2`), 'fixture');
-    }
-    assert.equal(checkFonts(directory), 4);
-    rmSync(join(directory, 'be-vietnam-pro-vietnamese-800-normal-test.woff2'));
-    assert.throws(() => checkFonts(directory), /be-vietnam-pro-vietnamese-800/);
+    run(directory);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
+}
+
+test('customer requires Be Vietnam Pro in every weight it uses', () => {
+  assert.deepEqual(REQUIRED_FONTS.customer, [
+    'be-vietnam-pro-vietnamese-400',
+    'be-vietnam-pro-vietnamese-600',
+    'be-vietnam-pro-vietnamese-700',
+    'be-vietnam-pro-vietnamese-800',
+  ]);
+  withFonts([], (directory) =>
+    assert.throws(
+      () => checkFonts(directory, REQUIRED_FONTS.customer),
+      /be-vietnam-pro-vietnamese-400/,
+    ),
+  );
+  withFonts(REQUIRED_FONTS.customer, (directory) =>
+    assert.equal(checkFonts(directory, REQUIRED_FONTS.customer), 4),
+  );
+});
+
+test('admin requires Inter 400, 500, 600 and 700 with Vietnamese glyphs', () => {
+  assert.deepEqual(REQUIRED_FONTS.admin, [
+    'inter-vietnamese-400',
+    'inter-vietnamese-500',
+    'inter-vietnamese-600',
+    'inter-vietnamese-700',
+  ]);
+  withFonts(REQUIRED_FONTS.admin, (directory) =>
+    assert.equal(checkFonts(directory, REQUIRED_FONTS.admin), 4),
+  );
+  withFonts(
+    REQUIRED_FONTS.admin.filter((font) => !font.endsWith('500')),
+    (directory) =>
+      assert.throws(
+        () => checkFonts(directory, REQUIRED_FONTS.admin),
+        /Thiếu font tiếng Việt inter-vietnamese-500/,
+      ),
+  );
 });
