@@ -1,0 +1,195 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { TestBed } from '@angular/core/testing';
+import { BannerDto } from '@bepthaymao/api-client';
+import { ToastService } from '@bepthaymao/ui';
+import { of, throwError } from 'rxjs';
+import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
+import { ShopAdminService } from '../data-access/shop-admin.service';
+import { ContentPage } from './content-page';
+
+describe('ContentPage save feedback', () => {
+  async function render(fail: boolean) {
+    const service = {
+      banners: vi.fn(() => of([])),
+      content: vi.fn(() => of({ about: 'Giới thiệu quán' })),
+      saveAbout: vi.fn(() => (fail ? throwError(() => new Error('network')) : of(undefined))),
+    };
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: ShopAdminService, useValue: service },
+        { provide: ConfirmDialog, useValue: { confirm: vi.fn() } },
+      ],
+    });
+    const fixture = TestBed.createComponent(ContentPage);
+    await fixture.whenStable();
+    const html = fixture.nativeElement as HTMLElement;
+    html
+      .querySelector('section[aria-labelledby="about-h"] form')
+      ?.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    return { html, service, toasts: TestBed.inject(ToastService).toasts() };
+  }
+
+  it('shows a success toast after saving the about form', async () => {
+    const { service, toasts } = await render(false);
+    expect(service.saveAbout).toHaveBeenCalledWith('Giới thiệu quán');
+    expect(toasts.at(-1)?.message).toBe('Đã lưu đoạn giới thiệu.');
+  });
+
+  it('keeps the failure visible inline as an alert without a success toast', async () => {
+    const { html, toasts } = await render(true);
+    expect(html.querySelector('[role="alert"]')?.textContent).toContain(
+      'Không lưu được đoạn giới thiệu.',
+    );
+    expect(html.querySelector('[role="alert"]')?.classList.contains('visually-hidden')).toBe(false);
+    expect(toasts).toEqual([]);
+  });
+});
+
+const banner: BannerDto = {
+  id: 'a',
+  title: 'Banner A',
+  body: 'Nội dung',
+  imageUrl: null,
+  linkDishId: null,
+  sortOrder: 0,
+  isActive: true,
+};
+interface BannerActions {
+  load(): void;
+  open(value: BannerDto | null): void;
+  close(): void;
+  saveBanner(): void;
+  toggle(value: BannerDto): void;
+  move(index: number, step: -1 | 1): void;
+  remove(value: BannerDto): Promise<void>;
+}
+async function renderBanners() {
+  const service = {
+    banners: vi.fn(() => of([banner, { ...banner, id: 'b', sortOrder: 1 }])),
+    content: vi.fn(() => of({ about: '' })),
+    saveBanner: vi.fn(() => of(banner)),
+    deleteBanner: vi.fn(() => of(undefined)),
+  };
+  const confirm = { confirm: vi.fn(() => Promise.resolve(true)) };
+  TestBed.configureTestingModule({
+    providers: [
+      { provide: ShopAdminService, useValue: service },
+      { provide: ConfirmDialog, useValue: confirm },
+    ],
+  });
+  const fixture = TestBed.createComponent(ContentPage);
+  await fixture.whenStable();
+  return {
+    fixture,
+    service,
+    confirm,
+    actions: fixture.componentInstance as unknown as BannerActions,
+    html: fixture.nativeElement as HTMLElement,
+    toast: TestBed.inject(ToastService),
+  };
+}
+const bannerFailure = () =>
+  throwError(
+    () =>
+      new HttpErrorResponse({
+        status: 400,
+        error: { status: 400, errors: { title: ['Nhập tiêu đề banner.'] } },
+      }),
+  );
+
+describe('ContentPage banner saves', () => {
+  it.each([null, banner])('creates or updates the banner (%s)', async (value) => {
+    const { actions, service, toast } = await renderBanners();
+    actions.open(value);
+    actions.saveBanner();
+    expect(service.saveBanner).toHaveBeenCalledWith(
+      value?.id ?? null,
+      expect.objectContaining({ imageUrl: null }),
+    );
+    expect(toast.toasts().at(-1)?.message).toContain('Đã lưu banner');
+  });
+  it('does not save a closed editor', async () => {
+    const { actions, service } = await renderBanners();
+    actions.open(banner);
+    actions.close();
+    actions.saveBanner();
+    expect(service.saveBanner).not.toHaveBeenCalled();
+  });
+  it('retains rejected fields in the editor', async () => {
+    const { actions, service, fixture, html, toast } = await renderBanners();
+    actions.open(banner);
+    service.saveBanner.mockReturnValueOnce(bannerFailure());
+    actions.saveBanner();
+    await fixture.whenStable();
+    expect(html.querySelector('[role="alert"]')?.textContent).toContain('Nhập tiêu đề banner.');
+    expect(toast.toasts()).toEqual([]);
+  });
+});
+
+describe('ContentPage banner visibility and ordering', () => {
+  it.each([true, false])('toggles visibility (active=%s)', async (isActive) => {
+    const { actions, service, toast } = await renderBanners();
+    actions.toggle({ ...banner, isActive });
+    expect(service.saveBanner).toHaveBeenCalledWith(
+      banner.id,
+      expect.objectContaining({ isActive: !isActive }),
+    );
+    expect(toast.toasts().at(-1)?.message).toBe(isActive ? 'Đã ẩn banner.' : 'Đã hiện banner.');
+  });
+  it('swaps adjacent positions and ignores moves outside the list', async () => {
+    const { actions, service, toast } = await renderBanners();
+    actions.move(0, -1);
+    expect(service.saveBanner).not.toHaveBeenCalled();
+    actions.move(0, 1);
+    expect(service.saveBanner).toHaveBeenNthCalledWith(
+      1,
+      'a',
+      expect.objectContaining({ sortOrder: 1 }),
+    );
+    expect(service.saveBanner).toHaveBeenNthCalledWith(
+      2,
+      'b',
+      expect.objectContaining({ sortOrder: 0 }),
+    );
+    expect(toast.toasts()).toHaveLength(1);
+  });
+  it('keeps update failures inline', async () => {
+    const { actions, service, fixture, html, toast } = await renderBanners();
+    service.saveBanner.mockReturnValueOnce(bannerFailure());
+    actions.toggle(banner);
+    await fixture.whenStable();
+    expect(html.querySelector('[role="alert"]')?.textContent).toContain('Không lưu được banner.');
+    expect(toast.toasts()).toEqual([]);
+  });
+});
+
+describe('ContentPage load and destructive actions', () => {
+  it('asks before deleting and toasts only after deletion', async () => {
+    const { actions, service, confirm, toast } = await renderBanners();
+    confirm.confirm.mockResolvedValueOnce(false);
+    await actions.remove(banner);
+    expect(service.deleteBanner).not.toHaveBeenCalled();
+    await actions.remove(banner);
+    expect(service.deleteBanner).toHaveBeenCalledWith(banner.id);
+    expect(toast.toasts().at(-1)?.message).toContain('Đã xóa banner');
+  });
+  it('keeps delete failures inline', async () => {
+    const { actions, service, fixture, html, toast } = await renderBanners();
+    service.deleteBanner.mockReturnValueOnce(bannerFailure());
+    await actions.remove(banner);
+    await fixture.whenStable();
+    expect(html.querySelector('[role="alert"]')?.textContent).toContain('Không xóa được banner.');
+    expect(toast.toasts()).toEqual([]);
+  });
+  it('shows a retry after load failure', async () => {
+    const { actions, service, fixture, html } = await renderBanners();
+    service.banners.mockReturnValueOnce(bannerFailure());
+    actions.load();
+    await fixture.whenStable();
+    expect(html.querySelector('[role="alert"]')?.textContent).toContain('Không tải được banner.');
+    actions.load();
+    await fixture.whenStable();
+    expect(html.textContent).toContain(banner.title);
+  });
+});

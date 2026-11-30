@@ -8,7 +8,15 @@
   </div>
   <button hlmBtn type="button" (click)="open(null)">Thêm banner</button>
 </div>
-<p class="visually-hidden" role="status">{{ message() }}</p>
+@if (message()) {
+  <p
+    class="status"
+    [class.error]="messageError()"
+    [attr.role]="messageError() ? 'alert' : 'status'"
+  >
+    {{ message() }}
+  </p>
+}
 
 <div class="layout" [class.layout--split]="editing() !== null">
   <section class="panel hlm-card" aria-labelledby="banners-h">

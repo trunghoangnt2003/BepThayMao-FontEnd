@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { OwnerLegalDto, PolicyDto, PolicyKind } from '@bepthaymao/api-client';
 import { toApiError } from '@bepthaymao/core';
-import { HlmButton } from '@bepthaymao/ui';
+import { ToastService, HlmButton } from '@bepthaymao/ui';
 import { ShopAdminService } from '../data-access/shop-admin.service';
 
 const FIELDS = [
@@ -30,6 +30,8 @@ function firstError(error: unknown, fallback: string): string {
   styleUrl: './shop-admin.css',
 })
 export class LegalPage {
+  private readonly toasts = inject(ToastService);
+  protected readonly messageError = signal(false);
   private readonly service = inject(ShopAdminService);
   private readonly destroy = inject(DestroyRef);
   private readonly fb = inject(NonNullableFormBuilder);
@@ -94,9 +96,12 @@ export class LegalPage {
       .subscribe({
         next: (legal) => {
           this.fill(legal);
+          this.messageError.set(false);
           this.message.set('Đã lưu thông tin người bán. Chân trang của khách đã cập nhật.');
+          this.toasts.show(this.message());
         },
         error: (error: unknown) => {
+          this.messageError.set(true);
           this.message.set(firstError(error, 'Không lưu được thông tin người bán.'));
         },
       });
@@ -112,13 +117,16 @@ export class LegalPage {
           this.policies.update((list) =>
             list.map((policy) => (policy.kind === kind ? saved : policy)),
           );
+          this.messageError.set(false);
           this.message.set(
             saved.body
               ? `Đã lưu "${saved.title}". Chính sách đang hiện ở chân trang.`
               : `Đã ẩn "${saved.title}" khỏi chân trang.`,
           );
+          this.toasts.show(this.message());
         },
         error: (error: unknown) => {
+          this.messageError.set(true);
           this.message.set(firstError(error, 'Không lưu được chính sách.'));
         },
       });

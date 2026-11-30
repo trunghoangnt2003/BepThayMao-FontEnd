@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { BannerDto, BannerInputRequest } from '@bepthaymao/api-client';
 import { toApiError } from '@bepthaymao/core';
-import { HlmButton, HlmTableImports } from '@bepthaymao/ui';
+import { ToastService, HlmButton, HlmTableImports } from '@bepthaymao/ui';
 import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
 import { ShopAdminService } from '../data-access/shop-admin.service';
 
@@ -26,6 +26,8 @@ function toInput(banner: BannerDto, changes: Partial<BannerInputRequest> = {}): 
   styleUrl: './shop-admin.css',
 })
 export class ContentPage {
+  private readonly toasts = inject(ToastService);
+  protected readonly messageError = signal(false);
   private readonly service = inject(ShopAdminService);
   private readonly confirm = inject(ConfirmDialog);
   private readonly destroy = inject(DestroyRef);
@@ -107,7 +109,9 @@ export class ContentPage {
       .subscribe({
         next: (saved) => {
           this.editing.set(null);
+          this.messageError.set(false);
           this.message.set(`Đã lưu banner ${saved.title}.`);
+          this.toasts.show(this.message());
           this.load();
         },
         error: (error: unknown) => {
@@ -143,10 +147,15 @@ export class ContentPage {
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe({
         next: () => {
-          if (done) this.message.set(done);
+          if (done) {
+            this.messageError.set(false);
+            this.message.set(done);
+            this.toasts.show(done);
+          }
           this.load();
         },
         error: () => {
+          this.messageError.set(true);
           this.message.set('Không lưu được banner. Thử lại.');
         },
       });
@@ -166,10 +175,13 @@ export class ContentPage {
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe({
         next: () => {
+          this.messageError.set(false);
           this.message.set(`Đã xóa banner ${banner.title}.`);
+          this.toasts.show(this.message());
           this.load();
         },
         error: () => {
+          this.messageError.set(true);
           this.message.set('Không xóa được banner. Thử lại.');
         },
       });
@@ -181,9 +193,12 @@ export class ContentPage {
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe({
         next: () => {
+          this.messageError.set(false);
           this.message.set('Đã lưu đoạn giới thiệu.');
+          this.toasts.show(this.message());
         },
         error: () => {
+          this.messageError.set(true);
           this.message.set('Không lưu được đoạn giới thiệu. Tối đa 300 ký tự.');
         },
       });
