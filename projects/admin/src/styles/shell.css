@@ -355,3 +355,11 @@
     padding: var(--space-md);
   }
 }
+
+/* tiêu đề trang thống nhất 24px như bản xem trước */
+.main h1 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}

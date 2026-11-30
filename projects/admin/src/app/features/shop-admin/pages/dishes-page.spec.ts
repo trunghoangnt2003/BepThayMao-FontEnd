@@ -223,3 +223,20 @@ describe('DishesPage category tabs', () => {
     expect(root.querySelectorAll('button.rowlink')).toHaveLength(1);
   });
 });
+
+describe('DishesPage empty menu', () => {
+  it('offers the one action that fills an empty menu', async () => {
+    TestBed.overrideProvider(ShopAdminService, {
+      useValue: { dishes: () => of([]), uploadDishImage, saveDish, deleteDish: vi.fn() },
+    });
+    const fixture = TestBed.createComponent(DishesPage);
+    const root = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(root);
+    await fixture.whenStable();
+    const empty = root.querySelector('.empty');
+    expect(empty?.querySelector('h2')?.textContent.trim()).toBe('Chưa có món nào');
+    empty?.querySelector<HTMLButtonElement>('button')?.click();
+    await fixture.whenStable();
+    expect(document.body.textContent).toContain('Giá và ảnh áp dụng cho mọi cơ sở.');
+  });
+});

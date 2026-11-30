@@ -67,7 +67,7 @@
     </div>
   </div>
 
-  <div hlmToggleGroup class="chips" aria-label="Lọc nhanh trạng thái đơn">
+  <div hlmToggleGroup class="chips" data-look="underline" aria-label="Lọc nhanh trạng thái đơn">
     <button
       hlmToggleItem
       class="chip"
@@ -197,7 +197,7 @@
                     >
                       {{ order.code }}
                     </button>
-                    <span class="meta num">{{ formatTime(order.createdAt) }}</span>
+                    <span class="meta num nowrap">{{ formatTime(order.createdAt) }}</span>
                     @if (isFresh(order)) {
                       <span hlmBadge variant="accent" class="pill--new">Mới</span>
                     }

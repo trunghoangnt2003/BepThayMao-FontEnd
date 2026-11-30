@@ -126,6 +126,21 @@
   gap: var(--space-sm);
   padding: var(--space-lg);
 }
+/* trạng thái trống trong thẻ bảng: căn giữa, không viền riêng (tránh thẻ trong thẻ) */
+.empty {
+  justify-items: center;
+  gap: 6px;
+  padding-block: var(--space-xl);
+  text-align: center;
+}
+.empty h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.empty .meta {
+  margin: 0 0 var(--space-xs);
+}
 .error {
   color: var(--color-error);
 }
@@ -194,4 +209,7 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--space-xs);
+}
+.nowrap {
+  white-space: nowrap;
 }

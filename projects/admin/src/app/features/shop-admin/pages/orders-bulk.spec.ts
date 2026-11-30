@@ -210,3 +210,11 @@ it('opens the detail sheet from the row menu cancel item', async () => {
   await fixture.whenStable();
   expect(html.querySelector('[role="dialog"]')).not.toBeNull();
 });
+
+it('shows the status filter as underline tabs and keeps order time on one line', async () => {
+  const { html } = await render();
+  expect(
+    html.querySelector('[aria-label="Lọc nhanh trạng thái đơn"]')?.getAttribute('data-look'),
+  ).toBe('underline');
+  expect(html.querySelectorAll('.orders__main .meta.num.nowrap')).toHaveLength(3);
+});

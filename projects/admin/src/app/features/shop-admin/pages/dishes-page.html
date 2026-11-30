@@ -46,6 +46,9 @@
         <div class="empty">
           <h2>Chưa có món nào</h2>
           <p class="meta">Thêm món đầu tiên để khách bắt đầu đặt hàng.</p>
+          <button hlmBtn type="button" (click)="open(null)">
+            <adm-line-icon name="plus" />Thêm món
+          </button>
         </div>
       } @else if (visibleDishes().length === 0) {
         <div class="empty">
