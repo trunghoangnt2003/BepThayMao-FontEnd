@@ -1,37 +1,35 @@
 import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AccessTokenStore, API_BASE_URL } from '@bepthaymao/core';
-import { StaffRealtimeService } from './staff-realtime.service';
+import { HUB_CONNECTION_BUILDER, StaffRealtimeService } from './staff-realtime.service';
 
-const hub = vi.hoisted(() => ({
+const hub = {
   options: undefined as { accessTokenFactory: () => string } | undefined,
   url: '',
   handlers: new Map<string, (event: unknown) => void>(),
   automaticReconnect: false,
   start: vi.fn(),
   stop: vi.fn(() => Promise.resolve()),
-}));
+};
 
-vi.mock('@microsoft/signalr', () => ({
-  HubConnectionBuilder: class {
-    withUrl(url: string, options: { accessTokenFactory: () => string }) {
-      hub.url = url;
-      hub.options = options;
-      return this;
-    }
-    withAutomaticReconnect() {
-      hub.automaticReconnect = true;
-      return this;
-    }
-    build() {
-      return {
-        on: (name: string, handler: (event: unknown) => void) => hub.handlers.set(name, handler),
-        start: hub.start,
-        stop: hub.stop,
-      };
-    }
-  },
-}));
+class FakeHubConnectionBuilder {
+  withUrl(url: string, options: { accessTokenFactory: () => string }) {
+    hub.url = url;
+    hub.options = options;
+    return this;
+  }
+  withAutomaticReconnect() {
+    hub.automaticReconnect = true;
+    return this;
+  }
+  build() {
+    return {
+      on: (name: string, handler: (event: unknown) => void) => hub.handlers.set(name, handler),
+      start: hub.start,
+      stop: hub.stop,
+    };
+  }
+}
 
 let token: string | null = 'jwt-1';
 
@@ -41,6 +39,7 @@ function setup(platform: 'browser' | 'server'): StaffRealtimeService {
       { provide: PLATFORM_ID, useValue: platform },
       { provide: API_BASE_URL, useValue: 'https://api.test' },
       { provide: AccessTokenStore, useValue: { accessToken: () => token } },
+      { provide: HUB_CONNECTION_BUILDER, useValue: () => new FakeHubConnectionBuilder() },
     ],
   });
   return TestBed.inject(StaffRealtimeService);
