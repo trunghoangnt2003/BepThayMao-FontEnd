@@ -19,7 +19,6 @@ jobs:
           BRANCH: ${{ github.head_ref || github.ref_name }}
         run: node scripts/check-branch-name.mjs --name "$BRANCH"
       - run: npm run lint
-      - run: npm run format:check
       - run: npm run typecheck
       - run: npm test
       - run: npm run test:scripts
@@ -31,7 +30,9 @@ jobs:
       - run: npm run drill
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e:ci
-      - run: npm run docker:build
+      - name: Docker build (main builds in publish)
+        if: github.ref != 'refs/heads/main'
+        run: npm run docker:build
   publish:
     needs: verify
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

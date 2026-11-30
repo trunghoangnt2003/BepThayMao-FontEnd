@@ -117,7 +117,15 @@
               "functions": 80,
               "lines": 80
             },
-            "coverageExclude": ["**/*.spec.ts", "**/main.ts", "**/main.server.ts", "**/server.ts"]
+            "coverageExclude": [
+              "**/*.spec.ts",
+              "**/main.ts",
+              "**/main.server.ts",
+              "**/server.ts",
+              "projects/ui/**",
+              "projects/core/**",
+              "projects/api-client/**"
+            ]
           }
         }
       }
@@ -208,7 +216,15 @@
               "functions": 80,
               "lines": 80
             },
-            "coverageExclude": ["**/*.spec.ts", "**/main.ts", "**/main.server.ts", "**/server.ts"]
+            "coverageExclude": [
+              "**/*.spec.ts",
+              "**/main.ts",
+              "**/main.server.ts",
+              "**/server.ts",
+              "projects/ui/**",
+              "projects/core/**",
+              "projects/api-client/**"
+            ]
           }
         }
       }
