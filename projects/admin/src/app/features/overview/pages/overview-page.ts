@@ -2,8 +2,14 @@ import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { BranchResponse, OrderDto, OverviewDto } from '@bepthaymao/api-client';
-import { HlmButton, HlmCard } from '@bepthaymao/ui';
-import { LineIconComponent } from '../../../shared/icon/line-icon';
+import {
+  BtmAlert,
+  BtmPageHeader,
+  BtmSkeleton,
+  BtmStatCard,
+  HlmButton,
+  HlmCard,
+} from '@bepthaymao/ui';
 import { dayLabel, hourPoints } from '../data-access/overview-model';
 import { OverviewService } from '../data-access/overview.service';
 import { formatVnd, ShopAdminService } from '../../shop-admin/data-access/shop-admin.service';
@@ -22,7 +28,10 @@ import { TrendChartComponent } from '../ui/trend-chart';
     RouterLink,
     HlmButton,
     HlmCard,
-    LineIconComponent,
+    BtmPageHeader,
+    BtmStatCard,
+    BtmSkeleton,
+    BtmAlert,
     SparklineComponent,
     TrendChartComponent,
     ActivityTimelineComponent,
@@ -75,6 +84,13 @@ export class OverviewPage {
   protected readonly orderRange = computed(() => {
     const trend = this.orderTrend();
     return trend.length ? { min: Math.min(...trend), max: Math.max(...trend) } : null;
+  });
+
+  protected readonly orderHint = computed(() => {
+    const range = this.orderRange();
+    return range
+      ? `7 ngày qua: ${String(range.min)} đến ${String(range.max)} đơn mỗi ngày`
+      : undefined;
   });
 
   constructor() {

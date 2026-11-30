@@ -8,7 +8,7 @@ import { OverviewBranchDto } from '@bepthaymao/api-client';
     <ul>
       @for (branch of branches(); track branch.branchId) {
         <li>
-          <b>{{ branch.name }}</b>
+          <b class="branches__name" [attr.title]="branch.name">{{ branch.name }}</b>
           <span class="branches__cnt"
             ><b class="num">{{ branch.ordersToday }}</b
             ><span>đơn</span></span

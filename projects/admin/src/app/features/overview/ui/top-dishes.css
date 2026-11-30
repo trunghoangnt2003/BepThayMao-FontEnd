@@ -1,4 +1,4 @@
-/* Hallmark · scope: thẻ trong Tổng quan · theme: admin xanh dương */
+/* Hallmark · scope: thẻ trong Tổng quan · theme: shadcn neutral (admin) */
 :host {
   display: block;
   min-width: 0;
@@ -22,8 +22,8 @@ li {
   width: 32px;
   height: 32px;
   border-radius: var(--radius-control);
-  background: var(--color-tint);
-  color: var(--color-main-deep);
+  background: var(--color-paper-3);
+  color: var(--color-ink);
   font-weight: var(--display-weight);
   font-size: var(--text-sm);
 }
@@ -43,7 +43,7 @@ li {
   display: block;
   height: 100%;
   border-radius: var(--radius-pill);
-  background: var(--color-main);
+  background: var(--color-chart-1);
 }
 
 .empty {

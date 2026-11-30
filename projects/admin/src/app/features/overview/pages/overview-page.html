@@ -1,16 +1,15 @@
-<div class="page-h">
-  <div>
-    <h1 tabindex="-1">Tổng quan</h1>
-    <p class="crumb">
-      Hôm nay, {{ admin.isOwner() ? scope() || 'tất cả cơ sở' : 'cơ sở của bạn' }}, giờ Việt Nam
-    </p>
-  </div>
-  <div class="tools">
+<btm-page-header
+  heading="Tổng quan"
+  [description]="
+    'Hôm nay, ' + (admin.isOwner() ? scope() || 'tất cả cơ sở' : 'cơ sở của bạn') + ', giờ Việt Nam'
+  "
+>
+  <div actions class="tools">
     @if (admin.isOwner()) {
-      <label class="sr-only" for="ov-branch">Cơ sở</label>
+      <label class="visually-hidden" for="ov-branch">Cơ sở</label>
       <select
         id="ov-branch"
-        class="select"
+        class="field__input select"
         [value]="branchId()"
         (change)="selectBranch($any($event.target).value)"
       >
@@ -22,69 +21,61 @@
     }
     <button hlmBtn variant="outline" type="button" (click)="load()">Tải lại</button>
   </div>
-</div>
+</btm-page-header>
 
 @switch (state()) {
   @case ('loading') {
     @if (!data()) {
-      <p class="status" role="status">Đang tải tổng quan…</p>
+      <p class="visually-hidden" role="status">Đang tải tổng quan…</p>
+      <div class="stats" aria-hidden="true">
+        @for (slot of [1, 2, 3, 4]; track slot) {
+          <div class="skel-card">
+            <btm-skeleton width="45%" height="14px" />
+            <btm-skeleton width="65%" height="28px" />
+            <btm-skeleton width="80%" height="12px" />
+          </div>
+        }
+      </div>
+      <btm-skeleton height="260px" />
     }
   }
   @case ('error') {
-    <div hlmCard class="card error" role="alert">
-      <p>Không tải được tổng quan. Kiểm tra mạng rồi thử lại.</p>
-      <button hlmBtn variant="outline" type="button" (click)="load()">Thử lại</button>
-    </div>
+    <btm-alert heading="Không tải được tổng quan">
+      <p class="alert-row">
+        Kiểm tra mạng rồi thử lại.
+        <button hlmBtn variant="outline" size="sm" type="button" (click)="load()">Thử lại</button>
+      </p>
+    </btm-alert>
   }
 }
 
 @if (data(); as data) {
   <div class="grid" [attr.aria-busy]="state() === 'loading'">
-    <section hlmCard class="card kpi c3" aria-labelledby="k-orders">
-      <div class="kpi__row">
-        <div>
-          <p class="kpi__val num">{{ data.ordersToday }}</p>
-          <h2 id="k-orders" class="kpi__lbl">Đơn hôm nay</h2>
-        </div>
-        <span class="badge"><adm-line-icon name="orders" /></span>
-      </div>
-      @if (orderRange(); as range) {
-        <p class="kpi__note">7 ngày qua: {{ range.min }} đến {{ range.max }} đơn mỗi ngày</p>
-      }
-      <adm-sparkline class="spark" [values]="orderTrend()" />
-    </section>
-    <section hlmCard class="card kpi c3" aria-labelledby="k-paid">
-      <div class="kpi__row">
-        <div>
-          <p class="kpi__val num">{{ formatVnd(data.paidAmountToday) }}</p>
-          <h2 id="k-paid" class="kpi__lbl">Tiền món đã thanh toán</h2>
-        </div>
-        <span class="badge"><adm-line-icon name="cash" /></span>
-      </div>
-      <p class="kpi__note">Chỉ tiền món; phí ship khách trả riêng</p>
-      <adm-sparkline class="spark" [values]="paidTrend()" />
-    </section>
-    <section hlmCard class="card kpi c3" aria-labelledby="k-pending">
-      <div class="kpi__row">
-        <div>
-          <p class="kpi__val num">{{ data.pendingPayment }}</p>
-          <h2 id="k-pending" class="kpi__lbl">Đơn chờ thanh toán</h2>
-        </div>
-        <span class="badge"><adm-line-icon name="clock" /></span>
-      </div>
-      <p class="kpi__note">Đơn hôm nay khách chưa chuyển khoản</p>
-      <a class="link" [routerLink]="base + '/orders'">Xem đơn hàng</a>
-    </section>
-    <section hlmCard class="card kpi c3" aria-labelledby="k-soldout">
-      <div class="kpi__row">
-        <div>
-          <p class="kpi__val num">{{ data.soldOut.length }}</p>
-          <h2 id="k-soldout" class="kpi__lbl">Món đang hết</h2>
-        </div>
-        <span class="badge"><adm-line-icon name="prohibit" /></span>
-      </div>
-      <p class="kpi__note">{{ soldOutNote(data) }}</p>
-      <a class="link" [routerLink]="base + '/stock'">Mở Còn món</a>
+    <section class="stats" aria-label="Chỉ số hôm nay">
+      <btm-stat-card label="Đơn hôm nay" [value]="'' + data.ordersToday" [hint]="orderHint()">
+        <adm-sparkline class="spark" [values]="orderTrend()" />
+      </btm-stat-card>
+      <btm-stat-card
+        label="Tiền món đã thanh toán"
+        [value]="formatVnd(data.paidAmountToday)"
+        hint="Chỉ tiền món; phí ship khách trả riêng"
+      >
+        <adm-sparkline class="spark" [values]="paidTrend()" />
+      </btm-stat-card>
+      <btm-stat-card
+        label="Đơn chờ thanh toán"
+        [value]="'' + data.pendingPayment"
+        hint="Đơn hôm nay khách chưa chuyển khoản"
+      >
+        <a class="link" [routerLink]="base + '/orders'">Xem đơn hàng</a>
+      </btm-stat-card>
+      <btm-stat-card
+        label="Món đang hết"
+        [value]="'' + data.soldOut.length"
+        [hint]="soldOutNote(data)"
+      >
+        <a class="link" [routerLink]="base + '/stock'">Mở Còn món</a>
+      </btm-stat-card>
     </section>
 
     <section hlmCard class="card c8" aria-labelledby="h-hours">

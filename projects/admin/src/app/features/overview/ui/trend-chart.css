@@ -22,18 +22,18 @@ svg {
   font-size: 11px;
 }
 .area {
-  fill: var(--color-main);
+  fill: var(--color-chart-1);
   opacity: 0.12;
 }
 .line {
   fill: none;
-  stroke: var(--color-main);
+  stroke: var(--color-chart-1);
   stroke-width: 2;
   stroke-linejoin: round;
   stroke-linecap: round;
 }
 .bar {
-  fill: var(--color-main);
+  fill: var(--color-chart-1);
 }
 .bar.dim {
   opacity: 0.4;
@@ -48,7 +48,7 @@ svg {
   stroke-dasharray: 3 3;
 }
 .marker {
-  fill: var(--color-main);
+  fill: var(--color-chart-1);
   stroke: var(--color-paper-2);
   stroke-width: 2;
 }

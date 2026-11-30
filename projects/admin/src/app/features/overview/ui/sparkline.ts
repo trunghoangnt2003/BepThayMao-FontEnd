@@ -18,12 +18,12 @@ import { Component, computed, input } from '@angular/core';
       height: 64px;
     }
     .fill {
-      fill: var(--color-main);
+      fill: var(--color-chart-1);
       opacity: 0.14;
     }
     .stroke {
       fill: none;
-      stroke: var(--color-main);
+      stroke: var(--color-chart-1);
       stroke-width: 2;
     }
   `,

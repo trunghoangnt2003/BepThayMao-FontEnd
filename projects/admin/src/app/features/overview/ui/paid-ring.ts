@@ -8,7 +8,7 @@ const RING = 2 * Math.PI * 64;
   selector: 'adm-paid-ring',
   template: `
     <div class="ring-wrap">
-      <svg class="ring" viewBox="0 0 168 168" role="img" [attr.aria-label]="summary()">
+      <svg class="donut" viewBox="0 0 168 168" role="img" [attr.aria-label]="summary()">
         <circle class="ring__track" cx="84" cy="84" r="64" />
         @if (paid() > 0) {
           <circle
