@@ -13,7 +13,7 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ManagerBranchView } from '@bepthaymao/api-client';
 import { ApiError, toApiError } from '@bepthaymao/core';
-import { HlmButton, HlmInput, HlmLabel } from '@bepthaymao/ui';
+import { HlmButton, HlmInput, HlmLabel, ToastService } from '@bepthaymao/ui';
 import { finalize } from 'rxjs';
 import { Banner } from '../../../shared/forms/banner';
 import { ErrorSummary } from '../../../shared/forms/error-summary';
@@ -51,6 +51,7 @@ const NONE = 'Chưa có';
   styleUrl: './manager-settings-page.css',
 })
 export class ManagerSettingsPage {
+  private readonly toasts = inject(ToastService);
   private readonly service = inject(ManagerSettingsService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -163,6 +164,7 @@ export class ManagerSettingsPage {
           this.view.set(view);
           this.form.reset(settingsToFormValue(view));
           this.savedAt.set(savedTime());
+          this.toasts.show('Đã lưu thông số cơ sở');
         },
         error: (error: unknown) => {
           this.handleFailure(toApiError(error));

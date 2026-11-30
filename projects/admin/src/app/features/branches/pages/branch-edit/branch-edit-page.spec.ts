@@ -1,3 +1,4 @@
+import { ToastService } from '@bepthaymao/ui';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
@@ -148,6 +149,11 @@ describe('saving', () => {
     expect(root(fixture).querySelector('[role="status"].saved')?.textContent.trim()).toBe(
       'Đã lưu lúc 20:05.',
     );
+    expect(
+      TestBed.inject(ToastService)
+        .toasts()
+        .map((toast) => toast.message),
+    ).toEqual(['Đã lưu cơ sở']);
     expect(page.hasUnsavedChanges()).toBe(false);
   });
 });

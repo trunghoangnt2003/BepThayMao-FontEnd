@@ -2,6 +2,7 @@
 /* Hallmark · critique: nền trắng, xám trung tính, nút chính gần đen, một màu xanh dương cho biểu đồ; trạng thái luôn kèm chữ, bảng trước thẻ */
 @import './styles/helm-admin.css';
 @import './styles/shell.css';
+@import './styles/forms.css';
 :root {
   --color-paper: #ffffff;
   --color-paper-2: #ffffff;

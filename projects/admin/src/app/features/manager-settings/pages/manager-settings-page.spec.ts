@@ -1,3 +1,4 @@
+import { ToastService } from '@bepthaymao/ui';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
@@ -131,6 +132,11 @@ it('saves exactly the four editable keys and announces the saved time in Ho Chi 
   });
   const status = root(fixture).querySelector('[role="status"].saved');
   expect(status?.textContent.trim()).toBe('Đã lưu lúc 20:05.');
+  expect(
+    TestBed.inject(ToastService)
+      .toasts()
+      .map((toast) => toast.message),
+  ).toEqual(['Đã lưu thông số cơ sở']);
 });
 
 it('clears the saved time at the next edit', async () => {

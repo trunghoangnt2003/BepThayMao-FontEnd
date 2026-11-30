@@ -14,7 +14,7 @@ import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BranchResponse } from '@bepthaymao/api-client';
 import { ApiError, toApiError } from '@bepthaymao/core';
-import { HLM_DIALOG_OPTIONS, HlmButton } from '@bepthaymao/ui';
+import { HLM_DIALOG_OPTIONS, HlmButton, ToastService } from '@bepthaymao/ui';
 import { BrnDialogService } from '@spartan-ng/brain/dialog';
 import { catchError, EMPTY, finalize, firstValueFrom, Observable, switchMap, tap } from 'rxjs';
 import { ConfirmDialog } from '../../../../shared/dialog/confirm-dialog';
@@ -54,6 +54,7 @@ function sameValue(a: BranchFieldsValue, b: BranchFieldsValue): boolean {
   styleUrl: './branch-edit-page.css',
 })
 export class BranchEditPage implements HasUnsavedChanges {
+  private readonly toasts = inject(ToastService);
   private readonly service = inject(OwnerBranchesService);
   private readonly confirmDialog = inject(ConfirmDialog);
   private readonly dialogs = inject(BrnDialogService);
@@ -156,6 +157,7 @@ export class BranchEditPage implements HasUnsavedChanges {
           this.accept(saved);
           this.form.reset(branchToFormValue(saved));
           this.savedAt.set(savedTime());
+          this.toasts.show('Đã lưu cơ sở');
         },
         error: (error: unknown) => {
           this.handleSaveFailure(toApiError(error));
