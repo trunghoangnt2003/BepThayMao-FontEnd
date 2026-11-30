@@ -10,6 +10,7 @@ import {
   PLATFORM_ID,
   signal,
   TransferState,
+  InjectionToken,
 } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -18,6 +19,15 @@ import { RouterLink } from '@angular/router';
 import { OrderStatus, OrderTrackingDto } from '@bepthaymao/api-client';
 import { API_BASE_URL, toApiError } from '@bepthaymao/core';
 import { HubConnection, HubConnectionBuilder } from '@microsoft/signalr';
+
+// DI seam để test thay SignalR một cách tất định; vi.mock trên package đã bundle không đáng tin trên CI.
+export const ORDER_HUB_BUILDER = new InjectionToken<() => HubConnectionBuilder>(
+  'ORDER_HUB_BUILDER',
+  {
+    providedIn: 'root',
+    factory: () => () => new HubConnectionBuilder(),
+  },
+);
 import { PageMeta } from '../../../shared/seo/page-meta';
 import { OrderApi } from '../data-access/order-api';
 import { isCancelContext, readServerContext } from '../data-access/order-contexts';
@@ -66,6 +76,7 @@ export class OrderPage implements OnInit {
   private readonly api = inject(OrderApi);
   private readonly cart = inject(CartStore);
   private readonly baseUrl = inject(API_BASE_URL);
+  private readonly createHub = inject(ORDER_HUB_BUILDER);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly destroyRef = inject(DestroyRef);
   private hubConnection: HubConnection | null = null;
@@ -256,7 +267,7 @@ export class OrderPage implements OnInit {
 
   private startRealtime(): void {
     if (!this.browser || this.hubConnection) return;
-    const connection = new HubConnectionBuilder()
+    const connection = this.createHub()
       .withUrl(`${this.baseUrl}/api/hubs/order`)
       .withAutomaticReconnect()
       .build();

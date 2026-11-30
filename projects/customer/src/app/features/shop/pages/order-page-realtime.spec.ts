@@ -5,48 +5,40 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { OrderStatus, OrderTrackingDto } from '@bepthaymao/api-client';
 import { provideCore } from '@bepthaymao/core';
-import { OrderPage } from './order-page';
+import { ORDER_HUB_BUILDER, OrderPage } from './order-page';
 
 const CODE = 'BTMABC123';
 
-const hub = vi.hoisted(() => {
-  const state = {
-    handlers: new Map<string, () => void>(),
-    reconnected: undefined as (() => void) | undefined,
-    url: '',
-    startError: null as Error | null,
-    invoke: vi.fn<(method: string, ...args: unknown[]) => Promise<void>>(() => Promise.resolve()),
-    start: vi.fn(),
-    stop: vi.fn(() => Promise.resolve()),
-  };
-  state.start.mockImplementation(() =>
-    state.startError ? Promise.reject(state.startError) : Promise.resolve(),
-  );
-  return state;
-});
+const hub = {
+  handlers: new Map<string, () => void>(),
+  reconnected: undefined as (() => void) | undefined,
+  url: '',
+  startError: null as Error | null,
+  invoke: vi.fn<(method: string, ...args: unknown[]) => Promise<void>>(() => Promise.resolve()),
+  start: vi.fn(() => (hub.startError ? Promise.reject(hub.startError) : Promise.resolve())),
+  stop: vi.fn(() => Promise.resolve()),
+};
 
-vi.mock('@microsoft/signalr', () => ({
-  HubConnectionBuilder: class {
-    withUrl(url: string) {
-      hub.url = url;
-      return this;
-    }
-    withAutomaticReconnect() {
-      return this;
-    }
-    build() {
-      return {
-        on: (name: string, handler: () => void) => hub.handlers.set(name, handler),
-        onreconnected: (handler: () => void) => {
-          hub.reconnected = handler;
-        },
-        invoke: hub.invoke,
-        start: hub.start,
-        stop: hub.stop,
-      };
-    }
-  },
-}));
+class FakeHubBuilder {
+  withUrl(url: string): this {
+    hub.url = url;
+    return this;
+  }
+  withAutomaticReconnect(): this {
+    return this;
+  }
+  build(): unknown {
+    return {
+      on: (name: string, handler: () => void) => hub.handlers.set(name, handler),
+      onreconnected: (handler: () => void) => {
+        hub.reconnected = handler;
+      },
+      invoke: hub.invoke,
+      start: hub.start,
+      stop: hub.stop,
+    };
+  }
+}
 
 function tracking(status: OrderStatus): OrderTrackingDto {
   return {
@@ -78,6 +70,7 @@ async function openInBrowser(first: OrderTrackingDto) {
   TestBed.configureTestingModule({
     providers: [
       { provide: PLATFORM_ID, useValue: 'browser' },
+      { provide: ORDER_HUB_BUILDER, useValue: () => new FakeHubBuilder() },
       provideCore(),
       provideRouter([]),
       provideHttpClient(),
