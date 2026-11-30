@@ -1,15 +1,16 @@
 import { DOCUMENT, Location } from '@angular/common';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { MenuDishDetailDto } from '@bepthaymao/api-client';
+import { MenuDishDetailDto, MenuDishDto } from '@bepthaymao/api-client';
 import { PageMeta } from '../../../shared/seo/page-meta';
 import { cartNotice } from '../data-access/cart-notice';
 import { CartStore, CATEGORY_LABELS, formatVnd, Loaded } from '../data-access/shop-data';
 import { DishThumb } from '../ui/shop-ui';
+import { DishCrumb, DishSuggestions } from '../ui/desktop-extras';
 
 @Component({
   selector: 'cus-dish-page',
-  imports: [RouterLink, DishThumb],
+  imports: [RouterLink, DishThumb, DishCrumb, DishSuggestions],
   template: `
     @let state = dish();
     @if (state.kind === 'error') {
@@ -20,6 +21,7 @@ import { DishThumb } from '../ui/shop-ui';
       </section>
     } @else {
       @let value = state.value;
+      <cus-dish-crumb [group]="categoryLabel()" [name]="value.name" />
       <div class="back-dock">
         <a href="/dat-mon" class="back" (click)="back($event)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
@@ -112,6 +114,9 @@ import { DishThumb } from '../ui/shop-ui';
           </form>
         </div>
       </article>
+      @if (others().length > 0) {
+        <cus-dish-suggestions [dishes]="others()" />
+      }
     }
   `,
   styles: `
@@ -302,6 +307,49 @@ import { DishThumb } from '../ui/shop-ui';
       opacity: 0.4;
       cursor: not-allowed;
     }
+    /* Bản A máy tính: đường dẫn, ảnh lớn trái, thông tin và nút thêm phải, "Món khác" bên dưới. */
+    @media (min-width: 64rem) {
+      :host {
+        grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+        column-gap: 48px;
+        align-items: start;
+      }
+      cus-dish-crumb {
+        grid-column: 1 / -1;
+      }
+      .back-dock {
+        display: none;
+      }
+      .hero {
+        position: sticky;
+        top: calc(var(--header-h) + 24px);
+        max-width: none;
+      }
+      .body {
+        max-width: none;
+        margin-top: 0;
+        padding: 8px 0 0;
+        border-radius: 0;
+        background: transparent;
+      }
+      .title h1 {
+        color: var(--fd-red);
+        font: 700 2.75rem/1.1 var(--font-food-heading);
+      }
+      .price {
+        color: var(--fd-red);
+        font: 700 2rem/1 var(--font-food-heading);
+      }
+      .add {
+        position: static;
+        padding: var(--space-md);
+        border-radius: var(--radius-panel);
+        box-shadow: var(--fd-shadow);
+      }
+      cus-dish-suggestions {
+        grid-column: 1 / -1;
+      }
+    }
     /* Không JS: bộ chọn số lượng không chạy được nên ẩn; mỗi lần bấm thêm một phần. Đặt sau .stepper. */
     @media (scripting: none) {
       .stepper {
@@ -315,6 +363,17 @@ export class DishPage {
   /** Kết quả của `POST /gio-hang` (không JS): `?gio=` và `?mon=<id>` (input binding của router). */
   readonly gio = input<string>();
   readonly mon = input<string>();
+  /** Thực đơn chung (resolver `menu`) cho mục "Món khác" trên máy tính; lỗi thì bỏ mục này. */
+  readonly menu = input<Loaded<readonly MenuDishDto[]>>();
+  protected readonly others = computed(() => {
+    const menu = this.menu();
+    const state = this.dish();
+    if (menu?.kind !== 'loaded' || state.kind !== 'loaded') return [];
+    const current = state.value;
+    const same = menu.value.filter((d) => d.id !== current.id && d.category === current.category);
+    const rest = menu.value.filter((d) => d.id !== current.id && d.category !== current.category);
+    return [...same, ...rest].slice(0, 4);
+  });
   private readonly cart = inject(CartStore);
   private readonly meta = inject(PageMeta);
   private readonly router = inject(Router);

@@ -27,6 +27,9 @@ import { DishThumb } from './shop-ui';
       @if (d.unavailableBranchIds.length > 0) {
         <span class="pill num">Hết ở {{ d.unavailableBranchIds.length }} cơ sở</span>
       }
+      @if (d.description) {
+        <p class="fdesc">{{ d.description }}</p>
+      }
       <form class="fft" method="post" action="/gio-hang" (submit)="onAdd($event)">
         <span class="fprice num">{{ formatVnd(d.price) }}</span>
         <input type="hidden" name="returnTo" [attr.value]="returnTo" />
@@ -162,6 +165,34 @@ import { DishThumb } from './shop-ui';
     @media (prefers-reduced-motion: reduce) {
       .fadd {
         transition: none;
+      }
+    }
+    /* Mô tả chỉ hiện trên máy tính (bản A); điện thoại giữ thẻ gọn như cũ. */
+    .fdesc {
+      display: none;
+    }
+    @media (min-width: 64rem) {
+      .fbd {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 14px 16px 16px;
+      }
+      .pill {
+        align-self: flex-start;
+      }
+      .fft {
+        margin-top: auto;
+      }
+      h3 {
+        font: 700 17px/1.25 var(--font-food-heading);
+      }
+      .fdesc {
+        display: block;
+        margin: 0;
+        color: var(--fd-ink-2);
+        font-size: 14px;
+        line-height: 1.45;
       }
     }
   `,

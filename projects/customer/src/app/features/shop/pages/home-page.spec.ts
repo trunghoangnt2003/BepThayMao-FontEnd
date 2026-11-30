@@ -207,3 +207,31 @@ describe('HomePage notices after a form post', () => {
     expect(html.querySelector('cus-cart-bar .limit')?.textContent).toContain('Giỏ đã đạt giới hạn');
   });
 });
+
+describe('HomePage desktop (bản A)', () => {
+  it('lists favourites and every group with dish counts in the side rail and scrolls on press', async () => {
+    const { html } = await render();
+    const items = Array.from(html.querySelectorAll('.rail button'));
+    expect(items.map((item) => item.textContent.replace(/\s+/g, ' ').trim())).toEqual([
+      'Món được yêu thích2',
+      'Xôi mặn2',
+      'Xôi ngọt1',
+      'Chay0',
+    ]);
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    press(items[1]);
+    expect(scroll).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps a cart panel beside the menu that fills when a dish is added', async () => {
+    const { fixture, html } = await render();
+    const panel = html.querySelector('cus-cart-panel');
+    expect(panel?.getAttribute('aria-labelledby')).toBe('cart-panel-h');
+    expect(panel?.textContent).toContain('Chưa có món nào');
+    press(html.querySelector('#g-XoiMan cus-food-card button.fadd'));
+    await fixture.whenStable();
+    expect(panel?.querySelectorAll('li')).toHaveLength(1);
+    expect(panel?.querySelector('a[href="/dat-hang"]')?.textContent.trim()).toBe('Xem giỏ hàng');
+  });
+});

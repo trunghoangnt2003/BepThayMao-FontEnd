@@ -20,42 +20,66 @@
     }
   </nav>
 
-  @if (featured().length > 0) {
-    <section class="fsec" id="mon-yeu-thich" aria-labelledby="fav-h">
-      <div class="fhead">
-        <svg class="star" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" />
-        </svg>
-        <h2 id="fav-h">Món được yêu thích</h2>
-        <span class="fline" aria-hidden="true"></span>
-      </div>
-      <ul class="fgrid">
-        @for (dish of featured(); track dish.id) {
-          <li><cus-food-card [dish]="dish" (added)="announce($event)" /></li>
-        }
-      </ul>
-    </section>
-  }
-
-  @for (group of groups(); track group.value) {
-    <section class="fsec" [id]="'g-' + group.value" [attr.aria-labelledby]="'gh-' + group.value">
-      <div class="fhead">
-        <h2 [id]="'gh-' + group.value">{{ group.label }}</h2>
-        <span class="fline" aria-hidden="true"></span>
-      </div>
-      @if (group.dishes.length > 0) {
-        <ul class="fgrid">
-          @for (dish of group.dishes; track dish.id) {
-            <li [id]="'m-' + dish.id">
-              <cus-food-card [dish]="dish" (added)="announce($event)" />
-            </li>
-          }
-        </ul>
-      } @else {
-        <p class="fempty">Quán đang cập nhật thực đơn {{ group.lower }}.</p>
+  <div class="menu-a">
+    <nav class="rail" aria-label="Nhóm món">
+      <h2>Thực đơn</h2>
+      @if (featured().length > 0) {
+        <button type="button" (click)="scrollTo('mon-yeu-thich')">
+          Món được yêu thích<span class="num">{{ featured().length }}</span>
+        </button>
       }
-    </section>
-  }
+      @for (group of groups(); track group.value) {
+        <button type="button" (click)="scrollTo('g-' + group.value)">
+          {{ group.label }}<span class="num">{{ group.dishes.length }}</span>
+        </button>
+      }
+    </nav>
+    <div class="menu-main">
+      @if (featured().length > 0) {
+        <section class="fsec" id="mon-yeu-thich" aria-labelledby="fav-h">
+          <div class="fhead">
+            <svg class="star" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"
+              />
+            </svg>
+            <h2 id="fav-h">Món được yêu thích</h2>
+            <span class="fline" aria-hidden="true"></span>
+          </div>
+          <ul class="fgrid">
+            @for (dish of featured(); track dish.id) {
+              <li><cus-food-card [dish]="dish" (added)="announce($event)" /></li>
+            }
+          </ul>
+        </section>
+      }
+
+      @for (group of groups(); track group.value) {
+        <section
+          class="fsec"
+          [id]="'g-' + group.value"
+          [attr.aria-labelledby]="'gh-' + group.value"
+        >
+          <div class="fhead">
+            <h2 [id]="'gh-' + group.value">{{ group.label }}</h2>
+            <span class="fline" aria-hidden="true"></span>
+          </div>
+          @if (group.dishes.length > 0) {
+            <ul class="fgrid">
+              @for (dish of group.dishes; track dish.id) {
+                <li [id]="'m-' + dish.id">
+                  <cus-food-card [dish]="dish" (added)="announce($event)" />
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="fempty">Quán đang cập nhật thực đơn {{ group.lower }}.</p>
+          }
+        </section>
+      }
+    </div>
+    <cus-cart-panel class="side" />
+  </div>
 
   <p class="visually-hidden" role="status">{{ statusText() }}</p>
   <cus-cart-bar [notice]="warning()" />

@@ -1,0 +1,119 @@
+import { Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { CartStore, formatVnd } from '../data-access/shop-data';
+import { DishThumb, QtyStepper } from './shop-ui';
+
+/**
+ * Giỏ dính bên phải màn Đặt món trên máy tính (bản A): món, số lượng, tiền món và nút sang trang giỏ.
+ * Điện thoại không hiện panel này; ở đó thanh giỏ dính đáy (CartBar) làm việc tương tự.
+ */
+@Component({
+  selector: 'cus-cart-panel',
+  imports: [RouterLink, DishThumb, QtyStepper],
+  template: `
+    <h2 id="cart-panel-h">Giỏ hàng</h2>
+    @if (cart.count() > 0) {
+      <ul class="lines">
+        @for (line of cart.lines(); track line.dishId) {
+          <li>
+            <cus-dish-thumb [name]="line.name" [category]="line.category" />
+            <div class="text">
+              <span class="name">{{ line.name }}</span>
+              <div class="row">
+                <cus-qty-stepper
+                  [dish]="{
+                    id: line.dishId,
+                    name: line.name,
+                    price: line.price,
+                    category: line.category,
+                  }"
+                />
+                <span class="price num">{{ formatVnd(line.price * line.quantity) }}</span>
+              </div>
+            </div>
+          </li>
+        }
+      </ul>
+      <div class="total">
+        <span>Tiền món</span><span class="num">{{ formatVnd(cart.total()) }}</span>
+      </div>
+      <p class="note">Phí ship trả riêng khi nhận hàng.</p>
+      <a class="btn btn--primary" routerLink="/dat-hang">Xem giỏ hàng</a>
+    } @else {
+      <p class="note">Chưa có món nào. Bấm dấu cộng ở món bạn chọn.</p>
+    }
+  `,
+  host: { role: 'region', 'aria-labelledby': 'cart-panel-h' },
+  styles: `
+    :host {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      max-height: calc(100dvh - var(--header-h) - 48px);
+      padding: var(--space-lg);
+      border-radius: var(--radius-panel);
+      background: var(--color-paper-2);
+      box-shadow: var(--fd-shadow);
+    }
+    h2 {
+      margin: 0;
+      color: var(--fd-red);
+      font: 700 22px/1.2 var(--font-food-heading);
+    }
+    .lines {
+      display: grid;
+      gap: var(--space-md);
+      margin: 0;
+      padding: 0;
+      overflow: auto;
+      list-style: none;
+    }
+    li {
+      display: grid;
+      grid-template-columns: 52px minmax(0, 1fr);
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    cus-dish-thumb {
+      border-radius: var(--radius-control);
+    }
+    .name {
+      display: block;
+      font-weight: var(--weight-heavy);
+      line-height: 1.3;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+      margin-top: var(--space-2xs);
+    }
+    .price {
+      color: var(--fd-red);
+      font: 700 16px var(--font-food-heading);
+      white-space: nowrap;
+    }
+    .total {
+      display: flex;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding-top: var(--space-sm);
+      border-top: 1.5px dashed var(--color-rule-2);
+      font-size: var(--text-lg);
+      font-weight: var(--weight-heavy);
+    }
+    .note {
+      margin: 0;
+      color: var(--color-muted);
+      font-size: var(--text-sm);
+    }
+    .btn {
+      width: 100%;
+    }
+  `,
+})
+export class CartPanel {
+  protected readonly cart = inject(CartStore);
+  protected readonly formatVnd = formatVnd;
+}
