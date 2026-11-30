@@ -5,7 +5,7 @@
     "ng": "ng",
     "images:optimize": "node scripts/optimize-images.mjs",
     "perf:lcp": "node scripts/measure-lcp.mjs",
-    "lint": "eslint . --max-warnings 0 && prettier --check . && node scripts/check-suppressions.mjs",
+    "lint": "eslint . --max-warnings 0 && prettier --check . && node scripts/check-suppressions.mjs && node scripts/check-admin-ui.mjs",
     "lint:fix": "eslint . --fix && prettier --write .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
