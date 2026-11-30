@@ -17,6 +17,13 @@ class Probe {
 class DangerProbe {
   readonly ready = true;
 }
+@Component({
+  imports: [HlmButton],
+  template: '<button hlmBtn variant="secondary" type="button">Phụ</button>',
+})
+class SecondaryProbe {
+  readonly ready = true;
+}
 describe('Chanh muối helm button', () => {
   it('uses brain disabled behavior and Chanh muối primary styling', async () => {
     const fixture = TestBed.createComponent(Probe);
@@ -33,6 +40,14 @@ describe('Chanh muối helm button', () => {
     await fixture.whenStable();
     const button = (fixture.nativeElement as HTMLElement).querySelector('button');
     expect(button?.classList.contains('btn--danger')).toBe(true);
+    expect(button?.classList.contains('btn--primary')).toBe(false);
+  });
+
+  it('styles the secondary variant with .btn--secondary and without the primary style', async () => {
+    const fixture = TestBed.createComponent(SecondaryProbe);
+    await fixture.whenStable();
+    const button = (fixture.nativeElement as HTMLElement).querySelector('button');
+    expect(button?.classList.contains('btn--secondary')).toBe(true);
     expect(button?.classList.contains('btn--primary')).toBe(false);
   });
 });

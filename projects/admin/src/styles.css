@@ -1,5 +1,6 @@
 /* Hallmark · shape: app screen · genre: modern-minimal · theme: shadcn neutral cho admin (by request 2026-11-30, docs/superpowers/specs/2026-11-30-admin-ui-shadcn-design.md) · scope: chỉ admin */
 /* Hallmark · critique: nền trắng, xám trung tính, nút chính gần đen, một màu xanh dương cho biểu đồ; trạng thái luôn kèm chữ, bảng trước thẻ */
+@import './styles/helm-admin.css';
 :root {
   --color-paper: #ffffff;
   --color-paper-2: #ffffff;

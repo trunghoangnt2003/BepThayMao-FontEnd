@@ -1,0 +1,189 @@
+/* Hallmark · shape: app screen · theme: shadcn neutral (admin) · scope: helm dùng chung, chỉ app admin nạp file này nên web khách giữ nguyên */
+/* Hallmark · critique: điều khiển 36px bo 8px, viền xám mảnh, nút chính gần đen; popup bóng nhẹ, không viền đậm */
+
+/* button */
+.btn {
+  min-height: var(--control-h);
+  padding-inline: 14px;
+  border-color: var(--color-rule);
+  border-radius: var(--radius-control);
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition:
+    background-color var(--dur-micro) var(--ease-out),
+    border-color var(--dur-micro) var(--ease-out),
+    opacity var(--dur-micro) var(--ease-out);
+}
+.btn:active:not(:disabled):not([aria-disabled='true']) {
+  transform: none;
+}
+.btn:disabled,
+.btn[aria-disabled='true'] {
+  opacity: 0.5;
+}
+.btn--secondary {
+  border-color: transparent;
+  background: var(--color-paper-3);
+}
+.btn--ghost {
+  border-color: transparent;
+}
+.btn--danger {
+  border-color: var(--color-danger-solid);
+  background: var(--color-danger-solid);
+  color: var(--color-on-danger);
+}
+.btn--sm {
+  min-height: 32px;
+  padding-inline: 10px;
+  font-size: 0.8125rem;
+}
+.btn--lg {
+  min-height: 40px;
+  padding-inline: 18px;
+}
+.btn--icon {
+  width: var(--control-h);
+  padding-inline: 0;
+}
+@media (hover: hover) {
+  .btn:hover:not(:disabled):not([aria-disabled='true']) {
+    background: var(--color-paper-3);
+  }
+  .btn--secondary:hover:not(:disabled):not([aria-disabled='true']) {
+    background: var(--color-rule);
+  }
+  .btn--primary:hover:not(:disabled):not([aria-disabled='true']) {
+    border-color: var(--color-accent-hover);
+    background: var(--color-accent-hover);
+  }
+  .btn--danger:hover:not(:disabled):not([aria-disabled='true']) {
+    border-color: var(--color-danger-solid);
+    background: var(--color-danger-solid);
+    opacity: 0.9;
+  }
+}
+
+/* ô nhập, select, textarea */
+.field__input {
+  min-height: var(--control-h);
+  border-color: var(--color-rule);
+  border-radius: var(--radius-control);
+  font-size: 0.875rem;
+}
+.field__label {
+  color: var(--color-ink);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+/* badge */
+.hlm-badge {
+  min-height: 22px;
+  padding-inline: 9px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.hlm-badge[data-variant='accent'] {
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+/* thẻ và bảng */
+.hlm-card {
+  border-color: var(--color-rule);
+  border-radius: var(--radius-card);
+  box-shadow: none;
+}
+.hlm-table {
+  font-variant-numeric: tabular-nums;
+}
+.hlm-table th {
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+@media (hover: hover) {
+  .hlm-table tbody tr:hover {
+    background: var(--color-sidebar);
+  }
+}
+
+/* tabs: kiểu nền muted mặc định; data-look="underline" cho tab trạng thái trên đầu bảng */
+.hlm-tabs {
+  border-radius: var(--radius-control);
+  background: var(--color-paper-3);
+}
+.hlm-tabs__item {
+  min-height: 30px;
+  border-radius: var(--radius-item);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.hlm-tabs__item[aria-pressed='true'] {
+  box-shadow: var(--shadow-card);
+}
+.hlm-tabs[data-look='underline'] {
+  gap: 20px;
+  padding: 0;
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+  border-radius: 0;
+  background: transparent;
+}
+.hlm-tabs[data-look='underline'] .hlm-tabs__item {
+  min-height: 36px;
+  margin-bottom: -1px;
+  padding-inline: 2px;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  font-size: 0.875rem;
+}
+.hlm-tabs[data-look='underline'] .hlm-tabs__item[aria-pressed='true'] {
+  border-bottom-color: var(--color-accent);
+  background: transparent;
+  box-shadow: none;
+}
+
+/* menu thả xuống */
+.hlm-menu {
+  padding: 4px;
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-control);
+  background: var(--color-paper);
+  box-shadow: var(--shadow-pop);
+}
+.hlm-menu__item {
+  min-height: 32px;
+  border-radius: var(--radius-item);
+  font-size: 0.875rem;
+}
+.hlm-menu__sep {
+  margin-inline: -4px;
+}
+
+/* sheet */
+.hlm-sheet {
+  box-shadow: var(--shadow-dialog);
+}
+
+/* dialog */
+.hlm-dialog {
+  gap: 8px;
+  padding: 20px;
+  border-color: var(--color-rule);
+  box-shadow: var(--shadow-dialog);
+}
+.hlm-dialog__title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.hlm-dialog__description {
+  margin: 0;
+  color: var(--color-muted);
+}
+.hlm-dialog__actions {
+  gap: 8px;
+  margin-top: 12px;
+}
