@@ -5,6 +5,12 @@ import { AccessTokenStore, provideCore } from '@bepthaymao/core';
 import { AuthSessionService } from './features/auth/data-access/auth-session.service';
 import { of } from 'rxjs';
 import { ShopAdminService } from './features/shop-admin/data-access/shop-admin.service';
+import { Component } from '@angular/core';
+
+@Component({ template: '' })
+class Blank {
+  readonly page = 'blank';
+}
 
 /** Khung app có nút chuông gọi API cảnh báo; thay bằng danh sách rỗng để test không gọi mạng. */
 function appProviders() {
@@ -36,7 +42,7 @@ describe('App', () => {
     expect(compiled.querySelector('router-outlet')).not.toBeNull();
   });
   it.each(['Owner', 'BranchManager'] as const)(
-    'shows %s identity navigation and signs out',
+    'shows %s identity and signs out from the account menu',
     async (role) => {
       TestBed.inject(AccessTokenStore).set({
         identifier: 'staff',
@@ -51,13 +57,28 @@ describe('App', () => {
       await fixture.whenStable();
       const html = fixture.nativeElement as HTMLElement;
       expect(html.textContent).toContain(role === 'Owner' ? 'Chủ sở hữu' : 'Quản lý cơ sở');
-      html.querySelector<HTMLButtonElement>('button[aria-label^="Đăng xuất"]')?.click();
+      el(html, '.side button[aria-label^="Tài khoản"]').click();
+      await fixture.whenStable();
+      const item = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
+        (node) => node.textContent.trim() === 'Đăng xuất',
+      );
+      expect(item).toBeDefined();
+      item?.click();
       expect(logout).not.toHaveBeenCalled();
       expect(navigate).toHaveBeenCalledWith('/logout');
     },
   );
+});
 
-  it('lists every page for the role in the sidebar without a collapse toggle', async () => {
+describe('App sidebar', () => {
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [App],
+      providers: appProviders(),
+    }).compileComponents();
+  });
+
+  it('lists every page for the role in the sidebar and has no bottom bar', async () => {
     TestBed.inject(AccessTokenStore).set({ identifier: 'chu', role: 'Owner', accessToken: 't' });
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
@@ -73,7 +94,48 @@ describe('App', () => {
       'Liên kết bên thứ 3',
       'Pháp lý và chính sách',
     ]);
-    expect(html.querySelector('button[aria-controls="side"]')).toBeNull();
+    expect(html.querySelector('.bottom')).toBeNull();
+    expect(html.querySelector('#more')).toBeNull();
+  });
+
+  it('collapses the sidebar to an icon rail and remembers the choice', async () => {
+    localStorage.removeItem('adm.sidebar');
+    TestBed.inject(AccessTokenStore).set({ identifier: 'chu', role: 'Owner', accessToken: 't' });
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const html = fixture.nativeElement as HTMLElement;
+    const toggle = el(html, 'button[aria-controls="side"]');
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    toggle.click();
+    await fixture.whenStable();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(el(html, '.app').classList.contains('app--rail')).toBe(true);
+    expect(localStorage.getItem('adm.sidebar')).toBe('rail');
+    localStorage.removeItem('adm.sidebar');
+  });
+});
+
+describe('App breadcrumb', () => {
+  it('names the role and the current page, the page marked current', async () => {
+    TestBed.configureTestingModule({
+      imports: [App],
+      providers: [
+        provideCore(),
+        provideRouter([{ path: 'owner/orders', component: Blank }]),
+        { provide: ShopAdminService, useValue: { notifications: () => of([]) } },
+      ],
+    });
+    TestBed.inject(AccessTokenStore).set({ identifier: 'chu', role: 'Owner', accessToken: 't' });
+    const fixture = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/owner/orders');
+    await fixture.whenStable();
+    const crumbs = el(fixture.nativeElement as HTMLElement, 'nav[aria-label="Đường dẫn"]');
+    expect([...crumbs.children].map((node) => node.textContent.trim())).toEqual([
+      'Chủ sở hữu',
+      '/',
+      'Đơn hàng',
+    ]);
+    expect(crumbs.querySelector('[aria-current="page"]')?.textContent.trim()).toBe('Đơn hàng');
   });
 });
 
@@ -106,7 +168,7 @@ describe('App on phones', () => {
     }).compileComponents();
   });
 
-  it('opens the more panel from the bottom bar, locks the page and closes on Escape or the scrim', async () => {
+  it('opens the navigation sheet, traps the page and closes on Escape, scrim, navigation and resize', async () => {
     const media: { listener: (() => void) | null } = { listener: null };
     vi.stubGlobal('matchMedia', () => ({
       matches: true,
@@ -123,30 +185,44 @@ describe('App on phones', () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const html = fixture.nativeElement as HTMLElement;
-    const quick = [...html.querySelectorAll('.bottom a')].map((node) => node.textContent.trim());
-    expect(quick).toEqual(['Tổng quan', 'Đơn hàng', 'Còn món', 'Thông số']);
-    const more = el(html, 'button[aria-controls="more"]');
-    more.click();
+    document.body.appendChild(html);
+    const menu = el(html, 'button[aria-controls="sheet"]');
+    menu.click();
     await fixture.whenStable();
-    expect(more.getAttribute('aria-expanded')).toBe('true');
+    expect(menu.getAttribute('aria-expanded')).toBe('true');
+    const sheet = el(html, '#sheet');
+    expect(sheet.getAttribute('role')).toBe('dialog');
+    expect(sheet.getAttribute('aria-modal')).toBe('true');
+    expect(sheet.textContent).toContain('Liên kết bên thứ 3');
+    expect(sheet.textContent).toContain('Thông số cơ sở');
     expect(el(html, '.column').hasAttribute('inert')).toBe(true);
-    expect(el(html, '#more').textContent).toContain('Liên kết bên thứ 3');
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await fixture.whenStable();
-    expect(html.querySelector('#more')).toBeNull();
+    expect(html.querySelector('#sheet')).toBeNull();
     expect(el(html, '.column').hasAttribute('inert')).toBe(false);
-    more.click();
+    expect(document.activeElement).toBe(menu);
+    menu.click();
     await fixture.whenStable();
-    el(html, '.adm-scrim').click();
+    el(html, '.sheet-scrim').click();
     await fixture.whenStable();
-    expect(html.querySelector('#more')).toBeNull();
-    more.click();
+    expect(html.querySelector('#sheet')).toBeNull();
+    menu.click();
     await fixture.whenStable();
     media.listener?.();
     await fixture.whenStable();
-    expect(html.querySelector('#more')).toBeNull();
+    expect(html.querySelector('#sheet')).toBeNull();
+    html.remove();
     fixture.destroy();
     vi.unstubAllGlobals();
+  });
+});
+
+describe('App skip link', () => {
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [App],
+      providers: appProviders(),
+    }).compileComponents();
   });
 
   it('moves focus to the main content from the skip link', async () => {

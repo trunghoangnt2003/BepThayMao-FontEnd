@@ -1,10 +1,5 @@
 <brn-popover align="end" sideOffset="8">
-  <button
-    brnPopoverTrigger
-    class="adm-iconbtn bell"
-    [attr.aria-label]="label()"
-    [attr.title]="label()"
-  >
+  <button brnPopoverTrigger class="iconbtn bell" [attr.aria-label]="label()" [attr.title]="label()">
     <adm-line-icon name="bell" />
     @if (alerts.error()) {
       <span class="bell__badge" aria-hidden="true">!</span>

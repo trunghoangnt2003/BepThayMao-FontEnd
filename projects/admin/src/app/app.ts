@@ -1,4 +1,4 @@
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
   Component,
@@ -13,6 +13,8 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AccessTokenStore } from '@bepthaymao/core';
+import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
+import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { filter } from 'rxjs';
 import { AlertsBell } from './features/shop-admin/ui/alerts-bell/alerts-bell';
 import { LineIconComponent, LineIconName } from './shared/icon/line-icon';
@@ -20,8 +22,6 @@ import { LineIconComponent, LineIconName } from './shared/icon/line-icon';
 interface NavItem {
   readonly path: string;
   readonly label: string;
-  /** Nhãn ngắn dưới icon ở thanh rail (tablet) và thanh dưới (điện thoại). */
-  readonly short?: string;
   readonly icon: LineIconName;
 }
 interface NavGroup {
@@ -29,10 +29,10 @@ interface NavGroup {
   readonly items: readonly NavItem[];
 }
 
-/** Dưới mốc này khung dùng thanh điều hướng dưới (khớp `max-width: 47.99rem` trong app.css). */
-const PHONE_QUERY = '(max-width: 47.99rem)';
-/** Số trang đặt thẳng trên thanh dưới; các trang còn lại nằm trong bảng "Thêm". */
-const BOTTOM_SLOTS = 4;
+/** Dưới mốc này sidebar ẩn, điều hướng nằm trong sheet trượt từ trái (khớp `max-width: 59.99rem` trong styles/shell.css). */
+const SHEET_QUERY = '(max-width: 59.99rem)';
+/** Khoá localStorage nhớ sidebar đang thu thành thanh icon. */
+const RAIL_KEY = 'adm.sidebar';
 
 const OWNER_NAV: readonly NavGroup[] = [
   {
@@ -47,10 +47,10 @@ const OWNER_NAV: readonly NavGroup[] = [
     title: 'Quản trị',
     items: [
       { path: '/owner/dishes', label: 'Thực đơn', icon: 'bowl' },
-      { path: '/owner/content', label: 'Giới thiệu quán', short: 'Giới thiệu', icon: 'image' },
+      { path: '/owner/content', label: 'Giới thiệu quán', icon: 'image' },
       { path: '/owner/branches', label: 'Cơ sở', icon: 'store' },
-      { path: '/owner/telegram', label: 'Liên kết bên thứ 3', short: 'Liên kết', icon: 'send' },
-      { path: '/owner/legal', label: 'Pháp lý và chính sách', short: 'Pháp lý', icon: 'doc' },
+      { path: '/owner/telegram', label: 'Liên kết bên thứ 3', icon: 'send' },
+      { path: '/owner/legal', label: 'Pháp lý và chính sách', icon: 'doc' },
     ],
   },
 ];
@@ -66,22 +66,32 @@ const MANAGER_NAV: readonly NavGroup[] = [
   {
     title: 'Cơ sở',
     items: [
-      { path: '/manager/settings', label: 'Thông số cơ sở', short: 'Thông số', icon: 'settings' },
-      { path: '/manager/telegram', label: 'Liên kết bên thứ 3', short: 'Liên kết', icon: 'send' },
+      { path: '/manager/settings', label: 'Thông số cơ sở', icon: 'settings' },
+      { path: '/manager/telegram', label: 'Liên kết bên thứ 3', icon: 'send' },
     ],
   },
 ];
 
 /**
- * Khung admin mẫu A, mobile trước: thanh điều hướng dưới trên điện thoại (bảng "Thêm" cho các trang còn lại),
- * thanh icon có nhãn ngắn từ 768px, sidebar đầy đủ từ 1200px. Bố cục do CSS quyết định; script chỉ giữ bảng "Thêm".
+ * Khung admin theo shadcn: sidebar trái (thu được thành thanh icon) và thanh trên có breadcrumb từ 60rem;
+ * dưới mốc đó điều hướng nằm trong sheet trượt từ trái. Kiểu dáng ở styles/shell.css (ngoài ngân sách CSS component).
  */
 @Component({
   selector: 'adm-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, LineIconComponent, AlertsBell],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    LineIconComponent,
+    AlertsBell,
+    CdkMenuTrigger,
+    CdkMenu,
+    CdkMenuItem,
+    CdkTrapFocus,
+    NgTemplateOutlet,
+  ],
   templateUrl: './app.html',
-  styleUrl: './app.css',
-  host: { '(document:keydown.escape)': 'closeMore()' },
+  host: { '(document:keydown.escape)': 'closeSheet()' },
 })
 export class App {
   protected readonly store = inject(AccessTokenStore);
@@ -89,68 +99,81 @@ export class App {
   protected readonly nav = computed(() =>
     this.staffSession()?.role === 'Owner' ? OWNER_NAV : MANAGER_NAV,
   );
-  private readonly flatNav = computed(() => this.nav().flatMap((group) => group.items));
-  protected readonly bottomNav = computed(() => this.flatNav().slice(0, BOTTOM_SLOTS));
-  protected readonly moreNav = computed(() => this.flatNav().slice(BOTTOM_SLOTS));
-  protected readonly moreOpen = signal(false);
-  private readonly morePanel = viewChild<ElementRef<HTMLElement>>('morePanel');
-  private readonly moreButton = viewChild<ElementRef<HTMLButtonElement>>('moreButton');
+  private readonly url = signal('');
+  /** Breadcrumb: vai trò rồi trang đang mở (mục nav có đường dẫn là tiền tố dài nhất của URL). */
+  protected readonly current = computed(() => {
+    const url = this.url();
+    const items = this.nav()
+      .flatMap((group) => group.items)
+      .filter(
+        (item) =>
+          url === item.path || url.startsWith(`${item.path}/`) || url.startsWith(`${item.path}?`),
+      );
+    return items.sort((a, b) => b.path.length - a.path.length)[0] ?? null;
+  });
+  protected readonly sheetOpen = signal(false);
+  protected readonly rail = signal(false);
+  private readonly sheetButton = viewChild<ElementRef<HTMLButtonElement>>('sheetButton');
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
   readonly lang = 'vi';
 
   constructor() {
+    this.rail.set(this.storage()?.getItem(RAIL_KEY) === 'rail');
     const query = this.matchMedia();
     if (query) {
-      // Rời khỏi cỡ điện thoại thì bảng "Thêm" không còn chỗ neo: đóng nó.
+      // Rộng ra quá mốc sheet thì sidebar hiện lại: đóng sheet.
       const onChange = (): void => {
-        this.moreOpen.set(false);
+        this.sheetOpen.set(false);
       };
       query.addEventListener('change', onChange);
       inject(DestroyRef).onDestroy(() => {
         query.removeEventListener('change', onChange);
       });
     }
+    this.url.set(this.router.url);
     this.router.events
       .pipe(
         filter((event) => event instanceof NavigationEnd),
         takeUntilDestroyed(),
       )
-      .subscribe(() => {
-        this.moreOpen.set(false);
+      .subscribe((event) => {
+        this.url.set(event.urlAfterRedirects);
+        this.sheetOpen.set(false);
       });
   }
 
   private matchMedia(): MediaQueryList | null {
     const view = this.document.defaultView;
-    return view && typeof view.matchMedia === 'function' ? view.matchMedia(PHONE_QUERY) : null;
+    return view && typeof view.matchMedia === 'function' ? view.matchMedia(SHEET_QUERY) : null;
+  }
+
+  private storage(): Storage | null {
+    return this.document.defaultView?.localStorage ?? null;
   }
 
   protected roleLabel(role: string): string {
     return role === 'Owner' ? 'Chủ sở hữu' : 'Quản lý cơ sở';
   }
 
-  protected toggleMore(): void {
-    if (this.moreOpen()) {
-      this.closeMore();
-      return;
-    }
-    this.moreOpen.set(true);
-    afterNextRender(
-      () => {
-        this.morePanel()?.nativeElement.querySelector<HTMLElement>('a, button')?.focus();
-      },
-      { injector: this.injector },
-    );
+  protected toggleRail(): void {
+    const next = !this.rail();
+    this.rail.set(next);
+    if (next) this.storage()?.setItem(RAIL_KEY, 'rail');
+    else this.storage()?.removeItem(RAIL_KEY);
   }
 
-  protected closeMore(): void {
-    if (!this.moreOpen()) return;
-    this.moreOpen.set(false);
+  protected openSheet(): void {
+    this.sheetOpen.set(true);
+  }
+
+  protected closeSheet(): void {
+    if (!this.sheetOpen()) return;
+    this.sheetOpen.set(false);
     afterNextRender(
       () => {
-        this.moreButton()?.nativeElement.focus();
+        this.sheetButton()?.nativeElement.focus();
       },
       { injector: this.injector },
     );
