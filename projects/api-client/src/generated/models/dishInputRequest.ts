@@ -19,4 +19,6 @@ export interface DishInputRequest {
   sortOrder?: number;
   /** @nullable */
   categoryId?: string | null;
+  /** @nullable */
+  imageUploadKey?: string | null;
 }

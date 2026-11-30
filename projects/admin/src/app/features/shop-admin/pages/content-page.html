@@ -146,10 +146,19 @@
           <label class="field__label" for="b-body">Dòng phụ (không bắt buộc)</label>
           <input id="b-body" class="field__input" formControlName="body" maxlength="80" />
         </div>
+        <adm-image-picker
+          idPrefix="b-img"
+          label="Ảnh banner (không bắt buộc)"
+          [current]="currentImage()"
+          (changed)="imageChoice.set($event)"
+          (busy)="imageBusy.set($event)"
+        />
         <label class="check"
           ><input type="checkbox" formControlName="isActive" /> Hiện ở trang chủ</label
         >
-        <div class="actions"><button hlmBtn type="submit">Lưu banner</button></div>
+        <div class="actions">
+          <button hlmBtn type="submit" [disabled]="imageBusy()">Lưu banner</button>
+        </div>
       </form>
     </aside>
   }

@@ -8,5 +8,10 @@
     "target": "http://localhost:5080",
     "secure": false,
     "changeOrigin": false
+  },
+  "/media": {
+    "target": "http://localhost:9000",
+    "secure": false,
+    "changeOrigin": true
   }
 }
