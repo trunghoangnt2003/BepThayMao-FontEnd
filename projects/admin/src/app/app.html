@@ -28,21 +28,17 @@
       <nav class="nav" aria-label="Điều hướng chính">
         <ng-container [ngTemplateOutlet]="navList" />
       </nav>
-      <button
-        class="account"
-        type="button"
-        [cdkMenuTriggerFor]="accountMenu"
-        [attr.aria-label]="'Tài khoản ' + session.identifier"
-      >
-        <span class="account__avatar" aria-hidden="true">{{
-          session.identifier.charAt(0).toUpperCase()
-        }}</span>
-        <span class="account__text"
-          ><b>{{ session.identifier }}</b
-          ><small>{{ roleLabel(session.role) }}</small></span
-        >
-        <adm-line-icon name="chevronsUpDown" />
-      </button>
+      @defer (on idle) {
+        <adm-account-menu
+          [identifier]="session.identifier"
+          [role]="roleLabel(session.role)"
+          (logout)="logout()"
+        />
+      } @placeholder {
+        <span class="account" aria-hidden="true">
+          <span class="account__avatar">{{ session.identifier.charAt(0).toUpperCase() }}</span>
+        </span>
+      }
     </aside>
   }
   <div class="column" [attr.inert]="sheetOpen() ? '' : null">
@@ -126,10 +122,7 @@
     </div>
   }
 </div>
-<ng-template #accountMenu>
-  <div class="hlm-menu account-menu" cdkMenu>
-    <button class="hlm-menu__item" type="button" cdkMenuItem (cdkMenuItemTriggered)="logout()">
-      <adm-line-icon name="logout" />Đăng xuất
-    </button>
-  </div>
-</ng-template>
+<!-- Toaster nạp chậm: import từ @bepthaymao/ui kéo cả dialog/overlay của CDK vào bundle khởi tạo. -->
+@defer (on idle) {
+  <hlm-toaster />
+}

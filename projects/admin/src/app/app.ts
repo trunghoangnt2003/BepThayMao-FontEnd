@@ -13,11 +13,12 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AccessTokenStore } from '@bepthaymao/core';
-import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
+import { HlmToaster } from '@bepthaymao/ui';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { filter } from 'rxjs';
 import { AlertsBell } from './features/shop-admin/ui/alerts-bell/alerts-bell';
 import { LineIconComponent, LineIconName } from './shared/icon/line-icon';
+import { AccountMenu } from './shared/shell/account-menu';
 
 interface NavItem {
   readonly path: string;
@@ -84,11 +85,10 @@ const MANAGER_NAV: readonly NavGroup[] = [
     RouterLinkActive,
     LineIconComponent,
     AlertsBell,
-    CdkMenuTrigger,
-    CdkMenu,
-    CdkMenuItem,
+    AccountMenu,
     CdkTrapFocus,
     NgTemplateOutlet,
+    HlmToaster,
   ],
   templateUrl: './app.html',
   host: { '(document:keydown.escape)': 'closeSheet()' },

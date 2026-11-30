@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { DeferBlockState, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { App } from './app';
 import { AccessTokenStore, provideCore } from '@bepthaymao/core';
@@ -57,6 +57,8 @@ describe('App', () => {
       await fixture.whenStable();
       const html = fixture.nativeElement as HTMLElement;
       expect(html.textContent).toContain(role === 'Owner' ? 'Chủ sở hữu' : 'Quản lý cơ sở');
+      for (const block of await fixture.getDeferBlocks())
+        await block.render(DeferBlockState.Complete);
       el(html, '.side button[aria-label^="Tài khoản"]').click();
       await fixture.whenStable();
       const item = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
@@ -115,6 +117,45 @@ describe('App sidebar', () => {
   });
 });
 
+describe('App sidebar rail memory', () => {
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [App],
+      providers: appProviders(),
+    }).compileComponents();
+  });
+
+  it('starts as a rail when remembered and forgets it when expanded again', async () => {
+    localStorage.setItem('adm.sidebar', 'rail');
+    TestBed.inject(AccessTokenStore).set({ identifier: 'chu', role: 'Owner', accessToken: 't' });
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const html = fixture.nativeElement as HTMLElement;
+    expect(el(html, '.app').classList.contains('app--rail')).toBe(true);
+    const toggle = el(html, 'button[aria-controls="side"]');
+    expect(toggle.getAttribute('aria-label')).toBe('Mở rộng thanh bên');
+    expect(el(html, '.nav__link').getAttribute('title')).toBe('Tổng quan');
+    toggle.click();
+    await fixture.whenStable();
+    expect(el(html, '.app').classList.contains('app--rail')).toBe(false);
+    expect(localStorage.getItem('adm.sidebar')).toBeNull();
+    expect(el(html, '.nav__link').getAttribute('title')).toBeNull();
+  });
+});
+
+describe('App toaster', () => {
+  it('mounts one toast region for the whole admin', async () => {
+    await TestBed.configureTestingModule({
+      imports: [App],
+      providers: appProviders(),
+    }).compileComponents();
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const html = fixture.nativeElement as HTMLElement;
+    expect(html.querySelectorAll('hlm-toaster [aria-live="polite"]')).toHaveLength(1);
+  });
+});
+
 describe('App breadcrumb', () => {
   it('names the role and the current page, the page marked current', async () => {
     TestBed.configureTestingModule({
@@ -136,6 +177,31 @@ describe('App breadcrumb', () => {
       'Đơn hàng',
     ]);
     expect(crumbs.querySelector('[aria-current="page"]')?.textContent.trim()).toBe('Đơn hàng');
+  });
+
+  it('keeps the parent page on a nested route and shows only the role elsewhere', async () => {
+    TestBed.configureTestingModule({
+      imports: [App],
+      providers: [
+        provideCore(),
+        provideRouter([
+          { path: 'owner/branches/:id', component: Blank },
+          { path: 'forbidden', component: Blank },
+        ]),
+        { provide: ShopAdminService, useValue: { notifications: () => of([]) } },
+      ],
+    });
+    TestBed.inject(AccessTokenStore).set({ identifier: 'chu', role: 'Owner', accessToken: 't' });
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/owner/branches/42');
+    await fixture.whenStable();
+    const crumbs = el(fixture.nativeElement as HTMLElement, 'nav[aria-label="Đường dẫn"]');
+    expect(crumbs.querySelector('[aria-current="page"]')?.textContent.trim()).toBe('Cơ sở');
+    await router.navigateByUrl('/forbidden');
+    await fixture.whenStable();
+    expect(crumbs.querySelector('[aria-current="page"]')).toBeNull();
+    expect(crumbs.textContent.trim()).toBe('Chủ sở hữu');
   });
 });
 
