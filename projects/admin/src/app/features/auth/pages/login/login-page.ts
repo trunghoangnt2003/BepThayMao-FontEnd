@@ -24,7 +24,6 @@ export class LoginPage {
   private readonly destroyRef = inject(DestroyRef);
   private readonly identifierInput = viewChild<ElementRef<HTMLInputElement>>('identifierInput');
   private readonly passwordInput = viewChild<ElementRef<HTMLInputElement>>('passwordInput');
-  protected readonly heroWords = ['Cả', 'bếp', 'trong', 'một', 'màn', 'hình'];
   readonly submitting = signal(false);
   readonly showProgress = signal(false);
   readonly visiblePassword = signal(false);

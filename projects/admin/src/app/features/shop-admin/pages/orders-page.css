@@ -2,7 +2,7 @@
   background: var(--color-warn-bg);
 }
 .row--new {
-  background: var(--color-tint);
+  background: var(--color-paper-3);
 }
 .head__actions {
   display: flex;

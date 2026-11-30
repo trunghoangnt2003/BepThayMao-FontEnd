@@ -87,8 +87,8 @@
   width: 40px;
   height: 40px;
   border-radius: var(--radius-control);
-  background: var(--color-tint);
-  color: var(--color-tint-ink);
+  background: var(--color-paper-3);
+  color: var(--color-ink);
   object-fit: cover;
 }
 .dish__text {

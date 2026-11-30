@@ -23,6 +23,18 @@ describe('LoginPage', () => {
       providers: [provideRouter([]), { provide: AuthSessionService, useValue: service }],
     });
   });
+  it('renders a single neutral login card without the old promotional panel', async () => {
+    const fixture = TestBed.createComponent(LoginPage);
+    await fixture.whenStable();
+    const html = fixture.nativeElement as HTMLElement;
+    expect(html.querySelector('.login-card h1')?.textContent.trim()).toBe('Đăng nhập');
+    expect(html.querySelector('.auth-brand')).toBeNull();
+    expect(html.querySelector('.fx-aurora')).toBeNull();
+    const peek = html.querySelector('.auth-peek');
+    expect(peek?.textContent.trim()).toBe('');
+    expect(peek?.getAttribute('aria-label')).toBe('Hiện mật khẩu');
+    expect(html.querySelector('input[autocomplete="current-password"]')).not.toBeNull();
+  });
   it.each([
     ['Owner', '/owner/overview'],
     ['BranchManager', '/manager/overview'],

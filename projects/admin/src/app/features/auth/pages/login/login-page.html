@@ -1,40 +1,9 @@
-<div class="auth-screen">
-  <section class="auth-brand" aria-label="Bếp Thầy Mão quản trị">
-    <div class="fx-aurora" aria-hidden="true"><span></span><span></span><span></span></div>
-    <div class="fx-dots" aria-hidden="true"></div>
-    <span class="auth-wordmark"><i aria-hidden="true">BTM</i>Bếp Thầy Mão · Quản trị</span>
-    <div class="auth-hero">
-      <p class="auth-title">
-        <span class="auth-sr-only">Cả bếp trong một màn hình</span>
-        @for (word of heroWords; track $index) {
-          <span class="fx-word" aria-hidden="true" [style.--i]="$index">{{ word }}</span>
-          {{ ' ' }}
-        }
-      </p>
-      <p>Theo dõi đơn hôm nay, bật tắt món đang hết và quản lý cơ sở của bạn.</p>
-    </div>
-    <ul class="features auth-desktop">
-      <li>
-        <span class="ic"><adm-line-icon name="home" /></span>
-        <div>
-          <b>Tổng quan hôm nay</b><span>Đơn theo giờ, tiền món đã thanh toán, món đặt nhiều</span>
-        </div>
-      </li>
-      <li>
-        <span class="ic"><adm-line-icon name="toggle" /></span>
-        <div><b>Còn món</b><span>Quản lý tắt món hết ở cơ sở mình, khách thấy ngay</span></div>
-      </li>
-      <li>
-        <span class="ic"><adm-line-icon name="store" /></span>
-        <div><b>Chủ quán toàn quyền</b><span>Thực đơn chung, giới thiệu quán, mọi cơ sở</span></div>
-      </li>
-    </ul>
-    <p class="auth-foot auth-desktop">Dành cho chủ sở hữu và quản lý cơ sở.</p>
-  </section>
-
-  <section class="auth-form" aria-labelledby="login-title">
+<div class="login-screen">
+  <div class="login-ambient" aria-hidden="true"></div>
+  <div class="login-wordmark"><span aria-hidden="true">BTM</span>Bếp Thầy Mão</div>
+  <section class="login-card" aria-labelledby="login-title">
     <div class="auth-panel">
-      <h1 id="login-title" tabindex="-1">Đăng nhập quản trị</h1>
+      <h1 id="login-title" tabindex="-1">Đăng nhập</h1>
       <p class="auth-lead">Dùng tên đăng nhập chủ quán cấp cho bạn.</p>
       @if (expired()) {
         <p class="auth-note auth-note--info" role="status">
@@ -77,22 +46,22 @@
               [attr.aria-invalid]="fieldInvalid('password')"
               [attr.aria-describedby]="fieldInvalid('password') ? 'password-error' : null"
             /><button
+              hlmBtn
+              variant="ghost"
               class="auth-peek"
               type="button"
               [attr.aria-label]="visiblePassword() ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'"
               [attr.aria-pressed]="visiblePassword()"
               (click)="visiblePassword.set(!visiblePassword())"
             >
-              <btm-icon [name]="visiblePassword() ? 'eye-slash' : 'eye'" />{{
-                visiblePassword() ? 'Ẩn' : 'Hiện'
-              }}
+              <btm-icon [name]="visiblePassword() ? 'eye-slash' : 'eye'" />
             </button>
           </div>
           @if (fieldInvalid('password')) {
             <p class="auth-error" id="password-error">Nhập mật khẩu.</p>
           }
         </div>
-        <button hlmBtn class="auth-submit fx-shine" type="submit" [disabled]="submitting()">
+        <button hlmBtn class="auth-submit" type="submit" [disabled]="submitting()">
           @if (showProgress()) {
             <span class="auth-spinner" aria-hidden="true"></span>Đang đăng nhập…
           } @else {
