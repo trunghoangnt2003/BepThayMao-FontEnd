@@ -1,10 +1,16 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { DishDto } from '@bepthaymao/api-client';
+import { DishDto, MenuCategoryDto } from '@bepthaymao/api-client';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
 import { ShopAdminService } from '../data-access/shop-admin.service';
 import { DishesPage } from './dishes-page';
+
+const categories: MenuCategoryDto[] = [
+  { id: 'cat-man', name: 'Xôi mặn', isAddon: false, sortOrder: 1, isActive: true },
+  { id: 'cat-ngot', name: 'Xôi ngọt', isAddon: false, sortOrder: 2, isActive: true },
+  { id: 'cat-kem', name: 'Đồ ăn kèm', isAddon: true, sortOrder: 3, isActive: true },
+];
 
 const dish: DishDto = {
   id: 'd-1',
@@ -17,6 +23,7 @@ const dish: DishDto = {
   sortOrder: 1,
   orderCount: 0,
   unavailableBranchCount: 0,
+  categoryInfo: categories[0],
 };
 
 const uploadDishImage = vi.fn<(file: File) => Observable<string>>();
@@ -32,6 +39,7 @@ beforeEach(() => {
         provide: ShopAdminService,
         useValue: {
           dishes: () => of([dish]),
+          categories: () => of(categories),
           uploadDishImage,
           saveDish,
           deleteDish: vi.fn(),
@@ -224,10 +232,44 @@ describe('DishesPage category tabs', () => {
   });
 });
 
+describe('DishesPage dynamic categories', () => {
+  it('lists the owner categories as tabs and as picker options', async () => {
+    const { root } = await mountEditing();
+    const tabs = [...root.querySelectorAll('button.chip')].map((b) => b.textContent.trim());
+    expect(tabs).toEqual(['Tất cả', 'Xôi mặn', 'Xôi ngọt', 'Đồ ăn kèm']);
+    const options = [...root.querySelectorAll<HTMLOptionElement>('#d-cat option')].map((o) => [
+      o.value,
+      o.textContent.trim(),
+    ]);
+    expect(options).toEqual([
+      ['cat-man', 'Xôi mặn'],
+      ['cat-ngot', 'Xôi ngọt'],
+      ['cat-kem', 'Đồ ăn kèm'],
+    ]);
+  });
+
+  it('saves the picked category id and keeps the legacy group of the dish', async () => {
+    const { fixture, root } = await mountEditing();
+    const select = root.querySelector<HTMLSelectElement>('#d-cat');
+    if (!select) throw new Error('Thiếu ô nhóm món');
+    select.value = 'cat-kem';
+    select.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    submit(root);
+    expect(saveDish.mock.calls[0][1]).toMatchObject({ categoryId: 'cat-kem', category: 'XoiMan' });
+  });
+});
+
 describe('DishesPage empty menu', () => {
   it('offers the one action that fills an empty menu', async () => {
     TestBed.overrideProvider(ShopAdminService, {
-      useValue: { dishes: () => of([]), uploadDishImage, saveDish, deleteDish: vi.fn() },
+      useValue: {
+        dishes: () => of([]),
+        categories: () => of(categories),
+        uploadDishImage,
+        saveDish,
+        deleteDish: vi.fn(),
+      },
     });
     const fixture = TestBed.createComponent(DishesPage);
     const root = fixture.nativeElement as HTMLElement;

@@ -76,6 +76,22 @@ export const routes: Routes = [
           import('./features/shop-admin/pages/dishes-page').then((m) => m.DishesPage),
       },
       {
+        path: 'categories',
+        title: 'Danh mục',
+        loadComponent: () =>
+          import('./features/shop-admin/pages/categories-page').then((m) => m.CategoriesPage),
+      },
+      {
+        path: 'staff',
+        title: 'Tài khoản',
+        loadComponent: () => import('./features/staff/pages/staff-page').then((m) => m.StaffPage),
+      },
+      {
+        path: 'roles',
+        title: 'Vai trò',
+        loadComponent: () => import('./features/staff/pages/roles-page').then((m) => m.RolesPage),
+      },
+      {
         path: 'content',
         title: 'Giới thiệu quán',
         loadComponent: () =>

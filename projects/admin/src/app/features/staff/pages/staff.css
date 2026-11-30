@@ -1,0 +1,13 @@
+/* Hallmark · shape: app screen · theme: admin shadcn · scope: staff accounts and roles */
+/* Hallmark · critique: nhóm quyền là fieldset có legend, ô chọn dùng lại .check của admin */
+.perm-group {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.perm-group .check {
+  flex-wrap: wrap;
+}

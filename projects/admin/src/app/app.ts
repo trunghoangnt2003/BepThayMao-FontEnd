@@ -48,8 +48,11 @@ const OWNER_NAV: readonly NavGroup[] = [
     title: 'Quản trị',
     items: [
       { path: '/owner/dishes', label: 'Thực đơn', icon: 'bowl' },
+      { path: '/owner/categories', label: 'Danh mục', icon: 'tag' },
       { path: '/owner/content', label: 'Giới thiệu quán', icon: 'image' },
       { path: '/owner/branches', label: 'Cơ sở', icon: 'store' },
+      { path: '/owner/staff', label: 'Tài khoản', icon: 'user' },
+      { path: '/owner/roles', label: 'Vai trò', icon: 'lock' },
       { path: '/owner/telegram', label: 'Liên kết bên thứ 3', icon: 'send' },
       { path: '/owner/legal', label: 'Pháp lý và chính sách', icon: 'doc' },
     ],

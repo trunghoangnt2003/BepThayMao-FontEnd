@@ -56,6 +56,15 @@ describe('ShopAdminService', () => {
     );
   });
 
+  it('creates a category with POST and renames one with PUT on its id', () => {
+    service.categories().subscribe();
+    expect(http.expectOne('/api/v1/owner/menu/categories').request.method).toBe('GET');
+    service.saveCategory(null, { name: 'Chè' }).subscribe();
+    expect(http.expectOne('/api/v1/owner/menu/categories').request.method).toBe('POST');
+    service.saveCategory('c1', { name: 'Chè' }).subscribe();
+    expect(http.expectOne('/api/v1/owner/menu/categories/c1').request.method).toBe('PUT');
+  });
+
   it('formats prices with a non-breaking space before đ', () => {
     expect(formatVnd(40000)).toBe('40.000\u00a0đ');
   });
