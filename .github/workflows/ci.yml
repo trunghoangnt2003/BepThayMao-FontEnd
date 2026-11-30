@@ -14,6 +14,10 @@ jobs:
           node-version: 24.22.2
           cache: npm
       - run: npm ci
+      - name: Check branch name
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: node scripts/check-branch-name.mjs --name "$BRANCH"
       - run: npm run lint
       - run: npm run format:check
       - run: npm run typecheck

@@ -58,7 +58,7 @@ npm run api:sync      # chép ../backend/openapi/v1.json nguyên byte sang opena
 npm run api:generate  # Orval sinh projects/api-client/src/generated
 ```
 
-và commit cả `openapi/v1.json` lẫn `generated/` trong cùng đợt. Không sửa tay `generated/`. `npm run api:check` (pre-push và CI) báo lệch khi client sinh không khớp; trong workspace đủ ba repo nó còn so bản sao với backend. Chỉ `features/*/data-access` được import `@bepthaymao/api-client/endpoints`; trang/component chỉ dùng model.
+và commit cả `openapi/v1.json` lẫn `generated/` trong cùng đợt. Không sửa tay `generated/`. `npm run api:check` (CI) báo lệch khi client sinh không khớp; trong workspace đủ ba repo nó còn so bản sao với backend, nên chạy tay trước khi push khi backend đổi API (ADR-0021). Chỉ `features/*/data-access` được import `@bepthaymao/api-client/endpoints`; trang/component chỉ dùng model.
 
 ## Chạy cục bộ và kiểm
 
