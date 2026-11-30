@@ -50,6 +50,14 @@ function submit(html: HTMLElement, index: number): void {
 }
 
 describe('LegalPage', () => {
+  it('groups seller details and policies in card sections', async () => {
+    const { html } = await render();
+    const titles = [...html.querySelectorAll('section.block > h2')].map((node) =>
+      node.textContent.trim(),
+    );
+    expect(titles).toEqual(['Thông tin người bán', 'Chính sách']);
+  });
+
   it('saves seller details with empty fields sent as null', async () => {
     const { fixture, http, html } = await render();
     expect(html.querySelector<HTMLInputElement>('#l-name')?.value).toBe(

@@ -21,7 +21,7 @@
     </div>
   }
   @default {
-    <section class="detail" aria-labelledby="seller-h">
+    <section class="detail block" aria-labelledby="seller-h">
       <h2 id="seller-h">Thông tin người bán</h2>
       <form class="form" [formGroup]="legalForm" (ngSubmit)="saveLegal()" novalidate>
         <div class="field">
@@ -104,7 +104,7 @@
       </form>
     </section>
 
-    <section class="detail" aria-labelledby="policy-h">
+    <section class="detail block" aria-labelledby="policy-h">
       <h2 id="policy-h">Chính sách</h2>
       <div class="toolbar" role="group" aria-label="Chọn chính sách">
         @for (policy of policies(); track policy.kind) {
