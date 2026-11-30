@@ -53,16 +53,10 @@
   font-weight: 600;
   animation: login-enter 600ms var(--ease-out) both;
 }
-.login-wordmark span {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border: 1px solid var(--color-accent-hover);
-  border-radius: 12px;
-  background: var(--color-main);
-  color: var(--color-accent-ink);
-  font-size: var(--text-xs);
+.login-wordmark img {
+  width: 64px;
+  height: 48px;
+  object-fit: contain;
 }
 .login-card {
   position: relative;
