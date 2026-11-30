@@ -101,3 +101,18 @@ it('marks a dangerous confirm button with the danger style and a plain one with 
   click('Ở lại');
   await plain.answer;
 });
+
+it('styles cancel as the outline button and a destructive confirm as btn--danger', async () => {
+  const danger = await ask();
+  const [cancel, confirm] = buttons();
+  expect(cancel.classList.contains('btn--primary')).toBe(false);
+  expect(cancel.classList.contains('btn--danger')).toBe(false);
+  expect(confirm.classList.contains('btn--danger')).toBe(true);
+  click('Giữ nguyên');
+  await danger.answer;
+  await settle();
+  const plain = await ask({ danger: false });
+  expect(buttons()[1].classList.contains('btn--primary')).toBe(true);
+  click('Giữ nguyên');
+  await plain.answer;
+});
