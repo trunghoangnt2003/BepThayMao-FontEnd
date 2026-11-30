@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { DishDto, MenuCategoryDto } from '@bepthaymao/api-client';
-import { Observable, of, Subject, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
 import { ShopAdminService } from '../data-access/shop-admin.service';
 import { DishesPage } from './dishes-page';
@@ -26,11 +26,11 @@ const dish: DishDto = {
   categoryInfo: categories[0],
 };
 
-const uploadDishImage = vi.fn<(file: File) => Observable<string>>();
+const uploadImage = vi.fn<ShopAdminService['uploadImage']>();
 const saveDish = vi.fn<ShopAdminService['saveDish']>();
 
 beforeEach(() => {
-  uploadDishImage.mockReset();
+  uploadImage.mockReset();
   saveDish.mockReset();
   saveDish.mockImplementation((_id, input) => of({ ...dish, ...input }));
   TestBed.configureTestingModule({
@@ -40,7 +40,7 @@ beforeEach(() => {
         useValue: {
           dishes: () => of([dish]),
           categories: () => of(categories),
-          uploadDishImage,
+          uploadImage,
           saveDish,
           deleteDish: vi.fn(),
         },
@@ -82,22 +82,29 @@ function submit(root: HTMLElement): void {
   root.querySelector('form')?.dispatchEvent(new Event('submit'));
 }
 
+const fresh = {
+  uploadKey: 'k1',
+  previewUrl: 'http://localhost:9000/staging/o/k1?X-Amz-Signature=s',
+};
+
+function preview(root: HTMLElement): string | null {
+  return root.querySelector('.image-preview img')?.getAttribute('src') ?? null;
+}
+
 describe('DishesPage image upload', () => {
-  it('uploads the picked file once and previews the server imageUrl without saving the dish', async () => {
-    uploadDishImage.mockReturnValue(of('/media/mon/abc.webp'));
+  it('uploads the picked file once and previews it from MinIO without saving the dish', async () => {
+    uploadImage.mockReturnValue(of(fresh));
     const { fixture, root } = await mountEditing();
     pick(root, image());
     await fixture.whenStable();
-    expect(uploadDishImage).toHaveBeenCalledTimes(1);
-    expect(root.querySelector<HTMLInputElement>('#d-img')?.value).toBe('/media/mon/abc.webp');
-    expect(root.querySelector('.image-preview img')?.getAttribute('src')).toBe(
-      '/media/mon/abc.webp',
-    );
+    expect(uploadImage).toHaveBeenCalledTimes(1);
+    expect(preview(root)).toBe(fresh.previewUrl);
+    expect(root.querySelector('#d-img')).toBeNull();
     expect(saveDish).not.toHaveBeenCalled();
   });
 
-  it('attaches the uploaded image to the dish only when the owner presses save', async () => {
-    uploadDishImage.mockReturnValue(of('/media/mon/abc.webp'));
+  it('attaches the uploaded image only when the owner presses save, by upload key', async () => {
+    uploadImage.mockReturnValue(of(fresh));
     const { fixture, root } = await mountEditing();
     pick(root, image());
     await fixture.whenStable();
@@ -105,11 +112,11 @@ describe('DishesPage image upload', () => {
     await fixture.whenStable();
     expect(saveDish).toHaveBeenCalledTimes(1);
     expect(saveDish.mock.calls[0][0]).toBe('d-1');
-    expect(saveDish.mock.calls[0][1].imageUrl).toBe('/media/mon/abc.webp');
+    expect(saveDish.mock.calls[0][1]).toMatchObject({ imageUploadKey: 'k1' });
   });
 
   it('keeps the old image when the panel is closed without saving', async () => {
-    uploadDishImage.mockReturnValue(of('/media/mon/abc.webp'));
+    uploadImage.mockReturnValue(of(fresh));
     const { fixture, root } = await mountEditing();
     pick(root, image());
     await fixture.whenStable();
@@ -118,7 +125,17 @@ describe('DishesPage image upload', () => {
     root.querySelector<HTMLButtonElement>('button.rowlink')?.click();
     await fixture.whenStable();
     expect(saveDish).not.toHaveBeenCalled();
-    expect(root.querySelector<HTMLInputElement>('#d-img')?.value).toBe('/images/mon/cu.jpg');
+    expect(preview(root)).toBe('/images/mon/cu.jpg');
+  });
+
+  it('saves without changing the image when none was picked', async () => {
+    const { fixture, root } = await mountEditing();
+    submit(root);
+    await fixture.whenStable();
+    expect(saveDish.mock.calls[0][1]).toMatchObject({
+      imageUrl: '/images/mon/cu.jpg',
+      imageUploadKey: null,
+    });
   });
 });
 
@@ -131,12 +148,12 @@ describe('DishesPage image checks and states', () => {
     const { fixture, root } = await mountEditing();
     pick(root, image('xoi.gif', 'image/gif'));
     await fixture.whenStable();
-    expect(uploadDishImage).not.toHaveBeenCalled();
+    expect(uploadImage).not.toHaveBeenCalled();
     expect(text(root, '[role="alert"]')).toBe('Chỉ nhận ảnh JPEG, PNG hoặc WebP.');
     const input = root.querySelector('#d-img-file');
     expect(input?.getAttribute('aria-describedby')).toContain('d-img-error');
     expect(input?.getAttribute('aria-invalid')).toBe('true');
-    expect(root.querySelector<HTMLInputElement>('#d-img')?.value).toBe('/images/mon/cu.jpg');
+    expect(preview(root)).toBe('/images/mon/cu.jpg');
   });
 
   it('blocks a file over 2 MiB without sending it', async () => {
@@ -144,20 +161,20 @@ describe('DishesPage image checks and states', () => {
     const big = new File([new Uint8Array(2_097_153)], 'lon.jpg', { type: 'image/jpeg' });
     pick(root, big);
     await fixture.whenStable();
-    expect(uploadDishImage).not.toHaveBeenCalled();
+    expect(uploadImage).not.toHaveBeenCalled();
     expect(text(root, '[role="alert"]')).toBe('Ảnh lớn hơn 2 MB. Chọn ảnh nhỏ hơn.');
   });
 
   it('shows a polite uploading status and locks save and the picker until it ends', async () => {
-    const pending = new Subject<string>();
-    uploadDishImage.mockReturnValue(pending);
+    const pending = new Subject<typeof fresh>();
+    uploadImage.mockReturnValue(pending);
     const { fixture, root } = await mountEditing();
     pick(root, image());
     await fixture.whenStable();
     expect(text(root, '.image-status[aria-live="polite"]')).toContain('Đang tải ảnh…');
     expect(root.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled).toBe(true);
     expect(root.querySelector<HTMLInputElement>('#d-img-file')?.disabled).toBe(true);
-    pending.next('/media/mon/abc.webp');
+    pending.next(fresh);
     pending.complete();
     await fixture.whenStable();
     expect(text(root, '.image-status')).toContain('Đã tải ảnh lên');
@@ -167,25 +184,25 @@ describe('DishesPage image checks and states', () => {
 });
 
 describe('DishesPage image failures and removal', () => {
-  it('shows the fixed Vietnamese sentence for a 415 and keeps the current image', async () => {
-    uploadDishImage.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 415 })));
+  it('shows the fixed Vietnamese sentence for a rejected image and keeps the current one', async () => {
+    uploadImage.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 400 })));
     const { fixture, root } = await mountEditing();
     pick(root, image());
     await fixture.whenStable();
-    expect(text(root, '[role="alert"]')).toBe('Chỉ nhận ảnh JPEG, PNG hoặc WebP.');
-    expect(root.querySelector<HTMLInputElement>('#d-img')?.value).toBe('/images/mon/cu.jpg');
+    expect(text(root, '[role="alert"]')).toBe('Ảnh không đọc được. Thử ảnh khác.');
+    expect(preview(root)).toBe('/images/mon/cu.jpg');
     expect(document.activeElement?.id).toBe('d-img-file');
   });
 
   it('adds the correlation id on a server failure, then clears it on the next good upload', async () => {
-    uploadDishImage.mockReturnValueOnce(
-      throwError(() => new HttpErrorResponse({ status: 500, error: { correlationId: 'abc-123' } })),
+    uploadImage.mockReturnValueOnce(
+      throwError(() => new HttpErrorResponse({ status: 503, error: { correlationId: 'abc-123' } })),
     );
     const { fixture, root } = await mountEditing();
     pick(root, image());
     await fixture.whenStable();
     expect(text(root, '[role="alert"]')).toContain('Mã lỗi: abc-123');
-    uploadDishImage.mockReturnValueOnce(of('/media/mon/abc.webp'));
+    uploadImage.mockReturnValueOnce(of(fresh));
     pick(root, image());
     await fixture.whenStable();
     expect(root.querySelector('[role="alert"]')).toBeNull();
@@ -200,12 +217,11 @@ describe('DishesPage image failures and removal', () => {
     if (!remove) throw new Error('Thiếu nút Bỏ ảnh');
     remove.click();
     await fixture.whenStable();
-    expect(root.querySelector<HTMLInputElement>('#d-img')?.value).toBe('');
     expect(root.querySelector('.image-preview')).toBeNull();
     expect(document.activeElement?.id).toBe('d-img-file');
     submit(root);
     await fixture.whenStable();
-    expect(saveDish.mock.calls[0][1].imageUrl).toBeNull();
+    expect(saveDish.mock.calls[0][1]).toMatchObject({ imageUrl: null, imageUploadKey: null });
   });
 });
 
@@ -266,7 +282,7 @@ describe('DishesPage empty menu', () => {
       useValue: {
         dishes: () => of([]),
         categories: () => of(categories),
-        uploadDishImage,
+        uploadImage,
         saveDish,
         deleteDish: vi.fn(),
       },

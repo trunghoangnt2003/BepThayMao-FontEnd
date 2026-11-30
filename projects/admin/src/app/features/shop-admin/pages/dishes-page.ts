@@ -1,34 +1,22 @@
 import { A11yModule } from '@angular/cdk/a11y';
 import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
-import {
-  afterNextRender,
-  Component,
-  computed,
-  DestroyRef,
-  ElementRef,
-  inject,
-  Injector,
-  signal,
-  viewChild,
-} from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { DishDto, DishInputRequest, MenuCategoryDto } from '@bepthaymao/api-client';
 import { toApiError } from '@bepthaymao/core';
 import { HlmBadge, HlmButton, HlmTableImports, HlmToggleGroupImports } from '@bepthaymao/ui';
-import { forkJoin, Subscription } from 'rxjs';
+import { forkJoin } from 'rxjs';
 import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
-import { IconComponent } from '../../../shared/icon/icon';
 import { LineIconComponent } from '../../../shared/icon/line-icon';
-import { checkDishImage, uploadErrorMessage } from '../data-access/dish-image-rules';
 import { CATEGORY_LABELS, formatVnd, ShopAdminService } from '../data-access/shop-admin.service';
+import { ImageChoice, ImagePicker } from './image-picker';
 
 const EMPTY_DISH = {
   name: '',
   description: '',
   price: 0,
   categoryId: '',
-  imageUrl: '',
   isFeatured: false,
   sortOrder: 0,
 };
@@ -41,7 +29,6 @@ function formValue(dish: DishDto | null): typeof EMPTY_DISH {
     description: dish.description ?? '',
     price: dish.price,
     categoryId: dish.categoryInfo?.id ?? '',
-    imageUrl: dish.imageUrl ?? '',
     isFeatured: dish.isFeatured,
     sortOrder: dish.sortOrder,
   };
@@ -55,12 +42,12 @@ function formValue(dish: DishDto | null): typeof EMPTY_DISH {
     HlmBadge,
     HlmTableImports,
     HlmToggleGroupImports,
-    IconComponent,
     LineIconComponent,
     A11yModule,
     CdkMenu,
     CdkMenuItem,
     CdkMenuTrigger,
+    ImagePicker,
   ],
   templateUrl: './dishes-page.html',
   styleUrls: ['./shop-admin.css', './filter-detail.css', './dish-image.css'],
@@ -70,7 +57,6 @@ export class DishesPage {
   private readonly service = inject(ShopAdminService);
   private readonly confirm = inject(ConfirmDialog);
   private readonly destroy = inject(DestroyRef);
-  private readonly injector = inject(Injector);
   /** Danh mục do chủ chuỗi tạo (kể cả nhóm ăn kèm), theo thứ tự hiển thị của server. */
   protected readonly categories = signal<readonly MenuCategoryDto[]>([]);
   protected readonly formatVnd = formatVnd;
@@ -88,31 +74,18 @@ export class DishesPage {
   protected readonly saving = signal(false);
   protected readonly formError = signal<string | null>(null);
   protected readonly message = signal('');
-  protected readonly imageState = signal<'idle' | 'uploading' | 'done' | 'error'>('idle');
-  protected readonly imageError = signal<string | null>(null);
-  private upload: Subscription | null = null;
-  private readonly imageFile = viewChild<ElementRef<HTMLInputElement>>('imageFile');
+  /** Ảnh chọn trong biểu mẫu đang mở (ADR-0022): giữ ảnh cũ, ảnh mới ở kho tạm, hoặc bỏ ảnh. */
+  protected readonly imageChoice = signal<ImageChoice>({ uploadKey: null, removed: false });
+  protected readonly imageBusy = signal(false);
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     name: [''],
     description: [''],
     price: [0],
     categoryId: [EMPTY_DISH.categoryId],
-    imageUrl: [''],
     isFeatured: [false],
     sortOrder: [0],
   });
-
-  private readonly imageUrl = toSignal(this.form.controls.imageUrl.valueChanges, {
-    initialValue: '',
-  });
-  /** Chỉ xem trước đường dẫn cùng origin (ảnh server đã mã hóa lại); không tải link ngoài, không đọc tệp thô. */
-  protected readonly previewUrl = computed(() => {
-    const url = this.imageUrl().trim();
-    return url.startsWith('/') && !url.startsWith('//') ? url : null;
-  });
-
-  protected readonly hasImage = computed(() => this.imageUrl().trim() !== '');
 
   constructor() {
     this.load();
@@ -135,7 +108,8 @@ export class DishesPage {
   }
 
   protected open(dish: DishDto | null): void {
-    this.resetImage();
+    this.imageChoice.set({ uploadKey: null, removed: false });
+    this.imageBusy.set(false);
     this.formError.set(null);
     const value = formValue(dish);
     this.form.reset({ ...value, categoryId: value.categoryId || (this.categories()[0]?.id ?? '') });
@@ -153,7 +127,9 @@ export class DishesPage {
       // Nhóm cũ (enum) vẫn bắt buộc trong hợp đồng; danh mục thật là categoryId.
       category: editing === 'new' ? 'XoiMan' : editing.category,
       categoryId: value.categoryId || null,
-      imageUrl: value.imageUrl.trim() || null,
+      // Ảnh cũ chỉ được giữ nguyên hoặc bỏ; ảnh mới đi qua imageUploadKey.
+      imageUrl: editing === 'new' || this.imageChoice().removed ? null : editing.imageUrl,
+      imageUploadKey: this.imageChoice().uploadKey,
       isFeatured: value.isFeatured,
       sortOrder: value.sortOrder,
     };
@@ -236,65 +212,13 @@ export class DishesPage {
   }
 
   protected close(): void {
-    this.resetImage();
     this.editing.set(null);
   }
 
-  /** Chọn ảnh: tải ngay lên server, nhưng chỉ điền ô đường dẫn; món chỉ đổi ảnh khi bấm Lưu món. */
-  protected onImagePicked(event: Event): void {
-    const input = event.target;
-    if (!(input instanceof HTMLInputElement)) return;
-    const file = input.files?.[0];
-    input.value = '';
-    if (!file) return;
-    this.upload?.unsubscribe();
-    const problem = checkDishImage(file);
-    if (problem) {
-      this.failImage(problem);
-      return;
-    }
-    this.imageError.set(null);
-    this.imageState.set('uploading');
-    this.upload = this.service
-      .uploadDishImage(file)
-      .pipe(takeUntilDestroyed(this.destroy))
-      .subscribe({
-        next: (url) => {
-          this.form.controls.imageUrl.setValue(url);
-          this.form.controls.imageUrl.markAsDirty();
-          this.imageState.set('done');
-          this.focusPicker();
-        },
-        error: (error: unknown) => {
-          this.failImage(uploadErrorMessage(error));
-          this.focusPicker();
-        },
-      });
-  }
-
-  /** Bỏ ảnh khỏi biểu mẫu; món chỉ mất ảnh khi bấm Lưu món. */
-  protected removeImage(): void {
-    this.resetImage();
-    this.form.controls.imageUrl.setValue('');
-    this.form.controls.imageUrl.markAsDirty();
-    this.imageFile()?.nativeElement.focus();
-  }
-
-  private failImage(message: string): void {
-    this.imageState.set('error');
-    this.imageError.set(message);
-  }
-
-  /** Ô chọn tệp bị khóa lúc đang tải nên mất focus; trả lại sau khi nó mở khóa. */
-  private focusPicker(): void {
-    afterNextRender(() => this.imageFile()?.nativeElement.focus(), { injector: this.injector });
-  }
-
-  private resetImage(): void {
-    this.upload?.unsubscribe();
-    this.upload = null;
-    this.imageState.set('idle');
-    this.imageError.set(null);
+  /** Ảnh đang lưu của món đang sửa, để bộ chọn ảnh xem trước. */
+  protected currentImage(): string | null {
+    const editing = this.editing();
+    return editing === null || editing === 'new' ? null : editing.imageUrl;
   }
 
   /** Tên danh mục của món; món cũ chưa gắn danh mục dùng nhãn nhóm cũ. */

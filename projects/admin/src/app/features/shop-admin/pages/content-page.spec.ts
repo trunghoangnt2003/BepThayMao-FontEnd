@@ -70,6 +70,7 @@ async function renderBanners() {
     content: vi.fn(() => of({ about: '' })),
     saveBanner: vi.fn(() => of(banner)),
     deleteBanner: vi.fn(() => of(undefined)),
+    uploadImage: vi.fn(() => of({ uploadKey: 'k9', previewUrl: 'http://minio/staging/o/k9?sig' })),
   };
   const confirm = { confirm: vi.fn(() => Promise.resolve(true)) };
   TestBed.configureTestingModule({
@@ -124,6 +125,39 @@ describe('ContentPage banner saves', () => {
     await fixture.whenStable();
     expect(html.querySelector('[role="alert"]')?.textContent).toContain('Nhập tiêu đề banner.');
     expect(toast.toasts()).toEqual([]);
+  });
+});
+
+describe('ContentPage banner image', () => {
+  it('uploads a banner image to MinIO and saves it by upload key', async () => {
+    const { actions, service, fixture, html } = await renderBanners();
+    actions.open(banner);
+    await fixture.whenStable();
+    const input = html.querySelector<HTMLInputElement>('#b-img-file');
+    if (!input) throw new Error('Thiếu ô chọn ảnh banner');
+    const file = new File([new Uint8Array([1])], 'banner.jpg', { type: 'image/jpeg' });
+    Object.defineProperty(input, 'files', { value: [file], configurable: true });
+    input.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(service.uploadImage).toHaveBeenCalledWith(file);
+    expect(html.querySelector('.image-preview img')?.getAttribute('src')).toBe(
+      'http://minio/staging/o/k9?sig',
+    );
+    actions.saveBanner();
+    expect(service.saveBanner).toHaveBeenCalledWith(
+      'a',
+      expect.objectContaining({ imageUploadKey: 'k9', imageUrl: null }),
+    );
+  });
+
+  it('keeps the current banner image when only the title changes', async () => {
+    const { actions, service } = await renderBanners();
+    actions.open({ ...banner, imageUrl: '/media/banner/cu.webp' });
+    actions.saveBanner();
+    expect(service.saveBanner).toHaveBeenCalledWith(
+      'a',
+      expect.objectContaining({ imageUrl: '/media/banner/cu.webp', imageUploadKey: null }),
+    );
   });
 });
 

@@ -6,6 +6,7 @@ import { toApiError } from '@bepthaymao/core';
 import { ToastService, HlmButton, HlmTableImports } from '@bepthaymao/ui';
 import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
 import { ShopAdminService } from '../data-access/shop-admin.service';
+import { ImageChoice, ImagePicker } from './image-picker';
 
 function toInput(banner: BannerDto, changes: Partial<BannerInputRequest> = {}): BannerInputRequest {
   return {
@@ -21,7 +22,7 @@ function toInput(banner: BannerDto, changes: Partial<BannerInputRequest> = {}): 
 
 @Component({
   selector: 'adm-content-page',
-  imports: [ReactiveFormsModule, HlmButton, HlmTableImports],
+  imports: [ReactiveFormsModule, HlmButton, HlmTableImports, ImagePicker],
   templateUrl: './content-page.html',
   styleUrl: './shop-admin.css',
 })
@@ -37,6 +38,9 @@ export class ContentPage {
   protected readonly editing = signal<BannerDto | 'new' | null>(null);
   protected readonly message = signal('');
   protected readonly formError = signal<string | null>(null);
+  /** Ảnh chọn trong biểu mẫu banner đang mở (ADR-0022). */
+  protected readonly imageChoice = signal<ImageChoice>({ uploadKey: null, removed: false });
+  protected readonly imageBusy = signal(false);
   protected readonly bannerForm = this.fb.group({ title: [''], body: [''], isActive: [true] });
   protected readonly aboutForm = this.fb.group({ about: [''] });
 
@@ -70,6 +74,8 @@ export class ContentPage {
 
   protected open(banner: BannerDto | null): void {
     this.formError.set(null);
+    this.imageChoice.set({ uploadKey: null, removed: false });
+    this.imageBusy.set(false);
     this.bannerForm.reset({
       title: banner?.title ?? '',
       body: banner?.body ?? '',
@@ -80,6 +86,11 @@ export class ContentPage {
 
   protected close(): void {
     this.editing.set(null);
+  }
+
+  protected currentImage(): string | null {
+    const editing = this.editing();
+    return editing === null || editing === 'new' ? null : (editing.imageUrl ?? null);
   }
 
   protected saveBanner(): void {
@@ -102,6 +113,8 @@ export class ContentPage {
       title: value.title.trim(),
       body: value.body.trim() || null,
       isActive: value.isActive,
+      imageUrl: editing === 'new' || this.imageChoice().removed ? null : (editing.imageUrl ?? null),
+      imageUploadKey: this.imageChoice().uploadKey,
     };
     this.service
       .saveBanner(editing === 'new' ? null : editing.id, input)

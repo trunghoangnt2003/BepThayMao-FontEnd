@@ -70,6 +70,14 @@ describe('ShopAdminService', () => {
   });
 });
 
+const presigned = {
+  uploadUrl: 'https://quan.example/staging',
+  fields: { key: 'abc/1', 'Content-Type': 'image/png', Policy: 'p' },
+  previewUrl: 'https://quan.example/staging/abc/1?X-Amz-Signature=s',
+  uploadKey: 'abc/1',
+  expiresAt: '2026-11-30T10:10:00Z',
+};
+
 describe('ShopAdminService dish image upload', () => {
   let http: HttpTestingController;
   let service: ShopAdminService;
@@ -90,20 +98,38 @@ describe('ShopAdminService dish image upload', () => {
     http.verify();
   });
 
-  it('uploads a dish image as multipart "file" and returns the server imageUrl', () => {
-    const file = new File([new Uint8Array([1, 2, 3])], 'xoi.jpg', { type: 'image/jpeg' });
-    let imageUrl = '';
-    service.uploadDishImage(file).subscribe((url) => {
-      imageUrl = url;
+  it('presigns, posts the file straight to MinIO without the session token and returns the upload key', () => {
+    const file = new File([new Uint8Array([1, 2, 3])], 'xoi.png', { type: 'image/png' });
+    let uploaded: unknown = null;
+    service.uploadImage(file).subscribe((value) => {
+      uploaded = value;
     });
-    const request = http.expectOne('/api/v1/owner/dish-images');
-    expect(request.request.method).toBe('POST');
-    expect(request.request.body).toBeInstanceOf(FormData);
-    const sent = (request.request.body as FormData).get('file');
-    expect(sent).toBeInstanceOf(File);
-    expect((sent as File).name).toBe('xoi.jpg');
-    request.flush({ imageUrl: '/media/mon/abc.webp' });
-    expect(imageUrl).toBe('/media/mon/abc.webp');
+    const presign = http.expectOne('/api/v1/owner/media/uploads');
+    expect(presign.request.body).toEqual({ contentType: 'image/png' });
+    presign.flush(presigned);
+    const post = http.expectOne('https://quan.example/staging');
+    expect(post.request.method).toBe('POST');
+    expect(post.request.headers.has('Authorization')).toBe(false);
+    const form = post.request.body as FormData;
+    expect([...form.keys()]).toEqual(['key', 'Content-Type', 'Policy', 'file']);
+    expect(form.get('file')).toBe(file);
+    post.flush('', { status: 204, statusText: 'No Content' });
+    expect(uploaded).toEqual({ uploadKey: 'abc/1', previewUrl: presigned.previewUrl });
+  });
+
+  it('reports a MinIO policy rejection as an unreadable image, not as a sign-in problem', () => {
+    const file = new File([new Uint8Array([1])], 'x.png', { type: 'image/png' });
+    let status = 0;
+    service.uploadImage(file).subscribe({
+      error: (error: { status: number }) => {
+        status = error.status;
+      },
+    });
+    http.expectOne('/api/v1/owner/media/uploads').flush(presigned);
+    http
+      .expectOne('https://quan.example/staging')
+      .flush('', { status: 403, statusText: 'Forbidden' });
+    expect(status).toBe(400);
   });
 });
 

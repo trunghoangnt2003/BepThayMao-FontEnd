@@ -54,6 +54,8 @@ import type {
   PermissionDefinition,
   PolicyDto,
   PolicyInputRequest,
+  PresignUploadRequest,
+  PresignedUploadDto,
   ResetManagerPasswordRequest,
   ResetStaffPasswordRequest,
   ShopContentDto,
@@ -62,9 +64,7 @@ import type {
   StaffRoleRequest,
   TelegramConnectionDto,
   TelegramLinkedUserDto,
-  UpdateStaffRequest,
-  UploadDishImageBody,
-  UploadedImageDto
+  UpdateStaffRequest
 } from '../../models';
 
 import type {
@@ -1200,45 +1200,6 @@ export class OwnerService {
     );
   }
 /**
- * Máy chủ kiểm định dạng bằng nội dung, bỏ EXIF, chuyển WebP, tự đặt tên; ảnh chỉ gắn vào món khi lưu món với imageUrl.
- * @summary Tải ảnh món (JPEG, PNG, WebP, tối đa 2 MB)
- */
- uploadDishImage<TData = UploadedImageDto>(uploadDishImageBody: UploadDishImageBody, options?: HttpClientBodyOptions): Observable<TData>;
- uploadDishImage<TData = UploadedImageDto>(uploadDishImageBody: UploadDishImageBody, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
- uploadDishImage<TData = UploadedImageDto>(uploadDishImageBody: UploadDishImageBody, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
-  uploadDishImage<TData = UploadedImageDto>(
-    uploadDishImageBody: UploadDishImageBody, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {const formData = new FormData();
-formData.append(`file`, uploadDishImageBody.file);
-
-    if (options?.observe === 'events') {
-      return this.http.post<TData>(
-      `/api/v1/owner/dish-images`,
-      formData,{
-        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
-        observe: 'events',
-      }
-    );
-    }
-
-    if (options?.observe === 'response') {
-      return this.http.post<TData>(
-      `/api/v1/owner/dish-images`,
-      formData,{
-        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
-        observe: 'response',
-      }
-    );
-    }
-
-    return this.http.post<TData>(
-      `/api/v1/owner/dish-images`,
-      formData,{
-        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
-        observe: 'body',
-      }
-    );
-  }
-/**
  * Sửa, bật/tắt hoặc đổi thứ tự banner
  * @summary Sửa, bật/tắt hoặc đổi thứ tự banner
  */
@@ -1575,6 +1536,43 @@ formData.append(`file`, uploadDishImageBody.file);
     );
   }
 /**
+ * Trình duyệt POST tệp thẳng lên uploadUrl kèm fields; ảnh chỉ thành công khai khi lưu món/banner với imageUploadKey.
+ * @summary Xin presigned POST để tải ảnh lên kho tạm (JPEG, PNG, WebP, tối đa 2 MB)
+ */
+ presignMediaUpload<TData = PresignedUploadDto>(presignUploadRequest: PresignUploadRequest, options?: HttpClientBodyOptions): Observable<TData>;
+ presignMediaUpload<TData = PresignedUploadDto>(presignUploadRequest: PresignUploadRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ presignMediaUpload<TData = PresignedUploadDto>(presignUploadRequest: PresignUploadRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  presignMediaUpload<TData = PresignedUploadDto>(
+    presignUploadRequest: PresignUploadRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.post<TData>(
+      `/api/v1/owner/media/uploads`,
+      presignUploadRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.post<TData>(
+      `/api/v1/owner/media/uploads`,
+      presignUploadRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.post<TData>(
+      `/api/v1/owner/media/uploads`,
+      presignUploadRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
  * Chỉ trả cơ sở của Owner đang đăng nhập, kèm trạng thái kết nối và mô tả lỗi đã làm sạch (không chứa token).
  * @summary Cơ sở, group Telegram, trạng thái và lỗi gần nhất
  */
@@ -1851,7 +1849,6 @@ export type ListOwnerBranchDishesClientResult = NonNullable<BranchDishDto[]>
 export type SetOwnerDishAvailabilityClientResult = NonNullable<BranchDishDto>
 export type ListOwnerBannersClientResult = NonNullable<BannerDto[]>
 export type CreateOwnerBannerClientResult = NonNullable<BannerDto>
-export type UploadDishImageClientResult = NonNullable<UploadedImageDto>
 export type UpdateOwnerBannerClientResult = NonNullable<BannerDto>
 export type DeleteOwnerBannerClientResult = NonNullable<void>
 export type UpdateOwnerAboutClientResult = NonNullable<ShopContentDto>
@@ -1861,6 +1858,7 @@ export type UpdateOwnerPolicyClientResult = NonNullable<PolicyDto>
 export type ListOwnerCategoriesClientResult = NonNullable<MenuCategoryDto[]>
 export type CreateOwnerCategoryClientResult = NonNullable<MenuCategoryDto>
 export type UpdateOwnerCategoryClientResult = NonNullable<MenuCategoryDto>
+export type PresignMediaUploadClientResult = NonNullable<PresignedUploadDto>
 export type ListTelegramConnectionsClientResult = NonNullable<TelegramConnectionDto[]>
 export type ListTelegramDiscoveredChatsClientResult = NonNullable<DiscoveredChatDto[]>
 export type LinkBranchTelegramClientResult = NonNullable<TelegramConnectionDto>

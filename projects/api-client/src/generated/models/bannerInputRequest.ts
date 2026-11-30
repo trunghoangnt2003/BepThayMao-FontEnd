@@ -16,4 +16,6 @@ export interface BannerInputRequest {
   imageUrl?: string | null;
   /** @nullable */
   linkDishId?: string | null;
+  /** @nullable */
+  imageUploadKey?: string | null;
 }
