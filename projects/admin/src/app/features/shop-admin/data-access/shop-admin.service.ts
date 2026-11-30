@@ -1,3 +1,4 @@
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import {
   BannerDto,
@@ -23,7 +24,13 @@ import {
 } from '@bepthaymao/api-client';
 import { ManagerService, OwnerService, ShopService } from '@bepthaymao/api-client/endpoints';
 import { AccessTokenStore } from '@bepthaymao/core';
-import { forkJoin, map, Observable, of } from 'rxjs';
+import { catchError, forkJoin, map, Observable, of, switchMap, throwError } from 'rxjs';
+
+/** Ảnh đã nằm ở kho tạm: key để gửi khi lưu, link xem trước có hạn. */
+export interface UploadedImage {
+  readonly uploadKey: string;
+  readonly previewUrl: string;
+}
 
 /** Một cơ sở và tình trạng còn món của nó (bảng món × cơ sở của Owner). */
 export interface BranchStock {
@@ -41,6 +48,7 @@ export class ShopAdminService {
   private readonly manager = inject(ManagerService);
   private readonly store = inject(AccessTokenStore);
   private readonly shop = inject(ShopService);
+  private readonly http = inject(HttpClient);
 
   isOwner(): boolean {
     return this.store.session()?.role === 'Owner';
@@ -128,9 +136,23 @@ export class ShopAdminService {
     return this.owner.deleteOwnerDish(id);
   }
 
-  /** Tải ảnh món lên server (Owner). Server kiểm lại nội dung, mã hóa WebP và trả đường dẫn ảnh. */
-  uploadDishImage(file: File): Observable<string> {
-    return this.owner.uploadDishImage({ file }).pipe(map((uploaded) => uploaded.imageUrl));
+  /**
+   * Tải ảnh lên kho tạm MinIO bằng presigned POST (ADR-0022): không qua api, không gắn token đăng nhập.
+   * Ảnh chỉ thành công khai khi lưu món/banner với `imageUploadKey`; `previewUrl` là presigned GET hết hạn sau 10 phút.
+   */
+  uploadImage(file: File): Observable<UploadedImage> {
+    return this.owner.presignMediaUpload({ contentType: file.type }).pipe(
+      switchMap((presign) => {
+        const form = new FormData();
+        for (const [name, value] of Object.entries(presign.fields)) form.append(name, value);
+        form.append('file', file);
+        return this.http.post(presign.uploadUrl, form, { responseType: 'text' }).pipe(
+          // MinIO từ chối theo policy (sai loại, quá cỡ, hết hạn): báo như ảnh không hợp lệ, không phải lỗi đăng nhập.
+          catchError(() => throwError(() => new HttpErrorResponse({ status: 400 }))),
+          map(() => ({ uploadKey: presign.uploadKey, previewUrl: presign.previewUrl })),
+        );
+      }),
+    );
   }
 
   banners(): Observable<BannerDto[]> {
