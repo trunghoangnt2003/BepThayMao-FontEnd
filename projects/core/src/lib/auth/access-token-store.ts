@@ -2,7 +2,7 @@ import { computed, Injectable, signal } from '@angular/core';
 
 export interface AdminSession {
   readonly identifier: string;
-  readonly role: 'Owner' | 'BranchManager';
+  readonly role: 'Owner' | 'BranchManager' | 'BranchStaff';
 }
 
 @Injectable({ providedIn: 'root' })

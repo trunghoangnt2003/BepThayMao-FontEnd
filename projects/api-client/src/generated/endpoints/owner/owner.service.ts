@@ -30,9 +30,11 @@ import type {
   BranchDishDto,
   BranchOwnerSettingsRequest,
   BranchResponse,
+  CategoryInputRequest,
   ChangeOrderStatusRequest,
   ConfirmPaymentRequest,
   CreateBranchRequest,
+  CreateStaffRequest,
   DiscoveredChatDto,
   DishAvailabilityRequest,
   DishDto,
@@ -43,17 +45,24 @@ import type {
   ListOwnerNotificationsParams,
   ListOwnerOrdersParams,
   ListOwnerPaymentsParams,
+  MenuCategoryDto,
   NotificationDto,
   OrderDto,
   OverviewDto,
   OwnerLegalDto,
   PaymentView,
+  PermissionDefinition,
   PolicyDto,
   PolicyInputRequest,
   ResetManagerPasswordRequest,
+  ResetStaffPasswordRequest,
   ShopContentDto,
+  StaffAccountDto,
+  StaffRoleDto,
+  StaffRoleRequest,
   TelegramConnectionDto,
   TelegramLinkedUserDto,
+  UpdateStaffRequest,
   UploadDishImageBody,
   UploadedImageDto
 } from '../../models';
@@ -406,6 +415,305 @@ export class OwnerService {
     ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
         params: filteredParams,}
+    );
+  }
+/**
+ * Chỉ cấp quyền thuộc catalog này.
+ * @summary Danh sách quyền được hệ thống hỗ trợ
+ */
+ getPermissionCatalog<TData = PermissionDefinition[]>( options?: HttpClientBodyOptions): Observable<TData>;
+ getPermissionCatalog<TData = PermissionDefinition[]>( options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ getPermissionCatalog<TData = PermissionDefinition[]>( options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  getPermissionCatalog<TData = PermissionDefinition[]>(
+     options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.get<TData>(
+      `/api/v1/owner/permissions`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get<TData>(
+      `/api/v1/owner/permissions`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.get<TData>(
+      `/api/v1/owner/permissions`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
+ * Vai trò tuỳ chỉnh có ID ổn định, tên có thể đổi.
+ * @summary Vai trò của chuỗi và vai trò Admin được bảo vệ
+ */
+ listStaffRoles<TData = StaffRoleDto[]>( options?: HttpClientBodyOptions): Observable<TData>;
+ listStaffRoles<TData = StaffRoleDto[]>( options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ listStaffRoles<TData = StaffRoleDto[]>( options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  listStaffRoles<TData = StaffRoleDto[]>(
+     options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.get<TData>(
+      `/api/v1/owner/roles`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get<TData>(
+      `/api/v1/owner/roles`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.get<TData>(
+      `/api/v1/owner/roles`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
+ * Không cấp quyền vượt quyền hiện có của người thực hiện.
+ * @summary Tạo vai trò tuỳ chỉnh
+ */
+ createStaffRole<TData = StaffRoleDto>(staffRoleRequest: StaffRoleRequest, options?: HttpClientBodyOptions): Observable<TData>;
+ createStaffRole<TData = StaffRoleDto>(staffRoleRequest: StaffRoleRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ createStaffRole<TData = StaffRoleDto>(staffRoleRequest: StaffRoleRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  createStaffRole<TData = StaffRoleDto>(
+    staffRoleRequest: StaffRoleRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.post<TData>(
+      `/api/v1/owner/roles`,
+      staffRoleRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.post<TData>(
+      `/api/v1/owner/roles`,
+      staffRoleRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.post<TData>(
+      `/api/v1/owner/roles`,
+      staffRoleRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
+ * Không sửa Admin; quyền thu hồi có hiệu lực với phiên cũ.
+ * @summary Đổi tên và quyền của vai trò
+ */
+ updateStaffRole<TData = StaffRoleDto>(roleId: string,
+    staffRoleRequest: StaffRoleRequest, options?: HttpClientBodyOptions): Observable<TData>;
+ updateStaffRole<TData = StaffRoleDto>(roleId: string,
+    staffRoleRequest: StaffRoleRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ updateStaffRole<TData = StaffRoleDto>(roleId: string,
+    staffRoleRequest: StaffRoleRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  updateStaffRole<TData = StaffRoleDto>(
+    roleId: string,
+    staffRoleRequest: StaffRoleRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.put<TData>(
+      `/api/v1/owner/roles/${roleId}`,
+      staffRoleRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.put<TData>(
+      `/api/v1/owner/roles/${roleId}`,
+      staffRoleRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.put<TData>(
+      `/api/v1/owner/roles/${roleId}`,
+      staffRoleRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
+ * Không trả mật khẩu hoặc hash mật khẩu.
+ * @summary Tài khoản trong phạm vi được quản trị
+ */
+ listStaffAccounts<TData = StaffAccountDto[]>( options?: HttpClientBodyOptions): Observable<TData>;
+ listStaffAccounts<TData = StaffAccountDto[]>( options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ listStaffAccounts<TData = StaffAccountDto[]>( options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  listStaffAccounts<TData = StaffAccountDto[]>(
+     options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.get<TData>(
+      `/api/v1/owner/staff`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get<TData>(
+      `/api/v1/owner/staff`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.get<TData>(
+      `/api/v1/owner/staff`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
+ * Role và cơ sở phải cùng chuỗi, trong quyền của người thực hiện.
+ * @summary Tạo tài khoản và giao một hoặc nhiều cơ sở
+ */
+ createStaffAccount<TData = StaffAccountDto>(createStaffRequest: CreateStaffRequest, options?: HttpClientBodyOptions): Observable<TData>;
+ createStaffAccount<TData = StaffAccountDto>(createStaffRequest: CreateStaffRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ createStaffAccount<TData = StaffAccountDto>(createStaffRequest: CreateStaffRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  createStaffAccount<TData = StaffAccountDto>(
+    createStaffRequest: CreateStaffRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.post<TData>(
+      `/api/v1/owner/staff`,
+      createStaffRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.post<TData>(
+      `/api/v1/owner/staff`,
+      createStaffRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.post<TData>(
+      `/api/v1/owner/staff`,
+      createStaffRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
+ * Thu hồi phiên cũ khi phân công thay đổi; không sửa tài khoản chủ chuỗi.
+ * @summary Phân công, đổi vai trò, khoá hoặc mở tài khoản
+ */
+ updateStaffAccount<TData = StaffAccountDto>(userId: string,
+    updateStaffRequest: UpdateStaffRequest, options?: HttpClientBodyOptions): Observable<TData>;
+ updateStaffAccount<TData = StaffAccountDto>(userId: string,
+    updateStaffRequest: UpdateStaffRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ updateStaffAccount<TData = StaffAccountDto>(userId: string,
+    updateStaffRequest: UpdateStaffRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  updateStaffAccount<TData = StaffAccountDto>(
+    userId: string,
+    updateStaffRequest: UpdateStaffRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.put<TData>(
+      `/api/v1/owner/staff/${userId}`,
+      updateStaffRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.put<TData>(
+      `/api/v1/owner/staff/${userId}`,
+      updateStaffRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.put<TData>(
+      `/api/v1/owner/staff/${userId}`,
+      updateStaffRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
+ * Thu hồi JWT và refresh session cũ; không chọn tài khoản theo cơ sở.
+ * @summary Đặt lại mật khẩu một tài khoản cụ thể
+ */
+ resetStaffPassword<TData = void>(userId: string,
+    resetStaffPasswordRequest: ResetStaffPasswordRequest, options?: HttpClientBodyOptions): Observable<TData>;
+ resetStaffPassword<TData = void>(userId: string,
+    resetStaffPasswordRequest: ResetStaffPasswordRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ resetStaffPassword<TData = void>(userId: string,
+    resetStaffPasswordRequest: ResetStaffPasswordRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  resetStaffPassword<TData = void>(
+    userId: string,
+    resetStaffPasswordRequest: ResetStaffPasswordRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.post<TData>(
+      `/api/v1/owner/staff/${userId}/reset-password`,
+      resetStaffPasswordRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.post<TData>(
+      `/api/v1/owner/staff/${userId}/reset-password`,
+      resetStaffPasswordRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.post<TData>(
+      `/api/v1/owner/staff/${userId}/reset-password`,
+      resetStaffPasswordRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
     );
   }
 /**
@@ -1155,6 +1463,118 @@ formData.append(`file`, uploadDishImageBody.file);
     );
   }
 /**
+ * Chỉ danh mục thuộc chuỗi được cấp quyền.
+ * @summary Danh mục của chuỗi, kể cả danh mục ẩn
+ */
+ listOwnerCategories<TData = MenuCategoryDto[]>( options?: HttpClientBodyOptions): Observable<TData>;
+ listOwnerCategories<TData = MenuCategoryDto[]>( options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ listOwnerCategories<TData = MenuCategoryDto[]>( options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  listOwnerCategories<TData = MenuCategoryDto[]>(
+     options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.get<TData>(
+      `/api/v1/owner/menu/categories`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get<TData>(
+      `/api/v1/owner/menu/categories`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.get<TData>(
+      `/api/v1/owner/menu/categories`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
+ * Không tạo thêm danh mục đặc biệt qua API này.
+ * @summary Thêm danh mục thường
+ */
+ createOwnerCategory<TData = MenuCategoryDto>(categoryInputRequest: CategoryInputRequest, options?: HttpClientBodyOptions): Observable<TData>;
+ createOwnerCategory<TData = MenuCategoryDto>(categoryInputRequest: CategoryInputRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ createOwnerCategory<TData = MenuCategoryDto>(categoryInputRequest: CategoryInputRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  createOwnerCategory<TData = MenuCategoryDto>(
+    categoryInputRequest: CategoryInputRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.post<TData>(
+      `/api/v1/owner/menu/categories`,
+      categoryInputRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.post<TData>(
+      `/api/v1/owner/menu/categories`,
+      categoryInputRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.post<TData>(
+      `/api/v1/owner/menu/categories`,
+      categoryInputRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
+ * Không đổi chức năng nhóm ăn kèm khi đổi tên; không cho ẩn nhóm đặc biệt.
+ * @summary Sửa tên, thứ tự hoặc hiển thị danh mục
+ */
+ updateOwnerCategory<TData = MenuCategoryDto>(categoryId: string,
+    categoryInputRequest: CategoryInputRequest, options?: HttpClientBodyOptions): Observable<TData>;
+ updateOwnerCategory<TData = MenuCategoryDto>(categoryId: string,
+    categoryInputRequest: CategoryInputRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ updateOwnerCategory<TData = MenuCategoryDto>(categoryId: string,
+    categoryInputRequest: CategoryInputRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  updateOwnerCategory<TData = MenuCategoryDto>(
+    categoryId: string,
+    categoryInputRequest: CategoryInputRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.put<TData>(
+      `/api/v1/owner/menu/categories/${categoryId}`,
+      categoryInputRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.put<TData>(
+      `/api/v1/owner/menu/categories/${categoryId}`,
+      categoryInputRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.put<TData>(
+      `/api/v1/owner/menu/categories/${categoryId}`,
+      categoryInputRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
  * Chỉ trả cơ sở của Owner đang đăng nhập, kèm trạng thái kết nối và mô tả lỗi đã làm sạch (không chứa token).
  * @summary Cơ sở, group Telegram, trạng thái và lỗi gần nhất
  */
@@ -1410,6 +1830,14 @@ export type GetOwnerOverviewClientResult = NonNullable<OverviewDto>
 export type ConfirmOrderPaymentClientResult = NonNullable<OrderDto>
 export type ListOwnerPaymentsClientResult = NonNullable<PaymentView[]>
 export type ListOwnerNotificationsClientResult = NonNullable<NotificationDto[]>
+export type GetPermissionCatalogClientResult = NonNullable<PermissionDefinition[]>
+export type ListStaffRolesClientResult = NonNullable<StaffRoleDto[]>
+export type CreateStaffRoleClientResult = NonNullable<StaffRoleDto>
+export type UpdateStaffRoleClientResult = NonNullable<StaffRoleDto>
+export type ListStaffAccountsClientResult = NonNullable<StaffAccountDto[]>
+export type CreateStaffAccountClientResult = NonNullable<StaffAccountDto>
+export type UpdateStaffAccountClientResult = NonNullable<StaffAccountDto>
+export type ResetStaffPasswordClientResult = NonNullable<void>
 export type ListOwnerBranchesClientResult = NonNullable<BranchResponse[]>
 export type CreateOwnerBranchClientResult = NonNullable<BranchResponse>
 export type GetOwnerBranchClientResult = NonNullable<BranchResponse>
@@ -1430,6 +1858,9 @@ export type UpdateOwnerAboutClientResult = NonNullable<ShopContentDto>
 export type GetOwnerLegalClientResult = NonNullable<OwnerLegalDto>
 export type UpdateOwnerLegalClientResult = NonNullable<OwnerLegalDto>
 export type UpdateOwnerPolicyClientResult = NonNullable<PolicyDto>
+export type ListOwnerCategoriesClientResult = NonNullable<MenuCategoryDto[]>
+export type CreateOwnerCategoryClientResult = NonNullable<MenuCategoryDto>
+export type UpdateOwnerCategoryClientResult = NonNullable<MenuCategoryDto>
 export type ListTelegramConnectionsClientResult = NonNullable<TelegramConnectionDto[]>
 export type ListTelegramDiscoveredChatsClientResult = NonNullable<DiscoveredChatDto[]>
 export type LinkBranchTelegramClientResult = NonNullable<TelegramConnectionDto>

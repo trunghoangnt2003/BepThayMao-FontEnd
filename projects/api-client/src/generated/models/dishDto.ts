@@ -6,6 +6,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { DishCategory } from './dishCategory';
+import type { MenuCategoryDto } from './menuCategoryDto';
 
 export interface DishDto {
   id: string;
@@ -20,4 +21,5 @@ export interface DishDto {
   sortOrder: number;
   orderCount: number;
   unavailableBranchCount: number;
+  categoryInfo?: null | MenuCategoryDto;
 }

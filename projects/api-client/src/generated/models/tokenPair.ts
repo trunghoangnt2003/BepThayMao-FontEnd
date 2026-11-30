@@ -5,6 +5,7 @@
  * API công khai nhận đơn đa cơ sở. Phiên bản nằm trong đường dẫn (/api/v1).
  * OpenAPI spec version: 1.0.0
  */
+import type { StaffAccessDto } from './staffAccessDto';
 import type { UserRole } from './userRole';
 
 export interface TokenPair {
@@ -12,4 +13,5 @@ export interface TokenPair {
   expiresIn: number;
   role: UserRole;
   identifier: string;
+  access?: null | StaffAccessDto;
 }

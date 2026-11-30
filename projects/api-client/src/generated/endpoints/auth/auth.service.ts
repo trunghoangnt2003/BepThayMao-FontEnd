@@ -25,6 +25,7 @@ import type {
 
 import type {
   LoginRequest,
+  StaffAccessDto,
   TokenPair
 } from '../../models';
 
@@ -192,8 +193,43 @@ export class AuthService {
       }
     );
   }
+/**
+ * Không lấy quyền từ tên vai trò; server kiểm lại mỗi request.
+ * @summary Quyền và phạm vi cơ sở hiện hành
+ */
+ getMyStaffAccess<TData = StaffAccessDto>( options?: HttpClientBodyOptions): Observable<TData>;
+ getMyStaffAccess<TData = StaffAccessDto>( options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ getMyStaffAccess<TData = StaffAccessDto>( options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  getMyStaffAccess<TData = StaffAccessDto>(
+     options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.get<TData>(
+      `/api/v1/me/access`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get<TData>(
+      `/api/v1/me/access`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.get<TData>(
+      `/api/v1/me/access`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
 };
 
 export type LoginClientResult = NonNullable<TokenPair>
 export type RefreshTokenClientResult = NonNullable<TokenPair>
 export type LogoutClientResult = NonNullable<void>
+export type GetMyStaffAccessClientResult = NonNullable<StaffAccessDto>

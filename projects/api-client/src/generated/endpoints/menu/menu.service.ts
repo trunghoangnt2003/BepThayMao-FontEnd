@@ -24,6 +24,7 @@ import type {
 } from 'rxjs';
 
 import type {
+  MenuCategoryDto,
   MenuDishDetailDto,
   MenuDishDto
 } from '../../models';
@@ -149,7 +150,42 @@ export class MenuService {
       }
     );
   }
+/**
+ * Tên hiển thị không quyết định chức năng ăn kèm; dùng isAddon.
+ * @summary Danh mục đang hiển thị, gồm nhóm đồ ăn kèm
+ */
+ getMenuCategories<TData = MenuCategoryDto[]>( options?: HttpClientBodyOptions): Observable<TData>;
+ getMenuCategories<TData = MenuCategoryDto[]>( options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ getMenuCategories<TData = MenuCategoryDto[]>( options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  getMenuCategories<TData = MenuCategoryDto[]>(
+     options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.get<TData>(
+      `/api/v1/menu/categories`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get<TData>(
+      `/api/v1/menu/categories`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.get<TData>(
+      `/api/v1/menu/categories`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
 };
 
 export type GetMenuClientResult = NonNullable<MenuDishDto[]>
 export type GetMenuDishClientResult = NonNullable<MenuDishDetailDto>
+export type GetMenuCategoriesClientResult = NonNullable<MenuCategoryDto[]>

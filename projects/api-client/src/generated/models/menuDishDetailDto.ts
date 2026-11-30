@@ -6,6 +6,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { DishCategory } from './dishCategory';
+import type { MenuCategoryDto } from './menuCategoryDto';
 import type { MenuDishBranchDto } from './menuDishBranchDto';
 
 export interface MenuDishDetailDto {
@@ -21,4 +22,5 @@ export interface MenuDishDetailDto {
   orderCount: number;
   unavailableBranchIds: string[];
   branches: MenuDishBranchDto[];
+  categoryInfo?: null | MenuCategoryDto;
 }
