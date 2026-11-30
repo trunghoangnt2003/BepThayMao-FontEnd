@@ -91,8 +91,11 @@ describe('App sidebar', () => {
       'Đơn hàng',
       'Còn món',
       'Thực đơn',
+      'Danh mục',
       'Giới thiệu quán',
       'Cơ sở',
+      'Tài khoản',
+      'Vai trò',
       'Liên kết bên thứ 3',
       'Pháp lý và chính sách',
     ]);

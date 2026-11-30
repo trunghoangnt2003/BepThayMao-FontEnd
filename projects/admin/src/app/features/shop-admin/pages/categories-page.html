@@ -1,0 +1,140 @@
+<div class="head">
+  <div>
+    <h1 tabindex="-1">Danh mục</h1>
+    <p>Nhóm món khách thấy trên thực đơn, theo thứ tự hiển thị. Nhóm ăn kèm luôn có đúng một.</p>
+  </div>
+  <button hlmBtn type="button" (click)="open(null)">
+    <adm-line-icon name="plus" />Thêm danh mục
+  </button>
+</div>
+
+<div class="panel hlm-card">
+  @switch (state()) {
+    @case ('loading') {
+      <p class="empty status">Đang tải danh mục…</p>
+    }
+    @case ('error') {
+      <div class="error" role="alert">
+        <p>Không tải được danh mục. Kiểm tra mạng rồi thử lại.</p>
+        <button hlmBtn variant="outline" type="button" (click)="load()">Thử lại</button>
+      </div>
+    }
+    @default {
+      @if (categories().length === 0) {
+        <div class="empty">
+          <h2>Chưa có danh mục</h2>
+          <p class="meta">Thêm danh mục để xếp món trên thực đơn.</p>
+        </div>
+      } @else {
+        <div hlmTableContainer>
+          <table hlmTable [stack]="true">
+            <thead>
+              <tr>
+                <th scope="col">Danh mục</th>
+                <th scope="col" class="right">Thứ tự</th>
+                <th scope="col">Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (category of categories(); track category.id) {
+                <tr [attr.data-state]="isEditing(category) ? 'selected' : null">
+                  <th scope="row" data-span="full">
+                    <button type="button" class="rowlink" (click)="open(category)">
+                      {{ category.name }}
+                    </button>
+                    @if (category.isAddon) {
+                      <span hlmBadge variant="outline">Nhóm ăn kèm</span>
+                    }
+                  </th>
+                  <td class="right num" data-label="Thứ tự">{{ category.sortOrder }}</td>
+                  <td data-label="Trạng thái">
+                    @if (category.isActive) {
+                      <span hlmBadge variant="success">Đang hiện</span>
+                    } @else {
+                      <span hlmBadge variant="neutral">Đang ẩn</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      <div class="hlm-table-footer">
+        <span>{{ categories().length }} danh mục</span>
+      </div>
+    }
+  }
+</div>
+
+@if (editing(); as current) {
+  <div class="hlm-sheet-overlay" aria-hidden="true" (click)="close()"></div>
+  <div
+    class="hlm-sheet"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="category-form-h"
+    cdkTrapFocus
+    [cdkTrapFocusAutoCapture]="true"
+  >
+    <div class="hlm-sheet__header">
+      <div>
+        <h2 id="category-form-h" class="hlm-sheet__title">
+          {{ current === 'new' ? 'Thêm danh mục' : 'Sửa danh mục' }}
+        </h2>
+        <p class="hlm-sheet__desc">Áp dụng cho thực đơn ở mọi cơ sở.</p>
+      </div>
+      <button hlmBtn variant="ghost" size="icon" type="button" (click)="close()">
+        <adm-line-icon name="close" /><span class="visually-hidden">Đóng</span>
+      </button>
+    </div>
+    <div class="hlm-sheet__body">
+      <form id="category-form" class="form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+        @if (formError()) {
+          <p class="error" role="alert">{{ formError() }}</p>
+        }
+        <div class="field">
+          <label class="field__label" for="c-name">Tên danh mục</label>
+          <input
+            id="c-name"
+            class="field__input"
+            cdkFocusInitial
+            formControlName="name"
+            maxlength="80"
+          />
+        </div>
+        <div class="field">
+          <label class="field__label" for="c-sort">Thứ tự hiển thị</label>
+          <input
+            id="c-sort"
+            class="field__input"
+            type="number"
+            min="0"
+            inputmode="numeric"
+            formControlName="sortOrder"
+          />
+        </div>
+        <label class="check">
+          <input
+            id="c-active"
+            type="checkbox"
+            formControlName="isActive"
+            [attr.aria-describedby]="isAddon() ? 'c-active-help' : null"
+          />
+          Hiện trên thực đơn
+        </label>
+        @if (isAddon()) {
+          <span class="field__help" id="c-active-help"
+            >Nhóm ăn kèm luôn hiện để khách chọn thêm cùng món chính.</span
+          >
+        }
+      </form>
+    </div>
+    <div class="hlm-sheet__footer">
+      <button hlmBtn variant="outline" type="button" (click)="close()">Hủy</button>
+      <button hlmBtn type="submit" form="category-form" [disabled]="saving()">
+        {{ saving() ? 'Đang lưu…' : current === 'new' ? 'Thêm danh mục' : 'Lưu danh mục' }}
+      </button>
+    </div>
+  </div>
+}

@@ -62,7 +62,7 @@
                   <th scope="row">
                     <span class="strong">{{ dish.name }}</span>
                     <span class="meta"
-                      >{{ categories[dish.category] }},
+                      >{{ dish.categoryInfo?.name ?? categories[dish.category] }},
                       <span class="num">{{ formatVnd(dish.price) }}</span></span
                     >
                   </th>

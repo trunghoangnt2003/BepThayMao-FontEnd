@@ -13,10 +13,10 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { DishCategory, DishDto, DishInputRequest } from '@bepthaymao/api-client';
+import { DishDto, DishInputRequest, MenuCategoryDto } from '@bepthaymao/api-client';
 import { toApiError } from '@bepthaymao/core';
 import { HlmBadge, HlmButton, HlmTableImports, HlmToggleGroupImports } from '@bepthaymao/ui';
-import { Subscription } from 'rxjs';
+import { forkJoin, Subscription } from 'rxjs';
 import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
 import { IconComponent } from '../../../shared/icon/icon';
 import { LineIconComponent } from '../../../shared/icon/line-icon';
@@ -27,7 +27,7 @@ const EMPTY_DISH = {
   name: '',
   description: '',
   price: 0,
-  category: 'XoiMan' as DishCategory,
+  categoryId: '',
   imageUrl: '',
   isFeatured: false,
   sortOrder: 0,
@@ -40,7 +40,7 @@ function formValue(dish: DishDto | null): typeof EMPTY_DISH {
     name: dish.name,
     description: dish.description ?? '',
     price: dish.price,
-    category: dish.category,
+    categoryId: dish.categoryInfo?.id ?? '',
     imageUrl: dish.imageUrl ?? '',
     isFeatured: dish.isFeatured,
     sortOrder: dish.sortOrder,
@@ -71,15 +71,17 @@ export class DishesPage {
   private readonly confirm = inject(ConfirmDialog);
   private readonly destroy = inject(DestroyRef);
   private readonly injector = inject(Injector);
-  protected readonly categories = Object.entries(CATEGORY_LABELS) as [DishCategory, string][];
-  protected readonly labels = CATEGORY_LABELS;
+  /** Danh mục do chủ chuỗi tạo (kể cả nhóm ăn kèm), theo thứ tự hiển thị của server. */
+  protected readonly categories = signal<readonly MenuCategoryDto[]>([]);
   protected readonly formatVnd = formatVnd;
   protected readonly dishes = signal<readonly DishDto[]>([]);
   /** Tab lọc nhóm món (mẫu A); '' là tất cả. Lọc phía client, không gọi lại API. */
-  protected readonly categoryFilter = signal<DishCategory | ''>('');
+  protected readonly categoryFilter = signal('');
   protected readonly visibleDishes = computed(() => {
     const filter = this.categoryFilter();
-    return filter === '' ? this.dishes() : this.dishes().filter((d) => d.category === filter);
+    return filter === ''
+      ? this.dishes()
+      : this.dishes().filter((d) => d.categoryInfo?.id === filter);
   });
   protected readonly state = signal<'loading' | 'loaded' | 'error'>('loading');
   protected readonly editing = signal<DishDto | 'new' | null>(null);
@@ -95,7 +97,7 @@ export class DishesPage {
     name: [''],
     description: [''],
     price: [0],
-    category: [EMPTY_DISH.category],
+    categoryId: [EMPTY_DISH.categoryId],
     imageUrl: [''],
     isFeatured: [false],
     sortOrder: [0],
@@ -118,12 +120,12 @@ export class DishesPage {
 
   protected load(): void {
     this.state.set('loading');
-    this.service
-      .dishes()
+    forkJoin([this.service.dishes(), this.service.categories()])
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe({
-        next: (dishes) => {
+        next: ([dishes, categories]) => {
           this.dishes.set(dishes);
+          this.categories.set(categories);
           this.state.set('loaded');
         },
         error: () => {
@@ -135,7 +137,8 @@ export class DishesPage {
   protected open(dish: DishDto | null): void {
     this.resetImage();
     this.formError.set(null);
-    this.form.reset(formValue(dish));
+    const value = formValue(dish);
+    this.form.reset({ ...value, categoryId: value.categoryId || (this.categories()[0]?.id ?? '') });
     this.editing.set(dish ?? 'new');
   }
 
@@ -147,7 +150,9 @@ export class DishesPage {
       name: value.name.trim(),
       description: value.description.trim() || null,
       price: value.price,
-      category: value.category,
+      // Nhóm cũ (enum) vẫn bắt buộc trong hợp đồng; danh mục thật là categoryId.
+      category: editing === 'new' ? 'XoiMan' : editing.category,
+      categoryId: value.categoryId || null,
       imageUrl: value.imageUrl.trim() || null,
       isFeatured: value.isFeatured,
       sortOrder: value.sortOrder,
@@ -175,7 +180,11 @@ export class DishesPage {
 
   protected toggleFeatured(dish: DishDto): void {
     this.service
-      .saveDish(dish.id, { ...dish, isFeatured: !dish.isFeatured })
+      .saveDish(dish.id, {
+        ...dish,
+        categoryId: dish.categoryInfo?.id ?? null,
+        isFeatured: !dish.isFeatured,
+      })
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe({
         next: (saved) => {
@@ -286,6 +295,11 @@ export class DishesPage {
     this.upload = null;
     this.imageState.set('idle');
     this.imageError.set(null);
+  }
+
+  /** Tên danh mục của món; món cũ chưa gắn danh mục dùng nhãn nhóm cũ. */
+  protected categoryName(dish: DishDto): string {
+    return dish.categoryInfo?.name ?? CATEGORY_LABELS[dish.category];
   }
 
   protected isEditing(dish: DishDto): boolean {

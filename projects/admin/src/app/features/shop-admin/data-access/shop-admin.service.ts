@@ -5,10 +5,12 @@ import {
   BranchDishDto,
   BranchResponse,
   CancelReasonCode,
+  CategoryInputRequest,
   ChangeOrderStatusRequest,
   DishDto,
   DishInputRequest,
   LegalInputRequest,
+  MenuCategoryDto,
   NotificationDto,
   OrderDto,
   OrderStatus,
@@ -112,6 +114,14 @@ export class ShopAdminService {
 
   saveDish(id: string | null, input: DishInputRequest): Observable<DishDto> {
     return id ? this.owner.updateOwnerDish(id, input) : this.owner.createOwnerDish(input);
+  }
+
+  categories(): Observable<MenuCategoryDto[]> {
+    return this.owner.listOwnerCategories();
+  }
+
+  saveCategory(id: string | null, input: CategoryInputRequest): Observable<MenuCategoryDto> {
+    return id ? this.owner.updateOwnerCategory(id, input) : this.owner.createOwnerCategory(input);
   }
 
   deleteDish(id: string): Observable<void> {
