@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { ReceiptPrinterSettings } from '@bepthaymao/api-client';
+import { ReceiptCopy, ReceiptPrinterSettings } from '@bepthaymao/api-client';
 import { OwnerService } from '@bepthaymao/api-client/endpoints';
 import { API_BASE_URL } from '@bepthaymao/core';
 
@@ -24,6 +24,10 @@ export class PrinterAdminService {
   }
   testBranchPrinter(branchId: string) {
     return this.owner.testBranchPrinter(branchId);
+  }
+  /** Ảnh PNG đúng như phiếu ESC/POS sẽ in (đơn mẫu, cài đặt đang chỉnh). */
+  preview(branchId: string, width: 58 | 80, copy: ReceiptCopy) {
+    return this.owner.previewBranchPrinter(branchId, { width, copy });
   }
   downloadBridge() {
     return this.http.get(`${this.apiBase}/api/v1/owner/printing/bridge`, { responseType: 'blob' });

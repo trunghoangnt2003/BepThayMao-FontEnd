@@ -41,6 +41,10 @@
   --color-info-bg: #eff6ff;
   --color-scrim: rgb(0 0 0 / 0.4);
   --color-spot: rgb(143 29 44 / 0.06);
+  /* Phiếu in luôn giấy trắng chữ đen, ở cả chế độ tối (xem trước phải giống bản in). */
+  --color-receipt-paper: #ffffff;
+  --color-receipt-ink: #000000;
+  --color-receipt-rule: #8a8a8a;
   --shadow-color: rgb(16 16 24 / 0.05);
   --shadow-card: 0 1px 2px var(--shadow-color), 0 1px 1px rgb(16 16 24 / 0.02);
   --shadow-hover: 0 6px 20px rgb(16 16 24 / 0.07);

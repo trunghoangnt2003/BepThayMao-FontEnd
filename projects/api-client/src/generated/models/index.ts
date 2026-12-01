@@ -112,6 +112,7 @@ export * from './policySummaryDto';
 export * from './presignedUploadDto';
 export * from './presignedUploadDtoFields';
 export * from './presignUploadRequest';
+export * from './previewBranchPrinterParams';
 export * from './problemDetails';
 export * from './publicBranch';
 export * from './qrProvider';

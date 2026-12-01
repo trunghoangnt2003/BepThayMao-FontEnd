@@ -85,6 +85,7 @@ import type {
   PolicyInputRequest,
   PresignUploadRequest,
   PresignedUploadDto,
+  PreviewBranchPrinterParams,
   QueueReceiptRequest,
   ReceiptLookupQr,
   ReceiptPrinterConfiguration,
@@ -2952,6 +2953,49 @@ export class OwnerService {
       }
     );
   }
+/**
+ * Ảnh dựng từ chính chuỗi ESC/POS gửi máy in; width 58 hoặc 80 (mặc định 80), copy Customer, Kitchen hoặc Both (mặc định Both).
+ * @summary Xem trước phiếu ESC/POS (ảnh PNG) với đơn mẫu
+ */
+ previewBranchPrinter(branchId: string,
+    params?: PreviewBranchPrinterParams, options?: HttpClientBodyOptions): Observable<Blob>;
+ previewBranchPrinter(branchId: string,
+    params?: PreviewBranchPrinterParams, options?: HttpClientEventOptions): Observable<HttpEvent<Blob>>;
+ previewBranchPrinter(branchId: string,
+    params?: PreviewBranchPrinterParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<Blob>>;
+  previewBranchPrinter(
+    branchId: string,
+    params?: PreviewBranchPrinterParams, options?: HttpClientObserveOptions): Observable<Blob | HttpEvent<Blob> | AngularHttpResponse<Blob>> {
+    const filteredParams = filterParams({...params, ...options?.params}, new Set<string>([]));
+
+    if (options?.observe === 'events') {
+      return this.http.get(
+      `/api/v1/owner/branches/${branchId}/printer/preview`,{
+        responseType: 'blob',
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+        params: filteredParams,}
+    ) as Observable<HttpEvent<Blob>>;
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get(
+      `/api/v1/owner/branches/${branchId}/printer/preview`,{
+        responseType: 'blob',
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+        params: filteredParams,}
+    ) as Observable<AngularHttpResponse<Blob>>;
+    }
+
+    return this.http.get(
+      `/api/v1/owner/branches/${branchId}/printer/preview`,{
+        responseType: 'blob',
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+        params: filteredParams,}
+    ) as Observable<Blob>;
+  }
 };
 
 export type ListOwnerOrdersClientResult = NonNullable<OrderDto[]>
@@ -3028,3 +3072,4 @@ export type GetBranchPrinterClientResult = NonNullable<ReceiptPrinterConfigurati
 export type SaveBranchPrinterClientResult = NonNullable<ReceiptPrinterConfiguration>
 export type RotateBranchPrinterKeyClientResult = NonNullable<ReceiptPrinterDeviceKey>
 export type TestBranchPrinterClientResult = NonNullable<void>
+export type PreviewBranchPrinterClientResult = NonNullable<Blob>
