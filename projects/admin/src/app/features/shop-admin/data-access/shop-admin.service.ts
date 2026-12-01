@@ -34,18 +34,12 @@ import {
 } from '@bepthaymao/api-client';
 import { ManagerService, OwnerService, ShopService } from '@bepthaymao/api-client/endpoints';
 import { AccessTokenStore } from '@bepthaymao/core';
-import { catchError, forkJoin, map, Observable, of, switchMap, throwError } from 'rxjs';
+import { catchError, map, Observable, of, switchMap, throwError } from 'rxjs';
 
 /** Ảnh đã nằm ở kho tạm: key để gửi khi lưu, link xem trước có hạn. */
 export interface UploadedImage {
   readonly uploadKey: string;
   readonly previewUrl: string;
-}
-
-/** Một cơ sở và tình trạng còn món của nó (bảng món × cơ sở của Owner). */
-export interface BranchStock {
-  readonly branch: Pick<BranchResponse, 'id' | 'name'>;
-  readonly dishes: readonly BranchDishDto[];
 }
 
 /**
@@ -129,20 +123,6 @@ export class ShopAdminService {
     return this.isOwner()
       ? this.owner.listOwnerPayments({ page })
       : this.manager.listManagerPayments({ page });
-  }
-
-  stock(branchId: string | null): Observable<BranchDishDto[]> {
-    if (!this.isOwner()) return this.manager.listManagerDishes();
-    return branchId ? this.owner.listOwnerBranchDishes(branchId) : of([]);
-  }
-
-  stockMatrix(branches: readonly Pick<BranchResponse, 'id' | 'name'>[]): Observable<BranchStock[]> {
-    if (branches.length === 0) return of([]);
-    return forkJoin(
-      branches.map((branch) =>
-        this.owner.listOwnerBranchDishes(branch.id).pipe(map((dishes) => ({ branch, dishes }))),
-      ),
-    );
   }
 
   setAvailability(

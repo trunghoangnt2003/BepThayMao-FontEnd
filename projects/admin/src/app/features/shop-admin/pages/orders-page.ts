@@ -18,11 +18,13 @@ import {
   CancelReasonCode,
   OrderDto,
   OrderStatus,
+  PagedResultOfOrderDto,
   PaymentStatus,
   PaymentView,
 } from '@bepthaymao/api-client';
 import { isApiError } from '@bepthaymao/core';
 import {
+  ActiveFilter,
   HlmBadge,
   HlmBadgeVariant,
   HlmButton,
@@ -32,6 +34,9 @@ import {
 import { catchError, EMPTY, exhaustMap, filter, firstValueFrom, Subscription, timer } from 'rxjs';
 import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
 import { LineIconComponent } from '../../../shared/icon/line-icon';
+import { adminList } from '../../../shared/list/admin-list';
+import { DataList } from '../../../shared/list/data-list';
+import { ListQuery } from '../../../shared/list/list-query';
 import {
   CANCEL_REASON_LABELS,
   formatTime,
@@ -74,7 +79,9 @@ const FLOW: readonly OrderStatus[] = ['Paid', 'Accepted', 'Preparing', 'Deliveri
     HlmTableImports,
     HlmToggleGroupImports,
     LineIconComponent,
+    DataList,
   ],
+  providers: [ListQuery],
   templateUrl: './orders-page.html',
   styleUrls: ['./shop-admin.css', './filter-detail.css', './orders-page.css'],
   host: { '(document:keydown.escape)': 'closeSheet()' },
@@ -92,8 +99,49 @@ export class OrdersPage {
   protected readonly formatVnd = formatVnd;
   protected readonly formatTime = formatTime;
   protected readonly branches = signal<readonly BranchResponse[]>([]);
-  protected readonly orders = signal<readonly OrderDto[]>([]);
-  protected readonly state = signal<'loading' | 'loaded' | 'error'>('loading');
+  protected readonly list = adminList<
+    OrderDto,
+    {
+      branchId?: string;
+      status?: OrderStatus;
+      paymentStatus?: PaymentStatus;
+      from?: string;
+      to?: string;
+    }
+  >({
+    filterKeys: ['branchId', 'status', 'paymentStatus', 'from', 'to'],
+    filters: (query) => ({
+      branchId: query.value('branchId') || undefined,
+      status: (query.value('status') || undefined) as OrderStatus | undefined,
+      paymentStatus: (query.value('paymentStatus') || undefined) as PaymentStatus | undefined,
+      from: query.value('from') || undefined,
+      to: query.value('to') || undefined,
+    }),
+    load: (params) => this.service.ordersPage(params),
+    exportFile: (params) => this.service.ordersExport(params),
+    fileName: 'don-hang',
+  });
+  protected readonly orders = this.list.rows;
+  protected readonly state = computed<'loading' | 'loaded' | 'error'>(() =>
+    this.list.resource.hasValue() ? 'loaded' : this.list.resource.error() ? 'error' : 'loading',
+  );
+  protected readonly active = computed<ActiveFilter[]>(() => {
+    const query = this.list.query;
+    const chips: ActiveFilter[] = [];
+    const branch = this.branches().find((b) => b.id === query.value('branchId'));
+    if (branch) chips.push({ key: 'branchId', label: `Cơ sở: ${branch.name}` });
+    const status = query.value('status') as OrderStatus | '';
+    if (status) chips.push({ key: 'status', label: this.labels[status] });
+    const payment = query.value('paymentStatus');
+    if (payment)
+      chips.push({
+        key: 'paymentStatus',
+        label: payment === 'Paid' ? 'Đã thanh toán' : 'Chưa thanh toán',
+      });
+    if (query.value('from')) chips.push({ key: 'from', label: `Từ ${query.value('from')}` });
+    if (query.value('to')) chips.push({ key: 'to', label: `Đến ${query.value('to')}` });
+    return chips;
+  });
   protected readonly selected = signal<OrderDto | null>(null);
   private readonly confirmDialog = inject(ConfirmDialog);
   protected readonly busy = signal(false);
@@ -107,22 +155,16 @@ export class OrdersPage {
   /** Đơn vừa được thanh toán qua realtime, giữ nổi bật tới khi nhân viên mở đơn. */
   protected readonly freshOrderIds = signal<ReadonlySet<string>>(new Set());
   protected paymentNote = '';
-  protected paymentStatus: PaymentStatus | '' = '';
-  private loadRequest: Subscription | undefined;
   private ledgerRequest: Subscription | undefined;
-  protected branchId = '';
-  protected status: OrderStatus | '' = '';
+  protected get branchId(): string {
+    return this.list.query.value('branchId');
+  }
+  protected get status(): OrderStatus | '' {
+    return this.list.query.value('status') as OrderStatus | '';
+  }
   private readonly injector = inject(Injector);
   private readonly cancelSelect = viewChild<ElementRef<HTMLSelectElement>>('cancelSelect');
-  /** Từ khóa tìm trong danh sách đã tải: mã đơn, tên hoặc số điện thoại khách. */
-  protected readonly query = signal('');
-  protected readonly visibleOrders = computed(() => {
-    const term = this.query().trim().toLowerCase();
-    if (!term) return this.orders();
-    return this.orders().filter((order) =>
-      [order.code, order.customerName, order.customerPhone].join(' ').toLowerCase().includes(term),
-    );
-  });
+  protected readonly visibleOrders = this.list.rows;
   /** Chọn nhiều đơn để chuyển bước hàng loạt; chỉ đơn còn bước tiếp mới chọn được. */
   protected readonly selectedIds = signal<ReadonlySet<string>>(new Set());
   protected readonly selectableOrders = computed(() =>
@@ -142,7 +184,6 @@ export class OrdersPage {
           this.branches.set(branches);
         },
       });
-    this.load();
     this.loadPayments();
     const stopRealtime = this.realtime.connect((event) => {
       this.onRealtimeEvent(event);
@@ -156,35 +197,37 @@ export class OrdersPage {
         exhaustMap(() => this.fetchOrdersQuietly()),
         takeUntilDestroyed(this.destroy),
       )
-      .subscribe((orders) => {
-        this.syncOrders(orders);
+      .subscribe((page) => {
+        this.syncOrders(page);
       });
   }
 
+  /** Tải lại trang đang xem không hiện trạng thái tải; bỏ kết quả nếu bộ lọc đã đổi trong lúc chờ. */
   private fetchOrdersQuietly() {
-    const branch = this.branchId;
-    const status = this.status;
-    const payment = this.paymentStatus;
-    return this.service.orders(branch || null, status || null, payment || null).pipe(
-      filter(
-        () => this.branchId === branch && this.status === status && this.paymentStatus === payment,
-      ),
+    const params = this.list.params();
+    return this.service.ordersPage(params).pipe(
+      filter(() => this.list.params() === params),
       catchError(() => EMPTY),
     );
   }
 
-  private syncOrders(orders: readonly OrderDto[]): void {
-    this.orders.set(orders);
+  private syncOrders(page: PagedResultOfOrderDto): void {
+    this.list.resource.set(page);
     const selected = this.selected();
-    if (selected) this.selected.set(orders.find((order) => order.id === selected.id) ?? selected);
+    if (selected)
+      this.selected.set(page.items.find((order) => order.id === selected.id) ?? selected);
+  }
+
+  private updateOrders(change: (orders: readonly OrderDto[]) => readonly OrderDto[]): void {
+    this.list.resource.update((page) => page && { ...page, items: [...change(page.items)] });
   }
 
   private onRealtimeEvent(event: StaffOrderChangedEvent): void {
     if (!this.busy()) {
       this.fetchOrdersQuietly()
         .pipe(takeUntilDestroyed(this.destroy))
-        .subscribe((orders) => {
-          this.syncOrders(orders);
+        .subscribe((page) => {
+          this.syncOrders(page);
         });
     }
     if (event.type === 'order.paid') {
@@ -208,29 +251,16 @@ export class OrdersPage {
 
   protected load(): void {
     if (this.busy()) return;
-    this.loadRequest?.unsubscribe();
-    this.state.set('loading');
     this.selected.set(null);
     this.actionError.set(null);
     this.selectedIds.set(new Set());
-    this.loadRequest = this.service
-      .orders(this.branchId || null, this.status || null, this.paymentStatus || null)
-      .pipe(takeUntilDestroyed(this.destroy))
-      .subscribe({
-        next: (orders) => {
-          this.orders.set(orders);
-          this.state.set('loaded');
-        },
-        error: () => {
-          this.state.set('error');
-        },
-      });
+    this.list.resource.reload();
   }
 
   protected setStatusChip(status: OrderStatus | ''): void {
     if (this.busy() || this.status === status) return;
-    this.status = status;
-    this.load();
+    this.selectedIds.set(new Set());
+    this.list.query.set({ status });
   }
 
   protected selectOrder(order: OrderDto | null): void {
@@ -304,7 +334,7 @@ export class OrdersPage {
             .changeOrderStatus(order.id, { to: step.to })
             .pipe(takeUntilDestroyed(this.destroy)),
         );
-        this.orders.update((orders) =>
+        this.updateOrders((orders) =>
           orders.map((value) => (value.id === updated.id ? updated : value)),
         );
       } catch {
@@ -390,7 +420,7 @@ export class OrdersPage {
   }
 
   private applyOrderUpdate(updated: OrderDto): void {
-    this.orders.update((orders) =>
+    this.updateOrders((orders) =>
       orders.map((value) => (value.id === updated.id ? updated : value)),
     );
     this.selected.set(updated);

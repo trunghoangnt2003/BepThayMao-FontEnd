@@ -8,60 +8,45 @@
   </button>
 </div>
 
-<div class="panel hlm-card">
-  @switch (state()) {
-    @case ('loading') {
-      <p class="empty status">Đang tải vai trò…</p>
-    }
-    @case ('error') {
-      <div class="error" role="alert">
-        <p>Không tải được vai trò. Kiểm tra mạng rồi thử lại.</p>
-        <button hlmBtn variant="outline" type="button" (click)="load()">Thử lại</button>
-      </div>
-    }
-    @default {
-      <div hlmTableContainer>
-        <table hlmTable [stack]="true">
-          <thead>
-            <tr>
-              <th scope="col">Vai trò</th>
-              <th scope="col">Quyền</th>
-              <th scope="col" class="right">Đang dùng</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (role of roles(); track role.id) {
-              <tr [attr.data-state]="isEditing(role) ? 'selected' : null">
-                <th scope="row" data-span="full">
-                  @if (role.isProtected) {
-                    <span class="strong">{{ role.name }}</span>
-                  } @else {
-                    <button type="button" class="rowlink" (click)="open(role)">
-                      {{ role.name }}
-                    </button>
-                  }
-                </th>
-                <td data-label="Quyền">
-                  @if (role.isProtected) {
-                    <span hlmBadge variant="info">Toàn quyền</span>
-                  } @else {
-                    {{ role.permissions.length }} quyền
-                  }
-                </td>
-                <td class="right num" data-label="Đang dùng">
-                  {{ role.assignedAccounts }} tài khoản
-                </td>
-              </tr>
+<adm-data-list
+  [list]="list"
+  searchLabel="Tìm vai trò hoặc quyền"
+  emptyHeading="Chưa có vai trò"
+  emptyBody="Thêm vai trò để giao quyền cho tài khoản."
+>
+  <table hlmTable [stack]="true">
+    <thead>
+      <tr>
+        <th scope="col">Vai trò</th>
+        <th scope="col">Quyền</th>
+        <th scope="col" class="right">Đang dùng</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (role of list.rows(); track role.id) {
+        <tr [attr.data-state]="isEditing(role) ? 'selected' : null">
+          <th scope="row" data-span="full">
+            @if (role.isProtected) {
+              <span class="strong">{{ role.name }}</span>
+            } @else {
+              <button type="button" class="rowlink" (click)="open(role)">
+                {{ role.name }}
+              </button>
             }
-          </tbody>
-        </table>
-      </div>
-      <div class="hlm-table-footer">
-        <span>{{ roles().length }} vai trò</span>
-      </div>
-    }
-  }
-</div>
+          </th>
+          <td data-label="Quyền">
+            @if (role.isProtected) {
+              <span hlmBadge variant="info">Toàn quyền</span>
+            } @else {
+              {{ role.permissions.length }} quyền
+            }
+          </td>
+          <td class="right num" data-label="Đang dùng">{{ role.assignedAccounts }} tài khoản</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</adm-data-list>
 
 @if (editing(); as current) {
   <div class="hlm-sheet-overlay" aria-hidden="true" (click)="close()"></div>

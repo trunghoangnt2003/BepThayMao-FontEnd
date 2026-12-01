@@ -4,9 +4,12 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { AccessBranchDto, StaffAccountDto, StaffRoleDto } from '@bepthaymao/api-client';
 import { toApiError } from '@bepthaymao/core';
-import { HlmBadge, HlmButton, HlmTableImports, ToastService } from '@bepthaymao/ui';
+import { ActiveFilter, HlmBadge, HlmButton, HlmTable, ToastService } from '@bepthaymao/ui';
 import { forkJoin, map, Observable } from 'rxjs';
 import { LineIconComponent } from '../../../shared/icon/line-icon';
+import { adminList } from '../../../shared/list/admin-list';
+import { DataList } from '../../../shared/list/data-list';
+import { boolParam, ListQuery } from '../../../shared/list/list-query';
 import { StaffAdminService } from '../data-access/staff-admin.service';
 
 type Mode =
@@ -24,10 +27,12 @@ type Mode =
     ReactiveFormsModule,
     HlmButton,
     HlmBadge,
-    HlmTableImports,
+    HlmTable,
     LineIconComponent,
     A11yModule,
+    DataList,
   ],
+  providers: [ListQuery],
   templateUrl: './staff-page.html',
   styleUrls: [
     '../../shop-admin/pages/shop-admin.css',
@@ -40,12 +45,36 @@ export class StaffPage {
   private readonly service = inject(StaffAdminService);
   private readonly toast = inject(ToastService);
   private readonly destroy = inject(DestroyRef);
-  protected readonly accounts = signal<readonly StaffAccountDto[]>([]);
-  private readonly roles = signal<readonly StaffRoleDto[]>([]);
+  protected readonly list = adminList<
+    StaffAccountDto,
+    { roleId?: string; branchId?: string; isActive?: boolean }
+  >({
+    filterKeys: ['roleId', 'branchId', 'isActive'],
+    filters: (query) => ({
+      roleId: query.value('roleId') || undefined,
+      branchId: query.value('branchId') || undefined,
+      isActive: boolParam(query.value('isActive')),
+    }),
+    load: (params) => this.service.accountsPage(params),
+    exportFile: (params) => this.service.accountsExport(params),
+    fileName: 'tai-khoan',
+  });
+  protected readonly active = computed<ActiveFilter[]>(() => {
+    const query = this.list.query;
+    const chips: ActiveFilter[] = [];
+    const role = this.roles().find((r) => r.id === query.value('roleId'));
+    if (role) chips.push({ key: 'roleId', label: `Vai trò: ${role.name}` });
+    const branch = this.branches().find((b) => b.id === query.value('branchId'));
+    if (branch) chips.push({ key: 'branchId', label: `Cơ sở: ${branch.name}` });
+    const status = query.value('isActive');
+    if (status)
+      chips.push({ key: 'isActive', label: status === 'true' ? 'Đang hoạt động' : 'Đã khoá' });
+    return chips;
+  });
+  protected readonly roles = signal<readonly StaffRoleDto[]>([]);
   /** Vai trò Admin được bảo vệ, không gán cho nhân viên. */
   protected readonly assignableRoles = computed(() => this.roles().filter((r) => !r.isProtected));
   protected readonly branches = signal<readonly AccessBranchDto[]>([]);
-  protected readonly state = signal<'loading' | 'loaded' | 'error'>('loading');
   protected readonly mode = signal<Mode | null>(null);
   protected readonly branchIds = signal<readonly string[]>([]);
   protected readonly saving = signal(false);
@@ -61,23 +90,19 @@ export class StaffPage {
   });
 
   constructor() {
-    this.load();
+    this.loadChoices();
   }
 
   protected load(): void {
-    this.state.set('loading');
-    forkJoin([this.service.accounts(), this.service.roles(), this.service.branches()])
+    this.list.resource.reload();
+  }
+
+  private loadChoices(): void {
+    forkJoin([this.service.roles(), this.service.branches()])
       .pipe(takeUntilDestroyed(this.destroy))
-      .subscribe({
-        next: ([accounts, roles, branches]) => {
-          this.accounts.set(accounts);
-          this.roles.set(roles);
-          this.branches.set(branches.map(({ id, name }) => ({ id, name })));
-          this.state.set('loaded');
-        },
-        error: () => {
-          this.state.set('error');
-        },
+      .subscribe(([roles, branches]) => {
+        this.roles.set(roles);
+        this.branches.set(branches.map(({ id, name }) => ({ id, name })));
       });
   }
 

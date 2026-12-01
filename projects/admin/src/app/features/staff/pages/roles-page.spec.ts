@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { PermissionDefinition, StaffRoleDto } from '@bepthaymao/api-client';
 import { of, throwError } from 'rxjs';
 import { StaffAdminService } from '../data-access/staff-admin.service';
@@ -31,9 +32,15 @@ beforeEach(() => {
   saveRole.mockReset();
   TestBed.configureTestingModule({
     providers: [
+      provideRouter([]),
       {
         provide: StaffAdminService,
-        useValue: { roles: () => of(roles), permissions: () => of(permissions), saveRole },
+        useValue: {
+          rolesPage: () => of({ items: roles, page: 1, pageSize: 20, totalCount: roles.length }),
+          rolesExport: () => of(new Blob()),
+          permissions: () => of(permissions),
+          saveRole,
+        },
       },
     ],
   });

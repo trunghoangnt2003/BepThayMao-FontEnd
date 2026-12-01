@@ -57,6 +57,8 @@ export function adminList<T, F extends Filters>(options: AdminListOptions<T, F>)
 
   return {
     query,
+    /** Tham số của trang đang xem (bộ lọc + trang + từ khóa), cho lần làm mới ngầm. */
+    params,
     resource,
     // value() ném lỗi khi resource ở trạng thái lỗi: chỉ đọc khi đã có giá trị.
     rows: computed<readonly T[]>(() => (resource.hasValue() ? resource.value().items : [])),
@@ -95,4 +97,5 @@ export function adminList<T, F extends Filters>(options: AdminListOptions<T, F>)
   };
 }
 
-export type AdminList<T> = ReturnType<typeof adminList<T, Filters>>;
+/** Phần `adminList` mà khung `adm-data-list` dùng (không gồm `params` vốn theo kiểu bộ lọc từng trang). */
+export type AdminList<T> = Omit<ReturnType<typeof adminList<T, Filters>>, 'params'>;
