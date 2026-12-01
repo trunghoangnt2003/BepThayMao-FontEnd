@@ -1,10 +1,15 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { DishDto, MenuCategoryDto } from '@bepthaymao/api-client';
 import { of, Subject, throwError } from 'rxjs';
 import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
 import { ShopAdminService } from '../data-access/shop-admin.service';
 import { DishesPage } from './dishes-page';
+
+function paged(items: DishDto[]) {
+  return of({ items, page: 1, pageSize: 20, totalCount: items.length });
+}
 
 const categories: MenuCategoryDto[] = [
   { id: 'cat-man', name: 'Xôi mặn', isAddon: false, sortOrder: 1, isActive: true },
@@ -35,10 +40,12 @@ beforeEach(() => {
   saveDish.mockImplementation((_id, input) => of({ ...dish, ...input }));
   TestBed.configureTestingModule({
     providers: [
+      provideRouter([]),
       {
         provide: ShopAdminService,
         useValue: {
-          dishes: () => of([dish]),
+          dishesPage: vi.fn(() => paged([dish])),
+          dishesExport: () => of(new Blob()),
           categories: () => of(categories),
           uploadImage,
           saveDish,
@@ -226,32 +233,37 @@ describe('DishesPage image failures and removal', () => {
 });
 
 describe('DishesPage category tabs', () => {
-  it('filters the table by category tab and shows an empty state for an empty group', async () => {
+  it('filters by category on the server and shows the shared no-results state', async () => {
+    const service = TestBed.inject(ShopAdminService) as unknown as {
+      dishesPage: ReturnType<typeof vi.fn>;
+    };
     const fixture = TestBed.createComponent(DishesPage);
     const root = fixture.nativeElement as HTMLElement;
     await fixture.whenStable();
-    const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('button.chip'));
-    const all = tabs.find((b) => b.textContent.trim() === 'Tất cả');
-    const sweet = tabs.find((b) => b.textContent.trim() === 'Xôi ngọt');
-    expect(all?.getAttribute('aria-pressed')).toBe('true');
     expect(root.querySelectorAll('button.rowlink')).toHaveLength(1);
 
-    sweet?.click();
+    service.dishesPage.mockReturnValueOnce(paged([]));
+    const select = [...root.querySelectorAll('.list-filter')]
+      .find((l) => l.textContent.includes('Nhóm món'))
+      ?.querySelector('select');
+    if (!select) throw new Error('Thiếu bộ lọc nhóm món');
+    select.value = 'cat-ngot';
+    select.dispatchEvent(new Event('change'));
     await fixture.whenStable();
-    expect(sweet?.getAttribute('aria-pressed')).toBe('true');
-    expect(root.querySelectorAll('button.rowlink')).toHaveLength(0);
-    expect(root.textContent).toContain('Nhóm này chưa có món');
-
-    all?.click();
-    await fixture.whenStable();
-    expect(root.querySelectorAll('button.rowlink')).toHaveLength(1);
+    expect(service.dishesPage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ categoryId: 'cat-ngot', page: 1 }),
+    );
+    expect(root.textContent).toContain('Không tìm thấy kết quả');
   });
 });
 
 describe('DishesPage dynamic categories', () => {
-  it('lists the owner categories as tabs and as picker options', async () => {
+  it('lists the owner categories as a filter and as picker options', async () => {
     const { root } = await mountEditing();
-    const tabs = [...root.querySelectorAll('button.chip')].map((b) => b.textContent.trim());
+    const filter = [...root.querySelectorAll('.list-filter')].find((l) =>
+      l.textContent.includes('Nhóm món'),
+    );
+    const tabs = [...(filter?.querySelectorAll('option') ?? [])].map((o) => o.textContent.trim());
     expect(tabs).toEqual(['Tất cả', 'Xôi mặn', 'Xôi ngọt', 'Đồ ăn kèm']);
     const options = [...root.querySelectorAll<HTMLOptionElement>('#d-cat option')].map((o) => [
       o.value,
@@ -280,7 +292,8 @@ describe('DishesPage empty menu', () => {
   it('offers the one action that fills an empty menu', async () => {
     TestBed.overrideProvider(ShopAdminService, {
       useValue: {
-        dishes: () => of([]),
+        dishesPage: () => paged([]),
+        dishesExport: () => of(new Blob()),
         categories: () => of(categories),
         uploadImage,
         saveDish,
@@ -291,7 +304,7 @@ describe('DishesPage empty menu', () => {
     const root = fixture.nativeElement as HTMLElement;
     document.body.appendChild(root);
     await fixture.whenStable();
-    const empty = root.querySelector('.empty');
+    const empty = root.querySelector('btm-list-empty');
     expect(empty?.querySelector('h2')?.textContent.trim()).toBe('Chưa có món nào');
     empty?.querySelector<HTMLButtonElement>('button')?.click();
     await fixture.whenStable();
