@@ -1,107 +1,96 @@
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
-import { BranchDishDto, BranchResponse } from '@bepthaymao/api-client';
-import { HlmBadge, HlmButton, HlmTableImports } from '@bepthaymao/ui';
-import { switchMap } from 'rxjs';
-import {
-  BranchStock,
-  CATEGORY_LABELS,
-  formatVnd,
-  ShopAdminService,
-} from '../data-access/shop-admin.service';
+import { BranchDishDto, BranchResponse, MenuCategoryDto } from '@bepthaymao/api-client';
+import { ActiveFilter, HlmTable } from '@bepthaymao/ui';
+import { adminList } from '../../../shared/list/admin-list';
+import { DataList } from '../../../shared/list/data-list';
+import { boolParam, ListQuery } from '../../../shared/list/list-query';
+import { CATEGORY_LABELS, formatVnd, ShopAdminService } from '../data-access/shop-admin.service';
 
+/** Còn món theo cơ sở: Owner chọn cơ sở (mặc định cơ sở đầu tiên), Quản lý luôn là cơ sở của mình. */
 @Component({
   selector: 'adm-stock-page',
-  imports: [FormsModule, HlmButton, HlmBadge, HlmTableImports],
+  imports: [HlmTable, DataList],
+  providers: [ListQuery],
   templateUrl: './stock-page.html',
   styleUrl: './shop-admin.css',
 })
 export class StockPage {
   protected readonly service = inject(ShopAdminService);
   private readonly destroy = inject(DestroyRef);
-  protected readonly categories = CATEGORY_LABELS;
+  protected readonly categoryLabels = CATEGORY_LABELS;
   protected readonly formatVnd = formatVnd;
-  protected readonly branches = signal<readonly BranchResponse[]>([]);
-  protected readonly matrix = signal<readonly BranchStock[]>([]);
-  protected readonly state = signal<'loading' | 'loaded' | 'error'>('loading');
+  protected readonly branches = signal<readonly Pick<BranchResponse, 'id' | 'name'>[]>([]);
+  protected readonly categories = signal<readonly MenuCategoryDto[]>([]);
   protected readonly message = signal('');
   protected readonly busy = signal<string | null>(null);
-  protected branchId = '';
 
-  /** Owner chọn "Tất cả cơ sở" thì xem bảng món × cơ sở; Quản lý luôn xem cơ sở của mình. */
-  protected readonly showMatrix = computed(
-    () => this.service.isOwner() && this.matrix().length > 1,
+  /** Cơ sở đang xem: theo URL, không có thì cơ sở đầu tiên (Owner); Quản lý không chọn. */
+  private readonly query = inject(ListQuery);
+  protected readonly branchId = computed<string | null>(() =>
+    this.service.isOwner()
+      ? this.query.value('branchId') || (this.branches().at(0)?.id ?? null)
+      : null,
   );
-  protected readonly rows = computed(() => this.matrix().at(0)?.dishes ?? []);
-  protected readonly soldOut = computed(() =>
-    this.matrix().reduce(
-      (sum, item) => sum + item.dishes.filter((dish) => !dish.isAvailable).length,
-      0,
-    ),
-  );
+
+  protected readonly list = adminList<
+    BranchDishDto,
+    { branch?: string; categoryId?: string; isAvailable?: boolean }
+  >({
+    filterKeys: ['categoryId', 'isAvailable'],
+    filters: (query) => ({
+      branch: this.branchId() ?? undefined,
+      categoryId: query.value('categoryId') || undefined,
+      isAvailable: boolParam(query.value('isAvailable')),
+    }),
+    load: ({ branch, ...params }) => this.service.stockPage(branch ?? null, params),
+    exportFile: ({ branch, ...params }) => this.service.stockExport(branch ?? null, params),
+    fileName: 'con-mon',
+  });
+
+  protected readonly active = computed<ActiveFilter[]>(() => {
+    const query = this.list.query;
+    const chips: ActiveFilter[] = [];
+    const category = this.categories().find((c) => c.id === query.value('categoryId'));
+    if (category) chips.push({ key: 'categoryId', label: `Nhóm: ${category.name}` });
+    const available = query.value('isAvailable');
+    if (available)
+      chips.push({ key: 'isAvailable', label: available === 'true' ? 'Còn món' : 'Hết món' });
+    return chips;
+  });
 
   constructor() {
-    this.load();
-  }
-
-  protected load(): void {
-    this.state.set('loading');
-    const source = this.service.isOwner()
-      ? this.service.branches().pipe(
-          switchMap((branches) => {
-            this.branches.set(branches);
-            const chosen = this.branchId
-              ? branches.filter((branch) => branch.id === this.branchId)
-              : branches;
-            return this.service.stockMatrix(chosen);
-          }),
-        )
-      : this.service
-          .stock(null)
-          .pipe(
-            switchMap((dishes) => [
-              [{ branch: { id: dishes.at(0)?.branchId ?? '', name: 'Cơ sở của bạn' }, dishes }],
-            ]),
-          );
-    source.pipe(takeUntilDestroyed(this.destroy)).subscribe({
-      next: (matrix) => {
-        this.matrix.set(matrix);
-        this.state.set('loaded');
-      },
-      error: () => {
-        this.state.set('error');
-      },
-    });
-  }
-
-  protected available(branchId: string, dishId: string): boolean {
-    const branch = this.matrix().find((item) => item.branch.id === branchId);
-    return branch?.dishes.find((dish) => dish.dishId === dishId)?.isAvailable ?? true;
-  }
-
-  protected toggle(branch: BranchStock['branch'], dish: BranchDishDto): void {
-    const next = !this.available(branch.id, dish.dishId);
-    const key = `${branch.id}:${dish.dishId}`;
-    this.busy.set(key);
+    if (this.service.isOwner())
+      this.service
+        .branches()
+        .pipe(takeUntilDestroyed(this.destroy))
+        .subscribe((branches) => {
+          this.branches.set(branches.map(({ id, name }) => ({ id, name })));
+        });
     this.service
-      .setAvailability(branch.id, dish.dishId, next)
+      .categories()
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe((categories) => {
+        this.categories.set(categories);
+      });
+  }
+
+  protected toggle(dish: BranchDishDto): void {
+    const next = !dish.isAvailable;
+    this.busy.set(dish.dishId);
+    this.service
+      .setAvailability(dish.branchId, dish.dishId, next)
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe({
         next: (updated) => {
-          this.matrix.update((matrix) =>
-            matrix.map((item) =>
-              item.branch.id === branch.id
-                ? {
-                    ...item,
-                    dishes: item.dishes.map((value) =>
-                      value.dishId === updated.dishId ? updated : value,
-                    ),
-                  }
-                : item,
-            ),
+          this.list.resource.update(
+            (page) =>
+              page && {
+                ...page,
+                items: page.items.map((item) => (item.dishId === updated.dishId ? updated : item)),
+              },
           );
-          this.message.set(`${branch.name}: ${dish.name} ${next ? 'còn món' : 'hết món'}.`);
+          this.message.set(`${dish.name} ${next ? 'còn món' : 'hết món'}.`);
           this.busy.set(null);
         },
         error: () => {

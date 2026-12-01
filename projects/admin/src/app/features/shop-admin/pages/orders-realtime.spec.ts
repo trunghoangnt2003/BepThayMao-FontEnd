@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { OrderDto } from '@bepthaymao/api-client';
-import { of } from 'rxjs';
+import { map, Observable, of } from 'rxjs';
 import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
 import { OrderAlertSoundService } from '../data-access/order-alert-sound.service';
 import { ShopAdminService } from '../data-access/shop-admin.service';
@@ -9,6 +10,13 @@ import {
   StaffRealtimeService,
 } from '../data-access/staff-realtime.service';
 import { OrdersPage } from './orders-page';
+
+/** Bọc kết quả mảng của mock cũ thành một trang như endpoint /page. */
+function pageOf(source: unknown) {
+  return (source as Observable<OrderDto[]>).pipe(
+    map((items) => ({ items, page: 1, pageSize: 20, totalCount: items.length })),
+  );
+}
 
 const paidOrder: OrderDto = {
   id: 'o1',
@@ -45,12 +53,22 @@ beforeEach(() => {
   for (const mock of [orders, notifications, stopRealtime, enable, disable, beep]) mock.mockClear();
   TestBed.configureTestingModule({
     providers: [
+      provideRouter([]),
       {
         provide: ShopAdminService,
         useValue: {
           isOwner: () => false,
           branches: () => of([]),
-          orders,
+          ordersPage: (params: { branchId?: string; status?: string; paymentStatus?: string }) =>
+            pageOf(
+              (orders as (...args: unknown[]) => unknown)(
+                params.branchId ?? null,
+                params.status ?? null,
+                params.paymentStatus ?? null,
+              ),
+            ),
+
+          ordersExport: () => of(new Blob()),
           payments: () => of([]),
           notifications,
         },

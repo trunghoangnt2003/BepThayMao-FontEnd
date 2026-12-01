@@ -28,14 +28,21 @@ import type {
   BranchSettingsRequest,
   ChangeOrderStatusRequest,
   DishAvailabilityRequest,
+  ListManagerDishesExportParams,
+  ListManagerDishesPageParams,
   ListManagerNotificationsParams,
+  ListManagerOrdersExportParams,
+  ListManagerOrdersPageParams,
   ListManagerOrdersParams,
   ListManagerPaymentsParams,
   ManagerBranchView,
   NotificationDto,
   OrderDto,
   OverviewDto,
-  PaymentView
+  PagedResultOfBranchDishDto,
+  PagedResultOfOrderDto,
+  PaymentView,
+  Stream
 } from '../../models';
 
 import type {
@@ -491,6 +498,156 @@ export class ManagerService {
       }
     );
   }
+/**
+ * pageSize khác 10, 20, 50, 100 trả 400.
+ * @summary Đơn hàng: một trang (tìm kiếm, lọc, 10/20/50/100 dòng)
+ */
+ listManagerOrdersPage<TData = PagedResultOfOrderDto>(params?: ListManagerOrdersPageParams, options?: HttpClientBodyOptions): Observable<TData>;
+ listManagerOrdersPage<TData = PagedResultOfOrderDto>(params?: ListManagerOrdersPageParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ listManagerOrdersPage<TData = PagedResultOfOrderDto>(params?: ListManagerOrdersPageParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  listManagerOrdersPage<TData = PagedResultOfOrderDto>(
+    params?: ListManagerOrdersPageParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    const filteredParams = filterParams({...params, ...options?.params}, new Set<string>([]));
+
+    if (options?.observe === 'events') {
+      return this.http.get<TData>(
+      `/api/v1/manager/orders/page`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+        params: filteredParams,}
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get<TData>(
+      `/api/v1/manager/orders/page`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+        params: filteredParams,}
+    );
+    }
+
+    return this.http.get<TData>(
+      `/api/v1/manager/orders/page`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+        params: filteredParams,}
+    );
+  }
+/**
+ * Cùng bộ lọc với /page, bỏ qua page và pageSize; tối đa 10000 dòng.
+ * @summary Đơn hàng: xuất Excel theo bộ lọc hiện tại
+ */
+ listManagerOrdersExport<TData = Stream>(params?: ListManagerOrdersExportParams, options?: HttpClientBodyOptions): Observable<TData>;
+ listManagerOrdersExport<TData = Stream>(params?: ListManagerOrdersExportParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ listManagerOrdersExport<TData = Stream>(params?: ListManagerOrdersExportParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  listManagerOrdersExport<TData = Stream>(
+    params?: ListManagerOrdersExportParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    const filteredParams = filterParams({...params, ...options?.params}, new Set<string>([]));
+
+    if (options?.observe === 'events') {
+      return this.http.get(
+      `/api/v1/manager/orders/export`,{
+        responseType: 'blob',
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+        params: filteredParams,}
+    ) as Observable<HttpEvent<TData>>;
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get(
+      `/api/v1/manager/orders/export`,{
+        responseType: 'blob',
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+        params: filteredParams,}
+    ) as Observable<AngularHttpResponse<TData>>;
+    }
+
+    return this.http.get(
+      `/api/v1/manager/orders/export`,{
+        responseType: 'blob',
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+        params: filteredParams,}
+    ) as Observable<TData>;
+  }
+/**
+ * q tìm trên mọi cột hiển thị, không phân biệt hoa thường và dấu; pageSize khác 10, 20, 50, 100 trả 400.
+ * @summary Tồn kho: một trang (tìm kiếm, lọc, 10/20/50/100 dòng)
+ */
+ listManagerDishesPage<TData = PagedResultOfBranchDishDto>(params?: ListManagerDishesPageParams, options?: HttpClientBodyOptions): Observable<TData>;
+ listManagerDishesPage<TData = PagedResultOfBranchDishDto>(params?: ListManagerDishesPageParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ listManagerDishesPage<TData = PagedResultOfBranchDishDto>(params?: ListManagerDishesPageParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  listManagerDishesPage<TData = PagedResultOfBranchDishDto>(
+    params?: ListManagerDishesPageParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    const filteredParams = filterParams({...params, ...options?.params}, new Set<string>([]));
+
+    if (options?.observe === 'events') {
+      return this.http.get<TData>(
+      `/api/v1/manager/dishes/page`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+        params: filteredParams,}
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get<TData>(
+      `/api/v1/manager/dishes/page`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+        params: filteredParams,}
+    );
+    }
+
+    return this.http.get<TData>(
+      `/api/v1/manager/dishes/page`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+        params: filteredParams,}
+    );
+  }
+/**
+ * Cùng bộ lọc với /page, bỏ qua page và pageSize; tối đa 10000 dòng.
+ * @summary Tồn kho: xuất Excel theo bộ lọc hiện tại
+ */
+ listManagerDishesExport<TData = Stream>(params?: ListManagerDishesExportParams, options?: HttpClientBodyOptions): Observable<TData>;
+ listManagerDishesExport<TData = Stream>(params?: ListManagerDishesExportParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ listManagerDishesExport<TData = Stream>(params?: ListManagerDishesExportParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  listManagerDishesExport<TData = Stream>(
+    params?: ListManagerDishesExportParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    const filteredParams = filterParams({...params, ...options?.params}, new Set<string>([]));
+
+    if (options?.observe === 'events') {
+      return this.http.get(
+      `/api/v1/manager/dishes/export`,{
+        responseType: 'blob',
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+        params: filteredParams,}
+    ) as Observable<HttpEvent<TData>>;
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get(
+      `/api/v1/manager/dishes/export`,{
+        responseType: 'blob',
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+        params: filteredParams,}
+    ) as Observable<AngularHttpResponse<TData>>;
+    }
+
+    return this.http.get(
+      `/api/v1/manager/dishes/export`,{
+        responseType: 'blob',
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+        params: filteredParams,}
+    ) as Observable<TData>;
+  }
 };
 
 export type ListManagerOrdersClientResult = NonNullable<OrderDto[]>
@@ -502,3 +659,7 @@ export type GetManagerBranchSettingsClientResult = NonNullable<ManagerBranchView
 export type UpdateManagerBranchSettingsClientResult = NonNullable<ManagerBranchView>
 export type ListManagerDishesClientResult = NonNullable<BranchDishDto[]>
 export type SetManagerDishAvailabilityClientResult = NonNullable<BranchDishDto>
+export type ListManagerOrdersPageClientResult = NonNullable<PagedResultOfOrderDto>
+export type ListManagerOrdersExportClientResult = NonNullable<Stream>
+export type ListManagerDishesPageClientResult = NonNullable<PagedResultOfBranchDishDto>
+export type ListManagerDishesExportClientResult = NonNullable<Stream>

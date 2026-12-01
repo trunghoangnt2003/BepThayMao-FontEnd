@@ -11,6 +11,16 @@ import {
   DishDto,
   DishInputRequest,
   LegalInputRequest,
+  ListManagerDishesPageParams,
+  ListOwnerBannersPageParams,
+  ListOwnerCategoriesPageParams,
+  ListOwnerDishesPageParams,
+  ListOwnerOrdersPageParams,
+  PagedResultOfBannerDto,
+  PagedResultOfBranchDishDto,
+  PagedResultOfDishDto,
+  PagedResultOfMenuCategoryDto,
+  PagedResultOfOrderDto,
   MenuCategoryDto,
   NotificationDto,
   OrderDto,
@@ -24,18 +34,12 @@ import {
 } from '@bepthaymao/api-client';
 import { ManagerService, OwnerService, ShopService } from '@bepthaymao/api-client/endpoints';
 import { AccessTokenStore } from '@bepthaymao/core';
-import { catchError, forkJoin, map, Observable, of, switchMap, throwError } from 'rxjs';
+import { catchError, map, Observable, of, switchMap, throwError } from 'rxjs';
 
 /** Ảnh đã nằm ở kho tạm: key để gửi khi lưu, link xem trước có hạn. */
 export interface UploadedImage {
   readonly uploadKey: string;
   readonly previewUrl: string;
-}
-
-/** Một cơ sở và tình trạng còn món của nó (bảng món × cơ sở của Owner). */
-export interface BranchStock {
-  readonly branch: Pick<BranchResponse, 'id' | 'name'>;
-  readonly dishes: readonly BranchDishDto[];
 }
 
 /**
@@ -70,6 +74,35 @@ export class ShopAdminService {
       : this.manager.listManagerOrders(filters);
   }
 
+  ordersPage(params: ListOwnerOrdersPageParams): Observable<PagedResultOfOrderDto> {
+    // Quản lý: server khoá vào cơ sở của mình và bỏ qua branchId.
+    return this.isOwner()
+      ? this.owner.listOwnerOrdersPage(params)
+      : this.manager.listManagerOrdersPage(params);
+  }
+
+  ordersExport(params: ListOwnerOrdersPageParams): Observable<Blob> {
+    return this.isOwner()
+      ? this.owner.listOwnerOrdersExport(params)
+      : this.manager.listManagerOrdersExport(params);
+  }
+
+  /** Tồn kho một trang: Owner chọn cơ sở (bắt buộc), Quản lý luôn là cơ sở của mình. */
+  stockPage(
+    branchId: string | null,
+    params: ListManagerDishesPageParams,
+  ): Observable<PagedResultOfBranchDishDto> {
+    if (!this.isOwner()) return this.manager.listManagerDishesPage(params);
+    return branchId
+      ? this.owner.listOwnerBranchDishesPage(branchId, params)
+      : of({ items: [], page: 1, pageSize: params.pageSize ?? 20, totalCount: 0 });
+  }
+
+  stockExport(branchId: string | null, params: ListManagerDishesPageParams): Observable<Blob> {
+    if (!this.isOwner()) return this.manager.listManagerDishesExport(params);
+    return branchId ? this.owner.listOwnerBranchDishesExport(branchId, params) : of(new Blob());
+  }
+
   confirmPayment(orderId: string, note: string): Observable<OrderDto> {
     return this.owner.confirmOrderPayment(orderId, { note: note || null });
   }
@@ -92,20 +125,6 @@ export class ShopAdminService {
       : this.manager.listManagerPayments({ page });
   }
 
-  stock(branchId: string | null): Observable<BranchDishDto[]> {
-    if (!this.isOwner()) return this.manager.listManagerDishes();
-    return branchId ? this.owner.listOwnerBranchDishes(branchId) : of([]);
-  }
-
-  stockMatrix(branches: readonly Pick<BranchResponse, 'id' | 'name'>[]): Observable<BranchStock[]> {
-    if (branches.length === 0) return of([]);
-    return forkJoin(
-      branches.map((branch) =>
-        this.owner.listOwnerBranchDishes(branch.id).pipe(map((dishes) => ({ branch, dishes }))),
-      ),
-    );
-  }
-
   setAvailability(
     branchId: string,
     dishId: string,
@@ -126,6 +145,22 @@ export class ShopAdminService {
 
   categories(): Observable<MenuCategoryDto[]> {
     return this.owner.listOwnerCategories();
+  }
+
+  categoriesPage(params: ListOwnerCategoriesPageParams): Observable<PagedResultOfMenuCategoryDto> {
+    return this.owner.listOwnerCategoriesPage(params);
+  }
+
+  categoriesExport(params: ListOwnerCategoriesPageParams): Observable<Blob> {
+    return this.owner.listOwnerCategoriesExport(params);
+  }
+
+  dishesPage(params: ListOwnerDishesPageParams): Observable<PagedResultOfDishDto> {
+    return this.owner.listOwnerDishesPage(params);
+  }
+
+  dishesExport(params: ListOwnerDishesPageParams): Observable<Blob> {
+    return this.owner.listOwnerDishesExport(params);
   }
 
   saveCategory(id: string | null, input: CategoryInputRequest): Observable<MenuCategoryDto> {
@@ -157,6 +192,14 @@ export class ShopAdminService {
 
   banners(): Observable<BannerDto[]> {
     return this.owner.listOwnerBanners();
+  }
+
+  bannersPage(params: ListOwnerBannersPageParams): Observable<PagedResultOfBannerDto> {
+    return this.owner.listOwnerBannersPage(params);
+  }
+
+  bannersExport(params: ListOwnerBannersPageParams): Observable<Blob> {
+    return this.owner.listOwnerBannersExport(params);
   }
 
   saveBanner(id: string | null, input: BannerInputRequest): Observable<BannerDto> {
