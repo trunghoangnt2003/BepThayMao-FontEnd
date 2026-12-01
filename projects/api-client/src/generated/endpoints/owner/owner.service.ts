@@ -592,6 +592,40 @@ export class OwnerService {
     );
   }
 /**
+ * 409 khi vai trò còn gán cho tài khoản; không xóa được Admin.
+ * @summary Xóa vai trò tuỳ chỉnh (xóa mềm)
+ */
+ deleteStaffRole<TData = void>(roleId: string, options?: HttpClientBodyOptions): Observable<TData>;
+ deleteStaffRole<TData = void>(roleId: string, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ deleteStaffRole<TData = void>(roleId: string, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  deleteStaffRole<TData = void>(
+    roleId: string, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.delete<TData>(
+      `/api/v1/owner/roles/${roleId}`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.delete<TData>(
+      `/api/v1/owner/roles/${roleId}`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.delete<TData>(
+      `/api/v1/owner/roles/${roleId}`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
  * Không trả mật khẩu hoặc hash mật khẩu.
  * @summary Tài khoản trong phạm vi được quản trị
  */
@@ -698,6 +732,40 @@ export class OwnerService {
     return this.http.put<TData>(
       `/api/v1/owner/staff/${userId}`,
       updateStaffRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
+ * Tài khoản ẩn khỏi danh sách, không đăng nhập được, tên đăng nhập được giải phóng; không xóa chủ chuỗi hay chính mình.
+ * @summary Xóa tài khoản (xóa mềm, thu hồi phiên)
+ */
+ deleteStaffAccount<TData = void>(userId: string, options?: HttpClientBodyOptions): Observable<TData>;
+ deleteStaffAccount<TData = void>(userId: string, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ deleteStaffAccount<TData = void>(userId: string, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  deleteStaffAccount<TData = void>(
+    userId: string, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.delete<TData>(
+      `/api/v1/owner/staff/${userId}`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.delete<TData>(
+      `/api/v1/owner/staff/${userId}`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.delete<TData>(
+      `/api/v1/owner/staff/${userId}`,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
       }
@@ -1558,6 +1626,40 @@ export class OwnerService {
     return this.http.put<TData>(
       `/api/v1/owner/menu/categories/${categoryId}`,
       categoryInputRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
+ * 409 khi còn món thuộc danh mục; 400 với nhóm đồ ăn kèm.
+ * @summary Xóa danh mục (xóa mềm)
+ */
+ deleteOwnerCategory<TData = void>(categoryId: string, options?: HttpClientBodyOptions): Observable<TData>;
+ deleteOwnerCategory<TData = void>(categoryId: string, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ deleteOwnerCategory<TData = void>(categoryId: string, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  deleteOwnerCategory<TData = void>(
+    categoryId: string, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.delete<TData>(
+      `/api/v1/owner/menu/categories/${categoryId}`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.delete<TData>(
+      `/api/v1/owner/menu/categories/${categoryId}`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.delete<TData>(
+      `/api/v1/owner/menu/categories/${categoryId}`,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
       }
@@ -2543,9 +2645,11 @@ export type GetPermissionCatalogClientResult = NonNullable<PermissionDefinition[
 export type ListStaffRolesClientResult = NonNullable<StaffRoleDto[]>
 export type CreateStaffRoleClientResult = NonNullable<StaffRoleDto>
 export type UpdateStaffRoleClientResult = NonNullable<StaffRoleDto>
+export type DeleteStaffRoleClientResult = NonNullable<void>
 export type ListStaffAccountsClientResult = NonNullable<StaffAccountDto[]>
 export type CreateStaffAccountClientResult = NonNullable<StaffAccountDto>
 export type UpdateStaffAccountClientResult = NonNullable<StaffAccountDto>
+export type DeleteStaffAccountClientResult = NonNullable<void>
 export type ResetStaffPasswordClientResult = NonNullable<void>
 export type ListOwnerBranchesClientResult = NonNullable<BranchResponse[]>
 export type CreateOwnerBranchClientResult = NonNullable<BranchResponse>
@@ -2569,6 +2673,7 @@ export type UpdateOwnerPolicyClientResult = NonNullable<PolicyDto>
 export type ListOwnerCategoriesClientResult = NonNullable<MenuCategoryDto[]>
 export type CreateOwnerCategoryClientResult = NonNullable<MenuCategoryDto>
 export type UpdateOwnerCategoryClientResult = NonNullable<MenuCategoryDto>
+export type DeleteOwnerCategoryClientResult = NonNullable<void>
 export type PresignMediaUploadClientResult = NonNullable<PresignedUploadDto>
 export type ListTelegramConnectionsClientResult = NonNullable<TelegramConnectionDto[]>
 export type ListTelegramDiscoveredChatsClientResult = NonNullable<DiscoveredChatDto[]>
