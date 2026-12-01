@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { BannerDto } from '@bepthaymao/api-client';
 import { ToastService } from '@bepthaymao/ui';
 import { of, throwError } from 'rxjs';
@@ -7,15 +8,21 @@ import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
 import { ShopAdminService } from '../data-access/shop-admin.service';
 import { ContentPage } from './content-page';
 
+function paged(items: BannerDto[]) {
+  return { items, page: 1, pageSize: 20, totalCount: items.length };
+}
+
 describe('ContentPage save feedback', () => {
   async function render(fail: boolean) {
     const service = {
-      banners: vi.fn(() => of([])),
+      bannersPage: vi.fn(() => of(paged([]))),
+      bannersExport: vi.fn(() => of(new Blob())),
       content: vi.fn(() => of({ about: 'Giới thiệu quán' })),
       saveAbout: vi.fn(() => (fail ? throwError(() => new Error('network')) : of(undefined))),
     };
     TestBed.configureTestingModule({
       providers: [
+        provideRouter([]),
         { provide: ShopAdminService, useValue: service },
         { provide: ConfirmDialog, useValue: { confirm: vi.fn() } },
       ],
@@ -66,7 +73,8 @@ interface BannerActions {
 }
 async function renderBanners() {
   const service = {
-    banners: vi.fn(() => of([banner, { ...banner, id: 'b', sortOrder: 1 }])),
+    bannersPage: vi.fn(() => of(paged([banner, { ...banner, id: 'b', sortOrder: 1 }]))),
+    bannersExport: vi.fn(() => of(new Blob())),
     content: vi.fn(() => of({ about: '' })),
     saveBanner: vi.fn(() => of(banner)),
     deleteBanner: vi.fn(() => of(undefined)),
@@ -75,6 +83,7 @@ async function renderBanners() {
   const confirm = { confirm: vi.fn(() => Promise.resolve(true)) };
   TestBed.configureTestingModule({
     providers: [
+      provideRouter([]),
       { provide: ShopAdminService, useValue: service },
       { provide: ConfirmDialog, useValue: confirm },
     ],
@@ -218,10 +227,10 @@ describe('ContentPage load and destructive actions', () => {
   });
   it('shows a retry after load failure', async () => {
     const { actions, service, fixture, html } = await renderBanners();
-    service.banners.mockReturnValueOnce(bannerFailure());
+    service.bannersPage.mockReturnValueOnce(bannerFailure());
     actions.load();
     await fixture.whenStable();
-    expect(html.querySelector('[role="alert"]')?.textContent).toContain('Không tải được banner.');
+    expect(html.querySelector('[role="alert"]')?.textContent).toContain('Không tải được danh sách');
     actions.load();
     await fixture.whenStable();
     expect(html.textContent).toContain(banner.title);

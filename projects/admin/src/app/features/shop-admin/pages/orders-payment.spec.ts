@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { OrderDto, PaymentView } from '@bepthaymao/api-client';
 import type { ApiError } from '@bepthaymao/core';
-import { of, Subject, throwError } from 'rxjs';
+import { map, Observable, of, Subject, throwError } from 'rxjs';
 import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
 import { ShopAdminService } from '../data-access/shop-admin.service';
 import {
@@ -9,6 +10,13 @@ import {
   StaffRealtimeService,
 } from '../data-access/staff-realtime.service';
 import { OrdersPage } from './orders-page';
+
+/** Bọc kết quả mảng của mock cũ thành một trang như endpoint /page. */
+function pageOf(source: unknown) {
+  return (source as Observable<OrderDto[]>).pipe(
+    map((items) => ({ items, page: 1, pageSize: 20, totalCount: items.length })),
+  );
+}
 
 const order: OrderDto = {
   id: 'o1',
@@ -55,12 +63,22 @@ beforeEach(() => {
   stopRealtime.mockReset();
   TestBed.configureTestingModule({
     providers: [
+      provideRouter([]),
       {
         provide: ShopAdminService,
         useValue: {
           isOwner: () => owner,
           branches: () => of([]),
-          orders,
+          ordersPage: (params: { branchId?: string; status?: string; paymentStatus?: string }) =>
+            pageOf(
+              (orders as (...args: unknown[]) => unknown)(
+                params.branchId ?? null,
+                params.status ?? null,
+                params.paymentStatus ?? null,
+              ),
+            ),
+
+          ordersExport: () => of(new Blob()),
           payments,
           notifications,
           changeOrderStatus,
@@ -305,7 +323,9 @@ it('passes payment filters and shows late paid orders as paid without a confirm 
   const { fixture, html } = await render();
   expect(html.textContent).not.toContain('Đã ghi nhận thanh toán muộn');
   expect(html.textContent).not.toContain('Xác nhận đã thanh toán');
-  const select = html.querySelector<HTMLSelectElement>('#o-payment');
+  const select = [...html.querySelectorAll('.list-filter')]
+    .find((label) => label.textContent.trim().startsWith('Thanh toán'))
+    ?.querySelector('select');
   if (!select) throw new Error('Missing payment filter');
   const labels = Array.from(select.options).map((option) => option.text.trim());
   expect(labels).toEqual(['Mọi thanh toán', 'Chưa thanh toán', 'Đã thanh toán']);

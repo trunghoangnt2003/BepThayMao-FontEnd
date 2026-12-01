@@ -1,58 +1,44 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BranchResponse } from '@bepthaymao/api-client';
-import { toApiError } from '@bepthaymao/core';
-import { formatOpeningHours, HlmBadge, HlmButton, HlmCard, HlmTableImports } from '@bepthaymao/ui';
-import { finalize, Subscription, timer } from 'rxjs';
+import { ActiveFilter, formatOpeningHours, HlmBadge, HlmButton, HlmTable } from '@bepthaymao/ui';
 import { IconComponent } from '../../../../shared/icon/icon';
+import { adminList } from '../../../../shared/list/admin-list';
+import { DataList } from '../../../../shared/list/data-list';
+import { boolParam, ListQuery } from '../../../../shared/list/list-query';
 import { OwnerBranchesService } from '../../data-access/owner-branches.service';
+
+const ACTIVE_LABELS: Readonly<Record<string, string>> = {
+  true: 'Đang nhận đơn',
+  false: 'Đã tắt',
+};
 
 @Component({
   selector: 'adm-branch-list-page',
-  imports: [HlmButton, HlmBadge, HlmCard, HlmTableImports, RouterLink, IconComponent],
+  imports: [HlmButton, HlmBadge, HlmTable, RouterLink, IconComponent, DataList],
+  providers: [ListQuery],
   templateUrl: './branch-list-page.html',
   styleUrl: './branch-list-page.css',
 })
 export class BranchListPage {
   private readonly service = inject(OwnerBranchesService);
-  private readonly destroy = inject(DestroyRef);
-  private request?: Subscription;
-  readonly state = signal<'loading' | 'loaded' | 'error'>('loading');
-  readonly branches = signal<readonly BranchResponse[]>([]);
-  readonly showSkeleton = signal(false);
-  readonly correlationId = signal<string | undefined>(undefined);
   readonly formatOpeningHours = formatOpeningHours;
-  constructor() {
-    this.load();
-  }
-  load(): void {
-    this.request?.unsubscribe();
-    this.state.set('loading');
-    this.showSkeleton.set(false);
-    const delay = timer(200)
-      .pipe(takeUntilDestroyed(this.destroy))
-      .subscribe(() => {
-        this.showSkeleton.set(true);
-      });
-    this.request = this.service
-      .list()
-      .pipe(
-        takeUntilDestroyed(this.destroy),
-        finalize(() => {
-          delay.unsubscribe();
-          this.showSkeleton.set(false);
-        }),
-      )
-      .subscribe({
-        next: (branches) => {
-          this.branches.set(branches);
-          this.state.set('loaded');
-        },
-        error: (error: unknown) => {
-          this.correlationId.set(toApiError(error).correlationId);
-          this.state.set('error');
-        },
-      });
+  readonly activeLabels = ACTIVE_LABELS;
+
+  readonly list = adminList<BranchResponse, { isActive?: boolean }>({
+    filterKeys: ['isActive'],
+    filters: (query) => ({ isActive: boolParam(query.value('isActive')) }),
+    load: (params) => this.service.page(params),
+    exportFile: (params) => this.service.exportFile(params),
+    fileName: 'co-so',
+  });
+
+  readonly active = computed<ActiveFilter[]>(() => {
+    const value = this.list.query.value('isActive');
+    return value ? [{ key: 'isActive', label: `Nhận đơn: ${ACTIVE_LABELS[value] ?? value}` }] : [];
+  });
+
+  setActive(value: string): void {
+    this.list.query.set({ isActive: value });
   }
 }

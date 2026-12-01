@@ -4,9 +4,11 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { PermissionDefinition, StaffRoleDto } from '@bepthaymao/api-client';
 import { toApiError } from '@bepthaymao/core';
-import { HlmBadge, HlmButton, HlmTableImports, ToastService } from '@bepthaymao/ui';
-import { forkJoin } from 'rxjs';
+import { HlmBadge, HlmButton, HlmTable, ToastService } from '@bepthaymao/ui';
 import { LineIconComponent } from '../../../shared/icon/line-icon';
+import { adminList } from '../../../shared/list/admin-list';
+import { DataList } from '../../../shared/list/data-list';
+import { ListQuery } from '../../../shared/list/list-query';
 import { togglePermission } from '../data-access/permission-rules';
 import { StaffAdminService } from '../data-access/staff-admin.service';
 
@@ -22,10 +24,12 @@ interface PermissionGroup {
     ReactiveFormsModule,
     HlmButton,
     HlmBadge,
-    HlmTableImports,
+    HlmTable,
+    DataList,
     LineIconComponent,
     A11yModule,
   ],
+  providers: [ListQuery],
   templateUrl: './roles-page.html',
   styleUrls: [
     '../../shop-admin/pages/shop-admin.css',
@@ -38,7 +42,13 @@ export class RolesPage {
   private readonly service = inject(StaffAdminService);
   private readonly toast = inject(ToastService);
   private readonly destroy = inject(DestroyRef);
-  protected readonly roles = signal<readonly StaffRoleDto[]>([]);
+  protected readonly list = adminList<StaffRoleDto, Record<string, never>>({
+    filterKeys: [],
+    filters: () => ({}),
+    load: (params) => this.service.rolesPage(params),
+    exportFile: (params) => this.service.rolesExport(params),
+    fileName: 'vai-tro',
+  });
   private readonly catalog = signal<readonly PermissionDefinition[]>([]);
   protected readonly groups = computed<PermissionGroup[]>(() => {
     const groups = new Map<string, PermissionDefinition[]>();
@@ -46,7 +56,6 @@ export class RolesPage {
       groups.set(item.group, [...(groups.get(item.group) ?? []), item]);
     return [...groups].map(([name, items]) => ({ name, items }));
   });
-  protected readonly state = signal<'loading' | 'loaded' | 'error'>('loading');
   protected readonly editing = signal<StaffRoleDto | 'new' | null>(null);
   protected readonly selected = signal<readonly string[]>([]);
   protected readonly saving = signal(false);
@@ -54,23 +63,16 @@ export class RolesPage {
   protected readonly form = inject(NonNullableFormBuilder).group({ name: [''] });
 
   constructor() {
-    this.load();
+    this.service
+      .permissions()
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe((catalog) => {
+        this.catalog.set(catalog);
+      });
   }
 
   protected load(): void {
-    this.state.set('loading');
-    forkJoin([this.service.roles(), this.service.permissions()])
-      .pipe(takeUntilDestroyed(this.destroy))
-      .subscribe({
-        next: ([roles, catalog]) => {
-          this.roles.set(roles);
-          this.catalog.set(catalog);
-          this.state.set('loaded');
-        },
-        error: () => {
-          this.state.set('error');
-        },
-      });
+    this.list.resource.reload();
   }
 
   protected open(role: StaffRoleDto | null): void {
