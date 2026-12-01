@@ -1,10 +1,18 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { OrderDto } from '@bepthaymao/api-client';
-import { of, throwError } from 'rxjs';
+import { map, Observable, of, throwError } from 'rxjs';
 import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
 import { ShopAdminService } from '../data-access/shop-admin.service';
 import { StaffRealtimeService } from '../data-access/staff-realtime.service';
 import { OrdersPage } from './orders-page';
+
+/** Bọc kết quả mảng của mock cũ thành một trang như endpoint /page. */
+function pageOf(source: unknown) {
+  return (source as Observable<OrderDto[]>).pipe(
+    map((items) => ({ items, page: 1, pageSize: 20, totalCount: items.length })),
+  );
+}
 
 const base: OrderDto = {
   id: 'o1',
@@ -52,12 +60,28 @@ beforeEach(() => {
   changeOrderStatus.mockReset();
   TestBed.configureTestingModule({
     providers: [
+      provideRouter([]),
       {
         provide: ShopAdminService,
         useValue: {
           isOwner: () => false,
           branches: () => of([]),
-          orders,
+          ordersPage: (params: {
+            branchId?: string;
+            status?: string;
+            paymentStatus?: string;
+            q?: string;
+          }) =>
+            pageOf(
+              (orders as (...args: unknown[]) => unknown)(
+                params.branchId ?? null,
+                params.status ?? null,
+                params.paymentStatus ?? null,
+                params.q,
+              ),
+            ),
+
+          ordersExport: () => of(new Blob()),
           payments: () => of([]),
           notifications: () => of([]),
           changeOrderStatus,
@@ -77,12 +101,6 @@ async function render() {
   return { fixture, html: fixture.nativeElement as HTMLElement };
 }
 
-function rowCodes(html: HTMLElement): string[] {
-  return Array.from(html.querySelectorAll<HTMLButtonElement>('button.rowlink')).map((value) =>
-    value.textContent.trim(),
-  );
-}
-
 function button(html: HTMLElement, text: string): HTMLButtonElement | undefined {
   return Array.from(html.querySelectorAll('button')).find((value) =>
     value.textContent.includes(text),
@@ -98,28 +116,17 @@ function checkbox(html: HTMLElement, label: string): HTMLInputElement {
 const bulkBar = '[aria-label="Thao tác hàng loạt"]';
 const selectAll = 'Chọn tất cả đơn có bước tiếp';
 
-async function search(
-  fixture: { detectChanges(): void; whenStable(): Promise<unknown> },
-  input: HTMLInputElement,
-  term: string,
-) {
-  input.value = term;
-  input.dispatchEvent(new Event('input'));
-  fixture.detectChanges();
-  await fixture.whenStable();
-}
-
-it('filters loaded orders by code, customer name or phone and explains an empty match', async () => {
+it('searches orders on the server and shows the shared no-results state', async () => {
   const { fixture, html } = await render();
-  const input = html.querySelector<HTMLInputElement>('#o-query');
+  const input = html.querySelector<HTMLInputElement>('btm-list-toolbar input[type="search"]');
   if (!input) throw new Error('Missing search input');
-  await search(fixture, input, 'minh');
-  expect(rowCodes(html)).toEqual(['BTMBBB222']);
-  expect(html.textContent).toContain('1 trên 3 đơn');
-  await search(fixture, input, '0900000003');
-  expect(rowCodes(html)).toEqual(['BTMCCC333']);
-  await search(fixture, input, 'zzz');
-  expect(html.textContent).toContain('Không có đơn khớp từ khóa');
+  orders.mockReturnValue(of([]));
+  input.value = 'zzz';
+  input.dispatchEvent(new Event('input'));
+  await new Promise((resolve) => setTimeout(resolve, 350));
+  await fixture.whenStable();
+  expect(orders).toHaveBeenLastCalledWith(null, null, null, 'zzz');
+  expect(html.textContent).toContain('Không tìm thấy kết quả');
 });
 
 it('selects only orders with a next step, toggles all, and clears the selection', async () => {

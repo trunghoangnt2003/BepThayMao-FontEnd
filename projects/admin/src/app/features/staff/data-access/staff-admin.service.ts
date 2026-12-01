@@ -2,6 +2,10 @@ import { inject, Injectable } from '@angular/core';
 import {
   BranchResponse,
   CreateStaffRequest,
+  ListStaffAccountsPageParams,
+  ListStaffRolesPageParams,
+  PagedResultOfStaffAccountDto,
+  PagedResultOfStaffRoleDto,
   PermissionDefinition,
   StaffAccountDto,
   StaffRoleDto,
@@ -20,6 +24,14 @@ export class StaffAdminService {
     return this.owner.listStaffAccounts();
   }
 
+  accountsPage(params: ListStaffAccountsPageParams): Observable<PagedResultOfStaffAccountDto> {
+    return this.owner.listStaffAccountsPage(params);
+  }
+
+  accountsExport(params: ListStaffAccountsPageParams): Observable<Blob> {
+    return this.owner.listStaffAccountsExport(params);
+  }
+
   createAccount(input: CreateStaffRequest): Observable<StaffAccountDto> {
     return this.owner.createStaffAccount(input);
   }
@@ -34,6 +46,14 @@ export class StaffAdminService {
 
   roles(): Observable<StaffRoleDto[]> {
     return this.owner.listStaffRoles();
+  }
+
+  rolesPage(params: ListStaffRolesPageParams): Observable<PagedResultOfStaffRoleDto> {
+    return this.owner.listStaffRolesPage(params);
+  }
+
+  rolesExport(params: ListStaffRolesPageParams): Observable<Blob> {
+    return this.owner.listStaffRolesExport(params);
   }
 
   saveRole(id: string | null, input: StaffRoleRequest): Observable<StaffRoleDto> {

@@ -19,106 +19,104 @@
 }
 
 <div class="layout" [class.layout--split]="editing() !== null">
-  <section class="panel hlm-card" aria-labelledby="banners-h">
+  <section aria-labelledby="banners-h">
     <h2 id="banners-h" class="visually-hidden">Banner trang chủ</h2>
-    @switch (state()) {
-      @case ('loading') {
-        <p class="empty status">Đang tải…</p>
-      }
-      @case ('error') {
-        <div class="error" role="alert">
-          <p>Không tải được banner. Kiểm tra mạng rồi thử lại.</p>
-          <button hlmBtn variant="outline" type="button" (click)="load()">Thử lại</button>
-        </div>
-      }
-      @default {
-        @if (banners().length === 0) {
-          <div class="empty">
-            <h2>Chưa có banner nào</h2>
-            <p class="meta">Thêm banner giới thiệu quán hoặc món quán giới thiệu.</p>
-          </div>
-        } @else {
-          <div hlmTableContainer>
-            <table hlmTable>
-              <thead>
-                <tr>
-                  <th scope="col">Thứ tự</th>
-                  <th scope="col">Banner</th>
-                  <th scope="col">Hiện</th>
-                  <th scope="col"><span class="visually-hidden">Thao tác</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (
-                  banner of banners();
-                  track banner.id;
-                  let index = $index, first = $first, last = $last
-                ) {
-                  <tr>
-                    <td>
-                      <div class="actions">
-                        <button
-                          hlmBtn
-                          variant="outline"
-                          type="button"
-                          (click)="move(index, -1)"
-                          [disabled]="first"
-                          [attr.aria-label]="'Đưa ' + banner.title + ' lên'"
-                        >
-                          Lên
-                        </button>
-                        <button
-                          hlmBtn
-                          variant="outline"
-                          type="button"
-                          (click)="move(index, 1)"
-                          [disabled]="last"
-                          [attr.aria-label]="'Đưa ' + banner.title + ' xuống'"
-                        >
-                          Xuống
-                        </button>
-                      </div>
-                    </td>
-                    <th scope="row">
-                      <button type="button" class="rowlink" (click)="open(banner)">
-                        {{ banner.title }}
-                      </button>
-                      @if (banner.body) {
-                        <span class="meta">{{ banner.body }}</span>
-                      }
-                    </th>
-                    <td>
-                      <button
-                        type="button"
-                        class="switch"
-                        role="switch"
-                        [attr.aria-checked]="banner.isActive"
-                        [attr.aria-label]="'Hiện banner ' + banner.title"
-                        (click)="toggle(banner)"
-                      >
-                        <span class="track" aria-hidden="true"></span>
-                        <span>{{ banner.isActive ? 'Hiện' : 'Ẩn' }}</span>
-                      </button>
-                    </td>
-                    <td class="right">
-                      <button
-                        hlmBtn
-                        variant="outline"
-                        type="button"
-                        (click)="remove(banner)"
-                        [attr.aria-label]="'Xóa banner ' + banner.title"
-                      >
-                        Xóa
-                      </button>
-                    </td>
-                  </tr>
+    <adm-data-list
+      [list]="list"
+      searchLabel="Tìm banner"
+      [hasFilters]="true"
+      [active]="active()"
+      emptyHeading="Chưa có banner nào"
+      emptyBody="Thêm banner giới thiệu quán hoặc món quán giới thiệu."
+    >
+      <label filters class="list-filter">
+        Hiển thị
+        <select
+          [value]="list.query.value('isActive')"
+          (change)="list.query.set({ isActive: $any($event.target).value })"
+        >
+          <option value="">Tất cả</option>
+          <option value="true">Đang hiện</option>
+          <option value="false">Đang ẩn</option>
+        </select>
+      </label>
+      <table hlmTable>
+        <thead>
+          <tr>
+            <th scope="col">Thứ tự</th>
+            <th scope="col">Banner</th>
+            <th scope="col">Hiện</th>
+            <th scope="col"><span class="visually-hidden">Thao tác</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (
+            banner of list.rows();
+            track banner.id;
+            let index = $index, first = $first, last = $last
+          ) {
+            <tr>
+              <td>
+                <div class="actions">
+                  <button
+                    hlmBtn
+                    variant="outline"
+                    type="button"
+                    (click)="move(index, -1)"
+                    [disabled]="first"
+                    [attr.aria-label]="'Đưa ' + banner.title + ' lên'"
+                  >
+                    Lên
+                  </button>
+                  <button
+                    hlmBtn
+                    variant="outline"
+                    type="button"
+                    (click)="move(index, 1)"
+                    [disabled]="last"
+                    [attr.aria-label]="'Đưa ' + banner.title + ' xuống'"
+                  >
+                    Xuống
+                  </button>
+                </div>
+              </td>
+              <th scope="row">
+                <button type="button" class="rowlink" (click)="open(banner)">
+                  {{ banner.title }}
+                </button>
+                @if (banner.body) {
+                  <span class="meta">{{ banner.body }}</span>
                 }
-              </tbody>
-            </table>
-          </div>
-        }
-      }
-    }
+              </th>
+              <td>
+                <button
+                  type="button"
+                  class="switch"
+                  role="switch"
+                  [attr.aria-checked]="banner.isActive"
+                  [attr.aria-label]="'Hiện banner ' + banner.title"
+                  (click)="toggle(banner)"
+                >
+                  <span class="track" aria-hidden="true"></span>
+                  <span>{{ banner.isActive ? 'Hiện' : 'Ẩn' }}</span>
+                </button>
+              </td>
+              <td class="right">
+                <button
+                  hlmBtn
+                  variant="outline"
+                  type="button"
+                  (click)="remove(banner)"
+                  [attr.aria-label]="'Xóa banner ' + banner.title"
+                >
+                  Xóa
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </adm-data-list>
   </section>
 
   @if (editing(); as current) {

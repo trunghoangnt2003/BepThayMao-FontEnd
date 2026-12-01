@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
 import { MenuCategoryDto } from '@bepthaymao/api-client';
 import { of, throwError } from 'rxjs';
 import { ShopAdminService } from '../data-access/shop-admin.service';
@@ -11,12 +12,20 @@ const categories: MenuCategoryDto[] = [
 ];
 
 const saveCategory = vi.fn<ShopAdminService['saveCategory']>();
+const categoriesPage = vi.fn<ShopAdminService['categoriesPage']>(() =>
+  of({ items: categories, page: 1, pageSize: 20, totalCount: categories.length }),
+);
 
 beforeEach(() => {
   saveCategory.mockReset();
+  categoriesPage.mockClear();
   TestBed.configureTestingModule({
     providers: [
-      { provide: ShopAdminService, useValue: { categories: () => of(categories), saveCategory } },
+      provideRouter([{ path: '**', component: CategoriesPage }]),
+      {
+        provide: ShopAdminService,
+        useValue: { categoriesPage, categoriesExport: () => of(new Blob()), saveCategory },
+      },
     ],
   });
 });
@@ -54,6 +63,18 @@ function rowButton(root: HTMLElement, name: string): HTMLButtonElement {
 function submit(root: HTMLElement): void {
   root.querySelector('form')?.dispatchEvent(new Event('submit'));
 }
+
+describe('CategoriesPage list', () => {
+  it('pages categories and filters by visibility from the URL', async () => {
+    await TestBed.inject(Router).navigateByUrl('/?isActive=false');
+    const root = await mount();
+    expect(categoriesPage).toHaveBeenCalledWith(
+      expect.objectContaining({ isActive: false, page: 1, pageSize: 20 }),
+    );
+    expect(root.querySelector('btm-pagination')).not.toBeNull();
+    expect(root.textContent).toContain('Xuất Excel');
+  });
+});
 
 describe('CategoriesPage', () => {
   it('lists categories and marks the add-on group', async () => {
