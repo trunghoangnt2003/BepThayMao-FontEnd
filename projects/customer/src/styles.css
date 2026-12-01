@@ -30,13 +30,13 @@
   --color-accent: oklch(50% 0.1 65);
   --color-accent-ink: oklch(97% 0.015 80);
   --color-focus: oklch(50% 0.1 65);
-  --color-head: oklch(24% 0.035 50);
+  --color-head: var(--fd-red);
   --color-main: oklch(80% 0.12 78);
   --color-tint: oklch(93% 0.03 78);
   --color-warn: oklch(46% 0.1 65);
   --color-warn-bg: oklch(95% 0.06 88);
-  --cocoa: oklch(24% 0.035 50);
-  --cocoa-2: oklch(31% 0.045 50);
+  --cocoa: var(--fd-red);
+  --cocoa-2: #62121d;
   --on-cocoa: oklch(97% 0.015 80);
   --on-cocoa-2: oklch(82% 0.03 75);
   --gold: oklch(80% 0.12 78);

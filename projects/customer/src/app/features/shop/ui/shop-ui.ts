@@ -2,7 +2,7 @@ import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DishCategory, MenuDishDto } from '@bepthaymao/api-client';
 import { BtmClickSpark } from '@bepthaymao/ui';
-import { CartStore, formatVnd } from '../data-access/shop-data';
+import { CartDishInput, CartStore, formatVnd } from '../data-access/shop-data';
 import { optimizedImageUrl } from '../../../shared/media/optimized-images';
 
 /** Ảnh món chủ quán tải lên; chưa có ảnh thì là khung ánh bếp theo nhóm món (không dùng ảnh kho, Floor 8). */
@@ -146,7 +146,7 @@ export class DishThumb {
 })
 export class QtyStepper {
   protected readonly cart = inject(CartStore);
-  readonly dish = input.required<Pick<MenuDishDto, 'id' | 'name' | 'price' | 'category'>>();
+  readonly dish = input.required<CartDishInput>();
 
   change(delta: number): void {
     this.cart.set(this.dish(), this.cart.quantityOf(this.dish().id) + delta);

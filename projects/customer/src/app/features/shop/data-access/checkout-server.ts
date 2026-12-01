@@ -25,6 +25,7 @@ function toLines(
             name: dish.name,
             price: dish.price,
             category: dish.category,
+            imageUrl: dish.imageUrl,
             quantity: item.quantity,
           },
         ]

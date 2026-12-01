@@ -232,6 +232,7 @@ describe('HomePage desktop (bản A)', () => {
     press(html.querySelector('#g-XoiMan cus-food-card button.fadd'));
     await fixture.whenStable();
     expect(panel?.querySelectorAll('li')).toHaveLength(1);
+    expect(panel?.querySelector('img')?.getAttribute('src')).toBe('/images/mon/xoi-ga-bat.webp');
     expect(panel?.querySelector('a[href="/dat-hang"]')?.textContent.trim()).toBe('Xem giỏ hàng');
   });
 });
