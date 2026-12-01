@@ -14,6 +14,7 @@ import {
   ToastService,
 } from '@bepthaymao/ui';
 import { LineIconComponent } from '../../../shared/icon/line-icon';
+import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
 import { adminList } from '../../../shared/list/admin-list';
 import { DataList } from '../../../shared/list/data-list';
 import { boolParam, ListQuery } from '../../../shared/list/list-query';
@@ -41,6 +42,7 @@ import { ShopAdminService } from '../data-access/shop-admin.service';
 export class CategoriesPage {
   private readonly service = inject(ShopAdminService);
   private readonly toast = inject(ToastService);
+  private readonly confirm = inject(ConfirmDialog);
   private readonly destroy = inject(DestroyRef);
   protected readonly list = adminList<MenuCategoryDto, { isActive?: boolean }>({
     filterKeys: ['isActive'],
@@ -78,6 +80,12 @@ export class CategoriesPage {
     this.editing.set(category ?? 'new');
   }
 
+  /** Danh mục đang sửa (không phải thêm mới). */
+  protected editingCategory(): MenuCategoryDto | null {
+    const editing = this.editing();
+    return editing === null || editing === 'new' ? null : editing;
+  }
+
   protected isAddon(): boolean {
     const editing = this.editing();
     return editing !== null && editing !== 'new' && editing.isAddon;
@@ -108,6 +116,42 @@ export class CategoriesPage {
             .at(0)
             ?.at(0);
           this.formError.set(first ?? 'Không lưu được danh mục. Thử lại sau ít phút.');
+        },
+      });
+  }
+
+  /** Xóa sau khi xác nhận; lỗi nghiệp vụ (còn món) hiện ngay trong sheet. */
+  protected async remove(): Promise<void> {
+    const target = this.editingCategory();
+    if (!target || this.saving()) return;
+    const confirmed = await this.confirm.confirm({
+      title: `Xóa danh mục ${target.name}?`,
+      body: 'Danh mục biến khỏi thực đơn. Chỉ xóa được khi không còn món nào thuộc danh mục.',
+      confirmLabel: 'Xóa danh mục',
+      cancelLabel: 'Giữ lại',
+      danger: true,
+    });
+    if (!confirmed) return;
+    this.saving.set(true);
+    this.service
+      .deleteCategory(target.id)
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: () => {
+          this.saving.set(false);
+          this.close();
+          this.toast.show(`Đã xóa danh mục ${target.name}.`);
+          this.list.resource.reload();
+        },
+        error: (error: unknown) => {
+          this.saving.set(false);
+          const api = toApiError(error);
+          const first = Object.values(api.errors ?? {})
+            .at(0)
+            ?.at(0);
+          this.formError.set(
+            first ?? api.detail ?? 'Không xóa được danh mục. Thử lại sau ít phút.',
+          );
         },
       });
   }

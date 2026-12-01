@@ -19,8 +19,10 @@ describe('ThemeService', () => {
     expect(localStorage.getItem(THEME_KEY)).toBe('light');
   });
 
-  it('follows the system preference when nothing is saved', () => {
+  it('starts light when nothing is saved', () => {
     const theme = TestBed.inject(ThemeService);
-    expect(theme.mode()).toBe('system');
+    TestBed.tick();
+    expect(theme.dark()).toBe(false);
+    expect(document.documentElement.dataset['theme']).toBe('light');
   });
 });

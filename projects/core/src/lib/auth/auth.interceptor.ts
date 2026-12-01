@@ -17,8 +17,11 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const store = inject(AccessTokenStore);
   const refresher = inject(TOKEN_REFRESHER, { optional: true });
   const token = store.accessToken();
+  // Nhân sự nhiều cơ sở: server dùng X-Branch-Id (phải thuộc cơ sở được giao) để chọn cơ sở làm việc.
+  const branchId = store.branchId();
+  const headers: Record<string, string> = branchId ? { 'X-Branch-Id': branchId } : {};
   const authenticated = token
-    ? request.clone({ setHeaders: { Authorization: `Bearer ${token}` } })
+    ? request.clone({ setHeaders: { ...headers, Authorization: `Bearer ${token}` } })
     : request;
   return next(authenticated).pipe(
     catchError((error: unknown) => {
@@ -26,7 +29,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
       return refresher.refreshOnce().pipe(
         catchError(() => throwError(() => error)),
         switchMap((fresh) =>
-          next(request.clone({ setHeaders: { Authorization: `Bearer ${fresh}` } })),
+          next(request.clone({ setHeaders: { ...headers, Authorization: `Bearer ${fresh}` } })),
         ),
       );
     }),

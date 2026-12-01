@@ -1,30 +1,21 @@
 import { DOCUMENT } from '@angular/common';
 import { computed, effect, inject, Injectable, signal } from '@angular/core';
 
-export type ThemeMode = 'light' | 'dark' | 'system';
+export type ThemeMode = 'light' | 'dark';
 
 /** Khóa localStorage; index.html đọc cùng khóa trước khi Angular chạy để không nháy màu. */
 export const THEME_KEY = 'btm-admin-theme';
 
-/** Chế độ sáng/tối của admin: theo lựa chọn đã lưu, mặc định theo hệ điều hành. */
+/** Chế độ sáng/tối của admin: mặc định sáng, tối chỉ khi người dùng tự chọn (nhớ theo trình duyệt). */
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
   private readonly root = inject(DOCUMENT).documentElement;
-  // Môi trường không có matchMedia (một số trình chạy test) coi như sáng.
-  private readonly media: MediaQueryList | null =
-    typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
-  private readonly systemDark = signal(this.media?.matches ?? false);
   readonly mode = signal<ThemeMode>(readMode());
-  readonly dark = computed(
-    () => this.mode() === 'dark' || (this.mode() === 'system' && this.systemDark()),
-  );
+  readonly dark = computed(() => this.mode() === 'dark');
 
   constructor() {
-    this.media?.addEventListener('change', (event) => {
-      this.systemDark.set(event.matches);
-    });
     effect(() => {
-      this.root.dataset['theme'] = this.dark() ? 'dark' : 'light';
+      this.root.dataset['theme'] = this.mode();
     });
   }
 
@@ -41,9 +32,8 @@ export class ThemeService {
 
 function readMode(): ThemeMode {
   try {
-    const saved = localStorage.getItem(THEME_KEY);
-    return saved === 'light' || saved === 'dark' ? saved : 'system';
+    return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light';
   } catch {
-    return 'system';
+    return 'light';
   }
 }

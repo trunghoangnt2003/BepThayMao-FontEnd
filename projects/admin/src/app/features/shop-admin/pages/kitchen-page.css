@@ -1,0 +1,42 @@
+/* Hallmark: kitchen work board. */
+/* Critique: two stable columns with touch-size actions and readable order codes. */
+.kitchen {
+  padding: 1rem;
+}
+.kitchen:fullscreen {
+  background: var(--background);
+  overflow: auto;
+}
+.kitchen-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 1rem;
+}
+.kitchen-header h1 {
+  margin-inline-end: auto;
+}
+.kitchen-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem;
+  margin-block-start: 1rem;
+}
+.kitchen article {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-block: 0.75rem;
+  padding: 1rem;
+  font-size: 1.125rem;
+}
+.kitchen article h3 {
+  font-size: 1.625rem;
+  overflow-wrap: break-word;
+}
+.kitchen button {
+  min-height: 44px;
+}
+.kitchen button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}

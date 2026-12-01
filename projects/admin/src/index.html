@@ -7,10 +7,9 @@
     <script>
       // Áp chế độ sáng/tối trước khi vẽ để không nháy màu (cùng khóa với ThemeService).
       try {
-        var t = localStorage.getItem('btm-admin-theme');
-        if (t !== 'light' && t !== 'dark')
-          t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-        document.documentElement.dataset.theme = t;
+        // Mặc định sáng; tối chỉ khi người dùng đã chọn.
+        document.documentElement.dataset.theme =
+          localStorage.getItem('btm-admin-theme') === 'dark' ? 'dark' : 'light';
       } catch (e) {}
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />

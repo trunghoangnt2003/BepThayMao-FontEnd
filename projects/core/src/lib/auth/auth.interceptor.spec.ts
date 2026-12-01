@@ -88,3 +88,27 @@ describe('auth retry', () => {
     expect(error).toMatchObject({ status: 401, correlationId: 'original' });
   });
 });
+describe('branch scope header', () => {
+  it('sends the working branch for staff and nothing for the owner', () => {
+    const { http, controller } = setup();
+    http.get('/api/v1/manager/orders').subscribe();
+    const owner = controller.expectOne('/api/v1/manager/orders');
+    expect(owner.request.headers.has('X-Branch-Id')).toBe(false);
+    owner.flush([]);
+    TestBed.inject(AccessTokenStore).set({
+      accessToken: 's',
+      identifier: 'lan',
+      role: 'BranchStaff',
+      access: {
+        isAdmin: false,
+        permissions: ['orders.read'],
+        branches: [{ id: 'b2', name: 'Đống Đa' }],
+        selectedBranchId: 'b2',
+      },
+    });
+    http.get('/api/v1/manager/orders').subscribe();
+    const staff = controller.expectOne('/api/v1/manager/orders');
+    expect(staff.request.headers.get('X-Branch-Id')).toBe('b2');
+    staff.flush([]);
+  });
+});

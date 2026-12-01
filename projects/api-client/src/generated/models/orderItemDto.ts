@@ -5,10 +5,13 @@
  * API công khai nhận đơn đa cơ sở. Phiên bản nằm trong đường dẫn (/api/v1).
  * OpenAPI spec version: 1.0.0
  */
+import type { OrderItemAddon } from './orderItemAddon';
 
 export interface OrderItemDto {
   dishName: string;
   unitPrice: number;
   quantity: number;
   lineTotal: number;
+  /** @nullable */
+  addons?: OrderItemAddon[] | null;
 }

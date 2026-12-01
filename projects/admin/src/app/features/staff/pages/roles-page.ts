@@ -6,6 +6,7 @@ import { PermissionDefinition, StaffRoleDto } from '@bepthaymao/api-client';
 import { toApiError } from '@bepthaymao/core';
 import { HlmBadge, HlmButton, HlmTable, ToastService } from '@bepthaymao/ui';
 import { LineIconComponent } from '../../../shared/icon/line-icon';
+import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
 import { adminList } from '../../../shared/list/admin-list';
 import { DataList } from '../../../shared/list/data-list';
 import { ListQuery } from '../../../shared/list/list-query';
@@ -41,6 +42,7 @@ interface PermissionGroup {
 export class RolesPage {
   private readonly service = inject(StaffAdminService);
   private readonly toast = inject(ToastService);
+  private readonly confirm = inject(ConfirmDialog);
   private readonly destroy = inject(DestroyRef);
   protected readonly list = adminList<StaffRoleDto, Record<string, never>>({
     filterKeys: [],
@@ -112,6 +114,46 @@ export class RolesPage {
           this.formError.set(first ?? 'Không lưu được vai trò. Thử lại sau ít phút.');
         },
       });
+  }
+
+  /** Xóa sau khi xác nhận; lỗi nghiệp vụ (còn tài khoản) hiện ngay trong sheet. */
+  protected async remove(): Promise<void> {
+    const target = this.editingRole();
+    if (!target || this.saving()) return;
+    const confirmed = await this.confirm.confirm({
+      title: `Xóa vai trò ${target.name}?`,
+      body: 'Chỉ xóa được khi không còn tài khoản nào dùng vai trò này.',
+      confirmLabel: 'Xóa vai trò',
+      cancelLabel: 'Giữ lại',
+      danger: true,
+    });
+    if (!confirmed) return;
+    this.saving.set(true);
+    this.service
+      .deleteRole(target.id)
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: () => {
+          this.saving.set(false);
+          this.close();
+          this.toast.show(`Đã xóa vai trò ${target.name}.`);
+          this.list.resource.reload();
+        },
+        error: (error: unknown) => {
+          this.saving.set(false);
+          const api = toApiError(error);
+          const first = Object.values(api.errors ?? {})
+            .at(0)
+            ?.at(0);
+          this.formError.set(first ?? api.detail ?? 'Không xóa được vai trò. Thử lại sau ít phút.');
+        },
+      });
+  }
+
+  /** Vai trò tuỳ chỉnh đang sửa (Admin không sửa, không xóa). */
+  protected editingRole(): StaffRoleDto | null {
+    const editing = this.editing();
+    return editing === null || editing === 'new' ? null : editing;
   }
 
   protected close(): void {

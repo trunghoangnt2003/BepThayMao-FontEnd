@@ -12,7 +12,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ManagerBranchView } from '@bepthaymao/api-client';
-import { ApiError, toApiError } from '@bepthaymao/core';
+import { AccessTokenStore, ApiError, toApiError } from '@bepthaymao/core';
 import { HlmButton, HlmInput, HlmLabel, ToastService } from '@bepthaymao/ui';
 import { finalize } from 'rxjs';
 import { Banner } from '../../../shared/forms/banner';
@@ -51,6 +51,10 @@ const NONE = 'Chưa có';
   styleUrl: './manager-settings-page.css',
 })
 export class ManagerSettingsPage {
+  private readonly access = inject(AccessTokenStore).access;
+  readonly canUpdate = computed(
+    () => this.access()?.permissions.includes('branches.update') === true,
+  );
   private readonly toasts = inject(ToastService);
   private readonly service = inject(ManagerSettingsService);
   private readonly router = inject(Router);
@@ -137,7 +141,7 @@ export class ManagerSettingsPage {
   }
 
   submit(): void {
-    if (this.submitting()) return;
+    if (!this.canUpdate() || this.submitting()) return;
     this.failure.set(null);
     if (this.form.invalid) {
       this.form.markAllAsTouched();

@@ -70,7 +70,7 @@ export class DishThumb {
   selector: 'cus-qty-stepper',
   imports: [BtmClickSpark],
   template: `
-    @let quantity = cart.quantityOf(dish().id);
+    @let quantity = cart.quantityOf(dish().id, dish().addons);
     <span class="stepper" role="group" [attr.aria-label]="'Số lượng ' + dish().name">
       @if (quantity > 0) {
         <button
@@ -149,7 +149,7 @@ export class QtyStepper {
   readonly dish = input.required<CartDishInput>();
 
   change(delta: number): void {
-    this.cart.set(this.dish(), this.cart.quantityOf(this.dish().id) + delta);
+    this.cart.set(this.dish(), this.cart.quantityOf(this.dish().id, this.dish().addons) + delta);
   }
 }
 

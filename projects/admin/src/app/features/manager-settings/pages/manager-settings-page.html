@@ -28,6 +28,7 @@
           id="settings-phone"
           type="tel"
           formControlName="phone"
+          [readOnly]="!canUpdate()"
           autocomplete="tel"
           aria-required="true"
           [attr.aria-describedby]="messages().phone ? 'settings-phone-note' : null"
@@ -44,6 +45,7 @@
               id="settings-open"
               type="time"
               formControlName="openTime"
+              [readOnly]="!canUpdate()"
               aria-required="true"
               [attr.aria-describedby]="messages().openTime ? 'settings-open-note' : null"
             />
@@ -56,6 +58,7 @@
               id="settings-close"
               type="time"
               formControlName="closeTime"
+              [readOnly]="!canUpdate()"
               aria-required="true"
               [attr.aria-describedby]="messages().closeTime ? 'settings-close-note' : null"
             />
@@ -69,6 +72,7 @@
           hlmInput
           id="settings-threshold"
           formControlName="threshold"
+          [readOnly]="!canUpdate()"
           inputmode="numeric"
           autocomplete="off"
           aria-required="true"
@@ -82,13 +86,15 @@
       </div>
     </section>
     <div class="actions">
-      <button hlmBtn type="submit" [disabled]="submitting()">
-        @if (showProgress()) {
-          Đang lưu…
-        } @else {
-          Lưu thông số
-        }
-      </button>
+      @if (canUpdate()) {
+        <button hlmBtn type="submit" [disabled]="submitting()">
+          @if (showProgress()) {
+            Đang lưu…
+          } @else {
+            Lưu thông số
+          }
+        </button>
+      }
       <p class="saved" role="status">{{ savedText() }}</p>
     </div>
   </form>

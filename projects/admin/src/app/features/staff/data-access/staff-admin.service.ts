@@ -40,6 +40,14 @@ export class StaffAdminService {
     return this.owner.updateStaffAccount(id, input);
   }
 
+  deleteAccount(id: string): Observable<void> {
+    return this.owner.deleteStaffAccount(id);
+  }
+
+  deleteRole(id: string): Observable<void> {
+    return this.owner.deleteStaffRole(id);
+  }
+
   resetPassword(id: string, password: string): Observable<void> {
     return this.owner.resetStaffPassword(id, { password });
   }

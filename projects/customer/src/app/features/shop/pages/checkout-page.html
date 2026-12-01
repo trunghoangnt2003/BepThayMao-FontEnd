@@ -243,8 +243,18 @@
               <div>
                 <small>Món</small>
                 <p>
-                  @for (line of cart.lines(); track line.dishId; let last = $last) {
-                    {{ line.name }} × {{ line.quantity }}{{ last ? '' : ', ' }}
+                  @for (
+                    line of cart.lines();
+                    track keyFor(line.dishId, line.addons);
+                    let last = $last
+                  ) {
+                    {{ line.name }} × {{ line.quantity }}
+                    @for (addon of line.addons ?? []; track addon.dishId) {
+                      <small><br />+ {{ addon.quantity }} × {{ addon.name }} mỗi suất</small>
+                    }
+                    @if (!last) {
+                      <br />
+                    }
                   }
                 </p>
               </div>

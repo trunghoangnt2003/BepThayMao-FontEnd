@@ -224,6 +224,18 @@
       </form>
     </div>
     <div class="hlm-sheet__footer">
+      @if (editingAccount()) {
+        <button
+          hlmBtn
+          variant="danger"
+          type="button"
+          class="sheet-delete"
+          [disabled]="saving()"
+          (click)="remove()"
+        >
+          Xóa tài khoản
+        </button>
+      }
       <button hlmBtn variant="outline" type="button" (click)="close()">Hủy</button>
       <button hlmBtn type="submit" form="staff-form" [disabled]="saving()">
         @if (saving()) {

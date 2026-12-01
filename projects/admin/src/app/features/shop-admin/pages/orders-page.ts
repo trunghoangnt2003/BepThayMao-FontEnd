@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import { A11yModule } from '@angular/cdk/a11y';
 import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import {
@@ -21,8 +22,9 @@ import {
   PagedResultOfOrderDto,
   PaymentStatus,
   PaymentView,
+  ReceiptCopy,
 } from '@bepthaymao/api-client';
-import { isApiError } from '@bepthaymao/core';
+import { AccessTokenStore, isApiError } from '@bepthaymao/core';
 import {
   ActiveFilter,
   BtmOption,
@@ -33,7 +35,16 @@ import {
   HlmTableImports,
   HlmToggleGroupImports,
 } from '@bepthaymao/ui';
-import { catchError, EMPTY, exhaustMap, filter, firstValueFrom, Subscription, timer } from 'rxjs';
+import {
+  catchError,
+  EMPTY,
+  exhaustMap,
+  filter,
+  firstValueFrom,
+  Subscription,
+  timeout,
+  timer,
+} from 'rxjs';
 import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
 import { LineIconComponent } from '../../../shared/icon/line-icon';
 import { adminList } from '../../../shared/list/admin-list';
@@ -52,6 +63,8 @@ import {
   StaffOrderChangedEvent,
   StaffRealtimeService,
 } from '../data-access/staff-realtime.service';
+
+import { printReceipt, ReceiptKind, ReceiptWidth } from '../data-access/print-receipt';
 
 const STATUSES = Object.keys(STATUS_LABELS) as OrderStatus[];
 const CANCEL_CODES = Object.keys(CANCEL_REASON_LABELS) as Exclude<CancelReasonCode, null>[];
@@ -92,6 +105,15 @@ const FLOW: readonly OrderStatus[] = ['Paid', 'Accepted', 'Preparing', 'Deliveri
 })
 export class OrdersPage {
   protected readonly service = inject(ShopAdminService);
+  private readonly document = inject(DOCUMENT);
+  protected readonly receiptFeedback = signal('');
+  protected readonly receiptWidth = signal<ReceiptWidth>(80);
+  private readonly access = inject(AccessTokenStore).access;
+  protected readonly canProcess = computed(
+    () => this.access()?.permissions.includes('orders.process') === true,
+  );
+  protected readonly internalNote = signal('');
+  protected readonly internalNoteMessage = signal('');
   private readonly realtime = inject(StaffRealtimeService);
   protected readonly sound = inject(OrderAlertSoundService);
   private readonly alerts = inject(OperationalAlertsService);
@@ -272,6 +294,9 @@ export class OrdersPage {
   protected selectOrder(order: OrderDto | null): void {
     if (this.busy()) return;
     this.selected.set(order);
+    this.internalNote.set(order?.internalNote ?? '');
+    this.internalNoteMessage.set('');
+    this.receiptFeedback.set('');
     if (order) {
       this.freshOrderIds.update((ids) => {
         const next = new Set(ids);
@@ -371,11 +396,66 @@ export class OrdersPage {
   }
 
   protected nextStep(order: OrderDto): { readonly to: OrderStatus; readonly label: string } | null {
-    return NEXT_STEP[order.status] ?? null;
+    return this.access()?.permissions.includes('orders.process')
+      ? (NEXT_STEP[order.status] ?? null)
+      : null;
+  }
+
+  protected async saveInternalNote(order: OrderDto): Promise<void> {
+    if (!this.canProcess() || this.busy()) return;
+    this.busy.set(true);
+    this.internalNoteMessage.set('');
+    try {
+      const value = this.internalNote().trim() || null;
+      const updated = await firstValueFrom(
+        this.service.setInternalNote(order.id, value).pipe(takeUntilDestroyed(this.destroy)),
+      );
+      this.applyOrderUpdate(updated);
+      this.internalNote.set(updated.internalNote ?? '');
+      this.internalNoteMessage.set('Đã lưu ghi chú nội bộ.');
+    } catch {
+      this.internalNoteMessage.set('Không lưu được ghi chú. Thử lại.');
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected queueReceipt(order: OrderDto, copy: ReceiptCopy): void {
+    if (this.busy() || !this.canProcess()) return;
+    this.busy.set(true);
+    this.actionError.set(null);
+    this.receiptFeedback.set('');
+    this.service
+      .queueReceipt(order.id, copy)
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: () => {
+          this.receiptFeedback.set('Đã gửi vào hàng đợi máy in cơ sở.');
+          this.busy.set(false);
+        },
+        error: () => {
+          this.actionError.set('Không gửi được. Hãy kiểm tra cầu nối và cấu hình máy in.');
+          this.busy.set(false);
+        },
+      });
+  }
+
+  protected printOrder(order: OrderDto, kind: ReceiptKind): void {
+    this.actionError.set(null);
+    const lookup =
+      kind === 'customer'
+        ? () => firstValueFrom(this.service.receiptLookup(order.id).pipe(timeout(2500)))
+        : undefined;
+    if (!printReceipt(this.document, order, kind, this.receiptWidth(), lookup)) {
+      this.actionError.set('Cho phép trình duyệt mở cửa sổ in rồi thử lại.');
+    }
   }
 
   protected canCancel(order: OrderDto): boolean {
-    return order.status === 'Paid' || order.status === 'Accepted';
+    return (
+      this.access()?.permissions.includes('orders.cancel') === true &&
+      (order.status === 'Paid' || order.status === 'Accepted')
+    );
   }
 
   protected async advanceOrder(order: OrderDto): Promise<void> {
@@ -445,6 +525,7 @@ export class OrdersPage {
   protected canConfirm(order: OrderDto): boolean {
     return (
       this.service.isOwner() &&
+      this.access()?.permissions.includes('payments.confirm') === true &&
       order.paymentStatus === 'Unpaid' &&
       (order.status === 'PendingPayment' ||
         (order.status === 'Cancelled' && order.cancellationKind === 'Expired'))

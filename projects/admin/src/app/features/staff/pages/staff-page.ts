@@ -15,6 +15,7 @@ import {
 } from '@bepthaymao/ui';
 import { forkJoin, map, Observable } from 'rxjs';
 import { LineIconComponent } from '../../../shared/icon/line-icon';
+import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
 import { adminList } from '../../../shared/list/admin-list';
 import { DataList } from '../../../shared/list/data-list';
 import { boolParam, ListQuery } from '../../../shared/list/list-query';
@@ -54,6 +55,7 @@ type Mode =
 export class StaffPage {
   private readonly service = inject(StaffAdminService);
   private readonly toast = inject(ToastService);
+  private readonly confirm = inject(ConfirmDialog);
   private readonly destroy = inject(DestroyRef);
   protected readonly list = adminList<
     StaffAccountDto,
@@ -193,6 +195,48 @@ export class StaffPage {
         this.formError.set(first ?? 'Không lưu được tài khoản. Thử lại sau ít phút.');
       },
     });
+  }
+
+  /** Xóa sau khi xác nhận; lỗi nghiệp vụ (còn quyền) hiện ngay trong sheet. */
+  protected async remove(): Promise<void> {
+    const target = this.editingAccount();
+    if (!target || this.saving()) return;
+    const confirmed = await this.confirm.confirm({
+      title: `Xóa tài khoản ${target.displayName}?`,
+      body: 'Tài khoản bị khóa ngay, đăng xuất khỏi mọi thiết bị và ẩn khỏi danh sách. Lịch sử thao tác vẫn được giữ.',
+      confirmLabel: 'Xóa tài khoản',
+      cancelLabel: 'Giữ lại',
+      danger: true,
+    });
+    if (!confirmed) return;
+    this.saving.set(true);
+    this.service
+      .deleteAccount(target.id)
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: () => {
+          this.saving.set(false);
+          this.close();
+          this.toast.show(`Đã xóa tài khoản ${target.displayName}.`);
+          this.list.resource.reload();
+        },
+        error: (error: unknown) => {
+          this.saving.set(false);
+          const api = toApiError(error);
+          const first = Object.values(api.errors ?? {})
+            .at(0)
+            ?.at(0);
+          this.formError.set(
+            first ?? api.detail ?? 'Không xóa được tài khoản. Thử lại sau ít phút.',
+          );
+        },
+      });
+  }
+
+  /** Tài khoản đang sửa (không phải tạo mới hay đặt lại mật khẩu). */
+  protected editingAccount(): StaffAccountDto | null {
+    const mode = this.mode();
+    return mode?.kind === 'edit' ? mode.account : null;
   }
 
   protected close(): void {

@@ -70,7 +70,9 @@ export class LoginPage {
       .subscribe({
         next: (pair) => {
           const destination = safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'));
-          void this.router.navigateByUrl(destination ?? roleHome(pair.role));
+          void this.router.navigateByUrl(
+            destination ?? roleHome(pair.role, pair.access?.permissions),
+          );
         },
         error: (error: unknown) => {
           this.handleError(error);

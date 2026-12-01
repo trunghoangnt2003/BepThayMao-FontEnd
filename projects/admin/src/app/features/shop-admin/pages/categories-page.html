@@ -124,6 +124,18 @@
       </form>
     </div>
     <div class="hlm-sheet__footer">
+      @if (editingCategory() && !isAddon()) {
+        <button
+          hlmBtn
+          variant="danger"
+          type="button"
+          class="sheet-delete"
+          [disabled]="saving()"
+          (click)="remove()"
+        >
+          Xóa danh mục
+        </button>
+      }
       <button hlmBtn variant="outline" type="button" (click)="close()">Hủy</button>
       <button hlmBtn type="submit" form="category-form" [disabled]="saving()">
         {{ saving() ? 'Đang lưu…' : current === 'new' ? 'Thêm danh mục' : 'Lưu danh mục' }}

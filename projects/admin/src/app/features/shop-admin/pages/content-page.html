@@ -120,7 +120,7 @@
   </section>
 
   @if (editing(); as current) {
-    <aside class="detail" aria-labelledby="banner-form-h">
+    <aside class="detail hlm-card" aria-labelledby="banner-form-h">
       <div class="detail-head">
         <h2 id="banner-form-h">{{ current === 'new' ? 'Thêm banner' : 'Sửa banner' }}</h2>
         <button hlmBtn variant="outline" type="button" (click)="close()">Đóng</button>
@@ -143,6 +143,16 @@
         <div class="field">
           <label class="field__label" for="b-body">Dòng phụ (không bắt buộc)</label>
           <input id="b-body" class="field__input" formControlName="body" maxlength="80" />
+        </div>
+        <div class="field">
+          <label class="field__label" for="b-dish">Món liên kết (không bắt buộc)</label>
+          <btm-select inputId="b-dish" formControlName="linkDishId">
+            <btm-option value="">Không liên kết</btm-option>
+            @for (dish of dishes(); track dish.id) {
+              <btm-option [value]="dish.id">{{ dish.name }}</btm-option>
+            }
+          </btm-select>
+          <span class="field__help">Banner hiện nút "Đặt món ngay" dẫn tới món này.</span>
         </div>
         <adm-image-picker
           idPrefix="b-img"

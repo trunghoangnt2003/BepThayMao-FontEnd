@@ -89,6 +89,37 @@ describe('session restoration', () => {
   });
 });
 
+describe('transient refresh failures', () => {
+  beforeEach(() =>
+    TestBed.configureTestingModule({
+      providers: [provideCore(), provideHttpClientTesting(), provideRouter([])],
+    }),
+  );
+  afterEach(() => {
+    TestBed.inject(HttpTestingController).verify();
+  });
+  it.each([
+    [0, 'Unknown Error'],
+    [502, 'Bad Gateway'],
+    [503, 'Service Unavailable'],
+  ])(
+    'keeps the live session when refresh fails with %i (network or server)',
+    (status, statusText) => {
+      const service = TestBed.inject(AuthSessionService);
+      service.store.set({ accessToken: 'old', identifier: 'owner', role: 'Owner' });
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      const failed = vi.fn();
+      service.refreshOnce().subscribe({ error: failed });
+      const request = TestBed.inject(HttpTestingController).expectOne('/api/v1/auth/refresh');
+      if (status === 0) request.error(new ProgressEvent('error'));
+      else request.flush({}, { status, statusText });
+      expect(failed).toHaveBeenCalled();
+      expect(service.store.session()).not.toBeNull();
+      expect(navigate).not.toHaveBeenCalled();
+    },
+  );
+});
+
 describe('AuthSessionService generated HTTP contract', () => {
   beforeEach(() =>
     TestBed.configureTestingModule({ providers: [provideCore(), provideHttpClientTesting()] }),

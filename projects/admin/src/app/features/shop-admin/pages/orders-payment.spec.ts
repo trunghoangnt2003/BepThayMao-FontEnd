@@ -1,3 +1,4 @@
+import { AccessTokenStore } from '@bepthaymao/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { OrderDto, PaymentView } from '@bepthaymao/api-client';
@@ -39,6 +40,7 @@ const order: OrderDto = {
   deliveryAddress: 'Địa chỉ',
   note: null,
 };
+const setInternalNote = vi.fn<ShopAdminService['setInternalNote']>();
 let owner = true;
 const confirmPayment = vi.fn();
 const dialog = vi.fn(() => Promise.resolve(true));
@@ -50,6 +52,7 @@ let realtimeHandler: ((event: StaffOrderChangedEvent) => void) | undefined;
 const stopRealtime = vi.fn();
 beforeEach(() => {
   owner = true;
+  setInternalNote.mockReset();
   confirmPayment.mockReset();
   dialog.mockReset();
   dialog.mockResolvedValue(true);
@@ -83,6 +86,7 @@ beforeEach(() => {
           payments,
           notifications,
           changeOrderStatus,
+          setInternalNote,
           confirmPayment,
         },
       },
@@ -100,6 +104,12 @@ beforeEach(() => {
   });
 });
 async function render() {
+  TestBed.inject(AccessTokenStore).set({
+    identifier: 'staff',
+    role: 'Owner',
+    accessToken: 't',
+    access: { isAdmin: true, permissions: ['orders.process', 'orders.cancel', 'payments.confirm'] },
+  });
   const fixture = TestBed.createComponent(OrdersPage);
   fixture.detectChanges();
   await fixture.whenStable();
@@ -434,4 +444,26 @@ it('validates Other cancel reason and handles realtime abandoned alert', async (
   expect(notifications).toHaveBeenCalledTimes(1);
   fixture.destroy();
   expect(stopRealtime).toHaveBeenCalled();
+});
+
+it.each([true, false])('saves a private note and reports the result (%s)', async (success) => {
+  setInternalNote.mockReturnValue(
+    success ? of({ ...order, internalNote: 'Giữ tại bếp' }) : throwError(() => new Error('lỗi')),
+  );
+  const { fixture, html } = await render();
+  const note = html.querySelector<HTMLTextAreaElement>('#order-internal-note');
+  expect(note).not.toBeNull();
+  if (!note) return;
+  note.value = '  Giữ tại bếp  ';
+  note.dispatchEvent(new Event('input'));
+  await fixture.whenStable();
+  const save = [...html.querySelectorAll('button')].find(
+    (button) => button.textContent.trim() === 'Lưu ghi chú',
+  );
+  save?.click();
+  await fixture.whenStable();
+  expect(setInternalNote).toHaveBeenCalledWith('o1', 'Giữ tại bếp');
+  expect(html.textContent).toContain(
+    success ? 'Đã lưu ghi chú nội bộ.' : 'Không lưu được ghi chú.',
+  );
 });

@@ -30,6 +30,8 @@ import type {
   BranchDishDto,
   BranchOwnerSettingsRequest,
   BranchResponse,
+  BulkAvailabilityRequest,
+  BulkAvailabilityResult,
   CategoryInputRequest,
   ChangeOrderStatusRequest,
   ConfirmPaymentRequest,
@@ -83,8 +85,14 @@ import type {
   PolicyInputRequest,
   PresignUploadRequest,
   PresignedUploadDto,
+  QueueReceiptRequest,
+  ReceiptLookupQr,
+  ReceiptPrinterConfiguration,
+  ReceiptPrinterDeviceKey,
+  ReceiptPrinterSettings,
   ResetManagerPasswordRequest,
   ResetStaffPasswordRequest,
+  SetOrderInternalNoteRequest,
   ShopContentDto,
   StaffAccountDto,
   StaffRoleDto,
@@ -297,6 +305,46 @@ export class OwnerService {
     );
   }
 /**
+ * @summary Lưu ghi chú nội bộ của đơn
+ */
+ setOwnerOrderInternalNote<TData = OrderDto>(orderId: string,
+    setOrderInternalNoteRequest: SetOrderInternalNoteRequest, options?: HttpClientBodyOptions): Observable<TData>;
+ setOwnerOrderInternalNote<TData = OrderDto>(orderId: string,
+    setOrderInternalNoteRequest: SetOrderInternalNoteRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ setOwnerOrderInternalNote<TData = OrderDto>(orderId: string,
+    setOrderInternalNoteRequest: SetOrderInternalNoteRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  setOwnerOrderInternalNote<TData = OrderDto>(
+    orderId: string,
+    setOrderInternalNoteRequest: SetOrderInternalNoteRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.put<TData>(
+      `/api/v1/owner/orders/${orderId}/internal-note`,
+      setOrderInternalNoteRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.put<TData>(
+      `/api/v1/owner/orders/${orderId}/internal-note`,
+      setOrderInternalNoteRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.put<TData>(
+      `/api/v1/owner/orders/${orderId}/internal-note`,
+      setOrderInternalNoteRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
  * Số đơn, tiền món đã thanh toán, chờ thanh toán, đơn theo giờ, 7 ngày, món đặt nhiều, món đang hết, cơ sở, hoạt động hôm nay (giờ Việt Nam). branchId của Owner khác trả 403.
  * @summary Tổng quan hôm nay của mọi cơ sở mình sở hữu, hoặc một cơ sở
  */
@@ -443,6 +491,103 @@ export class OwnerService {
     ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
         params: filteredParams,}
+    );
+  }
+ downloadPrinterBridge<TData = void>( options?: HttpClientBodyOptions): Observable<TData>;
+ downloadPrinterBridge<TData = void>( options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ downloadPrinterBridge<TData = void>( options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  downloadPrinterBridge<TData = void>(
+     options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.get<TData>(
+      `/api/v1/owner/printing/bridge`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get<TData>(
+      `/api/v1/owner/printing/bridge`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.get<TData>(
+      `/api/v1/owner/printing/bridge`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+ queueOwnerReceipt<TData = void>(orderId: string,
+    queueReceiptRequest: QueueReceiptRequest, options?: HttpClientBodyOptions): Observable<TData>;
+ queueOwnerReceipt<TData = void>(orderId: string,
+    queueReceiptRequest: QueueReceiptRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ queueOwnerReceipt<TData = void>(orderId: string,
+    queueReceiptRequest: QueueReceiptRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  queueOwnerReceipt<TData = void>(
+    orderId: string,
+    queueReceiptRequest: QueueReceiptRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.post<TData>(
+      `/api/v1/owner/orders/${orderId}/print`,
+      queueReceiptRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.post<TData>(
+      `/api/v1/owner/orders/${orderId}/print`,
+      queueReceiptRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.post<TData>(
+      `/api/v1/owner/orders/${orderId}/print`,
+      queueReceiptRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+ getOwnerReceiptLookup<TData = ReceiptLookupQr>(orderId: string, options?: HttpClientBodyOptions): Observable<TData>;
+ getOwnerReceiptLookup<TData = ReceiptLookupQr>(orderId: string, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ getOwnerReceiptLookup<TData = ReceiptLookupQr>(orderId: string, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  getOwnerReceiptLookup<TData = ReceiptLookupQr>(
+    orderId: string, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.get<TData>(
+      `/api/v1/owner/orders/${orderId}/receipt-lookup`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get<TData>(
+      `/api/v1/owner/orders/${orderId}/receipt-lookup`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.get<TData>(
+      `/api/v1/owner/orders/${orderId}/receipt-lookup`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
     );
   }
 /**
@@ -2633,14 +2778,192 @@ export class OwnerService {
         params: filteredParams,}
     ) as Observable<TData>;
   }
+/**
+ * Theo danh sách món, theo nhóm món, hoặc toàn bộ; tắt có thể hẹn tự bật lại lúc mở cửa lần tới hoặc tại một mốc giờ.
+ * @summary Bật/tắt còn món hàng loạt ở một cơ sở của mình
+ */
+ setOwnerDishesAvailability<TData = BulkAvailabilityResult>(branchId: string,
+    bulkAvailabilityRequest: BulkAvailabilityRequest, options?: HttpClientBodyOptions): Observable<TData>;
+ setOwnerDishesAvailability<TData = BulkAvailabilityResult>(branchId: string,
+    bulkAvailabilityRequest: BulkAvailabilityRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ setOwnerDishesAvailability<TData = BulkAvailabilityResult>(branchId: string,
+    bulkAvailabilityRequest: BulkAvailabilityRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  setOwnerDishesAvailability<TData = BulkAvailabilityResult>(
+    branchId: string,
+    bulkAvailabilityRequest: BulkAvailabilityRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.post<TData>(
+      `/api/v1/owner/branches/${branchId}/dishes/availability`,
+      bulkAvailabilityRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.post<TData>(
+      `/api/v1/owner/branches/${branchId}/dishes/availability`,
+      bulkAvailabilityRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.post<TData>(
+      `/api/v1/owner/branches/${branchId}/dishes/availability`,
+      bulkAvailabilityRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+ getBranchPrinter<TData = ReceiptPrinterConfiguration>(branchId: string, options?: HttpClientBodyOptions): Observable<TData>;
+ getBranchPrinter<TData = ReceiptPrinterConfiguration>(branchId: string, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ getBranchPrinter<TData = ReceiptPrinterConfiguration>(branchId: string, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  getBranchPrinter<TData = ReceiptPrinterConfiguration>(
+    branchId: string, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.get<TData>(
+      `/api/v1/owner/branches/${branchId}/printer`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get<TData>(
+      `/api/v1/owner/branches/${branchId}/printer`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.get<TData>(
+      `/api/v1/owner/branches/${branchId}/printer`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+ saveBranchPrinter<TData = ReceiptPrinterConfiguration>(branchId: string,
+    receiptPrinterSettings: ReceiptPrinterSettings, options?: HttpClientBodyOptions): Observable<TData>;
+ saveBranchPrinter<TData = ReceiptPrinterConfiguration>(branchId: string,
+    receiptPrinterSettings: ReceiptPrinterSettings, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ saveBranchPrinter<TData = ReceiptPrinterConfiguration>(branchId: string,
+    receiptPrinterSettings: ReceiptPrinterSettings, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  saveBranchPrinter<TData = ReceiptPrinterConfiguration>(
+    branchId: string,
+    receiptPrinterSettings: ReceiptPrinterSettings, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.put<TData>(
+      `/api/v1/owner/branches/${branchId}/printer`,
+      receiptPrinterSettings,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.put<TData>(
+      `/api/v1/owner/branches/${branchId}/printer`,
+      receiptPrinterSettings,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.put<TData>(
+      `/api/v1/owner/branches/${branchId}/printer`,
+      receiptPrinterSettings,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+ rotateBranchPrinterKey<TData = ReceiptPrinterDeviceKey>(branchId: string, options?: HttpClientBodyOptions): Observable<TData>;
+ rotateBranchPrinterKey<TData = ReceiptPrinterDeviceKey>(branchId: string, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ rotateBranchPrinterKey<TData = ReceiptPrinterDeviceKey>(branchId: string, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  rotateBranchPrinterKey<TData = ReceiptPrinterDeviceKey>(
+    branchId: string, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.post<TData>(
+      `/api/v1/owner/branches/${branchId}/printer/key`,
+      undefined,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.post<TData>(
+      `/api/v1/owner/branches/${branchId}/printer/key`,
+      undefined,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.post<TData>(
+      `/api/v1/owner/branches/${branchId}/printer/key`,
+      undefined,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+ testBranchPrinter<TData = void>(branchId: string, options?: HttpClientBodyOptions): Observable<TData>;
+ testBranchPrinter<TData = void>(branchId: string, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ testBranchPrinter<TData = void>(branchId: string, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  testBranchPrinter<TData = void>(
+    branchId: string, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.post<TData>(
+      `/api/v1/owner/branches/${branchId}/printer/test`,
+      undefined,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.post<TData>(
+      `/api/v1/owner/branches/${branchId}/printer/test`,
+      undefined,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.post<TData>(
+      `/api/v1/owner/branches/${branchId}/printer/test`,
+      undefined,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
 };
 
 export type ListOwnerOrdersClientResult = NonNullable<OrderDto[]>
 export type ChangeOwnerOrderStatusClientResult = NonNullable<OrderDto>
+export type SetOwnerOrderInternalNoteClientResult = NonNullable<OrderDto>
 export type GetOwnerOverviewClientResult = NonNullable<OverviewDto>
 export type ConfirmOrderPaymentClientResult = NonNullable<OrderDto>
 export type ListOwnerPaymentsClientResult = NonNullable<PaymentView[]>
 export type ListOwnerNotificationsClientResult = NonNullable<NotificationDto[]>
+export type DownloadPrinterBridgeClientResult = NonNullable<void>
+export type QueueOwnerReceiptClientResult = NonNullable<void>
+export type GetOwnerReceiptLookupClientResult = NonNullable<ReceiptLookupQr>
 export type GetPermissionCatalogClientResult = NonNullable<PermissionDefinition[]>
 export type ListStaffRolesClientResult = NonNullable<StaffRoleDto[]>
 export type CreateStaffRoleClientResult = NonNullable<StaffRoleDto>
@@ -2700,3 +3023,8 @@ export type ListTelegramConnectionsPageClientResult = NonNullable<PagedResultOfT
 export type ListTelegramConnectionsExportClientResult = NonNullable<Stream>
 export type ListOwnerOrdersPageClientResult = NonNullable<PagedResultOfOrderDto>
 export type ListOwnerOrdersExportClientResult = NonNullable<Stream>
+export type SetOwnerDishesAvailabilityClientResult = NonNullable<BulkAvailabilityResult>
+export type GetBranchPrinterClientResult = NonNullable<ReceiptPrinterConfiguration>
+export type SaveBranchPrinterClientResult = NonNullable<ReceiptPrinterConfiguration>
+export type RotateBranchPrinterKeyClientResult = NonNullable<ReceiptPrinterDeviceKey>
+export type TestBranchPrinterClientResult = NonNullable<void>

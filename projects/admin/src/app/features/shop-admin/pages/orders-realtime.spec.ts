@@ -1,3 +1,4 @@
+import { AccessTokenStore } from '@bepthaymao/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { OrderDto } from '@bepthaymao/api-client';
@@ -103,6 +104,12 @@ beforeEach(() => {
 });
 
 async function render() {
+  TestBed.inject(AccessTokenStore).set({
+    identifier: 'staff',
+    role: 'Owner',
+    accessToken: 't',
+    access: { isAdmin: true, permissions: ['orders.process', 'orders.cancel', 'payments.confirm'] },
+  });
   const fixture = TestBed.createComponent(OrdersPage);
   fixture.detectChanges();
   await fixture.whenStable();

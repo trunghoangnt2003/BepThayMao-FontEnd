@@ -298,6 +298,64 @@
     </div>
 
     <div class="hlm-sheet__body">
+      <div class="head__actions">
+        <label class="list-filter">
+          Khổ giấy in
+          <btm-select
+            inputId="receipt-width"
+            [value]="receiptWidth() === 58 ? '58' : '80'"
+            (valueChange)="receiptWidth.set($event === '58' ? 58 : 80)"
+          >
+            <btm-option value="58">58 mm</btm-option>
+            <btm-option value="80">80 mm</btm-option>
+          </btm-select>
+        </label>
+        <button hlmBtn variant="outline" type="button" (click)="printOrder(order, 'customer')">
+          In phiếu khách
+        </button>
+        <button hlmBtn variant="outline" type="button" (click)="printOrder(order, 'kitchen')">
+          In phiếu bếp
+        </button>
+      </div>
+      @if (canProcess()) {
+        <div class="head__actions">
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            [disabled]="busy()"
+            (click)="queueReceipt(order, 'Both')"
+          >
+            Gửi tới máy in cơ sở
+          </button>
+          <p role="status">{{ receiptFeedback() }}</p>
+        </div>
+      }
+      @if (canProcess()) {
+        <div class="form">
+          <label class="field__label" for="order-internal-note">Ghi chú nội bộ</label>
+          <textarea
+            id="order-internal-note"
+            maxlength="500"
+            #staffNote
+            rows="2"
+            [value]="internalNote()"
+            (input)="internalNote.set(staffNote.value)"
+          ></textarea>
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            [disabled]="busy() || internalNote().trim() === (order.internalNote ?? '')"
+            (click)="saveInternalNote(order)"
+          >
+            Lưu ghi chú
+          </button>
+          <p role="status">{{ internalNoteMessage() }}</p>
+        </div>
+      } @else if (order.internalNote) {
+        <p><strong>Ghi chú nội bộ:</strong> {{ order.internalNote }}</p>
+      }
       <div class="sheet-status">
         <span hlmBadge [variant]="statusVariant(order)">{{ labels[order.status] }}</span>
         @if (isPinned(order)) {
@@ -349,7 +407,12 @@
       <ul class="sheet-items">
         @for (item of order.items; track $index) {
           <li>
-            <span>{{ item.quantity }} × {{ item.dishName }}</span>
+            <span
+              >{{ item.quantity }} × {{ item.dishName }}
+              @for (addon of item.addons ?? []; track addon.dishId) {
+                <small><br />+ {{ addon.quantity }} × {{ addon.dishName }} mỗi suất</small>
+              }
+            </span>
             <span class="num">{{ formatVnd(item.lineTotal) }}</span>
           </li>
         }

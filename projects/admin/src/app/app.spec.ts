@@ -4,6 +4,10 @@ import { App } from './app';
 import { AccessTokenStore, provideCore } from '@bepthaymao/core';
 import { AuthSessionService } from './features/auth/data-access/auth-session.service';
 import { of } from 'rxjs';
+import {
+  StaffOrderChangedEvent,
+  StaffRealtimeService,
+} from './features/shop-admin/data-access/staff-realtime.service';
 import { ShopAdminService } from './features/shop-admin/data-access/shop-admin.service';
 import { Component } from '@angular/core';
 
@@ -11,6 +15,21 @@ import { Component } from '@angular/core';
 class Blank {
   readonly page = 'blank';
 }
+
+const ownerAccess = {
+  isAdmin: true,
+  permissions: [
+    'reports.read',
+    'orders.read',
+    'stock.read',
+    'menu.manage',
+    'content.manage',
+    'branches.read',
+    'accounts.read',
+    'roles.manage',
+    'telegram.manage',
+  ],
+};
 
 /** Khung app có nút chuông gọi API cảnh báo; thay bằng danh sách rỗng để test không gọi mạng. */
 function appProviders() {
@@ -81,7 +100,12 @@ describe('App sidebar', () => {
   });
 
   it('lists every page for the role in the sidebar and has no bottom bar', async () => {
-    TestBed.inject(AccessTokenStore).set({ identifier: 'chu', role: 'Owner', accessToken: 't' });
+    TestBed.inject(AccessTokenStore).set({
+      identifier: 'chu',
+      role: 'Owner',
+      access: ownerAccess,
+      accessToken: 't',
+    });
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const html = fixture.nativeElement as HTMLElement;
@@ -105,7 +129,12 @@ describe('App sidebar', () => {
 
   it('collapses the sidebar to an icon rail and remembers the choice', async () => {
     localStorage.removeItem('adm.sidebar');
-    TestBed.inject(AccessTokenStore).set({ identifier: 'chu', role: 'Owner', accessToken: 't' });
+    TestBed.inject(AccessTokenStore).set({
+      identifier: 'chu',
+      role: 'Owner',
+      access: ownerAccess,
+      accessToken: 't',
+    });
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const html = fixture.nativeElement as HTMLElement;
@@ -130,7 +159,12 @@ describe('App sidebar rail memory', () => {
 
   it('starts as a rail when remembered and forgets it when expanded again', async () => {
     localStorage.setItem('adm.sidebar', 'rail');
-    TestBed.inject(AccessTokenStore).set({ identifier: 'chu', role: 'Owner', accessToken: 't' });
+    TestBed.inject(AccessTokenStore).set({
+      identifier: 'chu',
+      role: 'Owner',
+      access: ownerAccess,
+      accessToken: 't',
+    });
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const html = fixture.nativeElement as HTMLElement;
@@ -173,7 +207,12 @@ describe('App breadcrumb', () => {
         { provide: ShopAdminService, useValue: { notifications: () => of([]) } },
       ],
     });
-    TestBed.inject(AccessTokenStore).set({ identifier: 'chu', role: 'Owner', accessToken: 't' });
+    TestBed.inject(AccessTokenStore).set({
+      identifier: 'chu',
+      role: 'Owner',
+      access: ownerAccess,
+      accessToken: 't',
+    });
     const fixture = TestBed.createComponent(App);
     await TestBed.inject(Router).navigateByUrl('/owner/orders');
     await fixture.whenStable();
@@ -198,7 +237,12 @@ describe('App breadcrumb', () => {
         { provide: ShopAdminService, useValue: { notifications: () => of([]) } },
       ],
     });
-    TestBed.inject(AccessTokenStore).set({ identifier: 'chu', role: 'Owner', accessToken: 't' });
+    TestBed.inject(AccessTokenStore).set({
+      identifier: 'chu',
+      role: 'Owner',
+      access: ownerAccess,
+      accessToken: 't',
+    });
     const fixture = TestBed.createComponent(App);
     const router = TestBed.inject(Router);
     await router.navigateByUrl('/owner/branches/42');
@@ -219,7 +263,7 @@ it('keeps the same outlet when the session changes so an action route is not act
   const html = fixture.nativeElement as HTMLElement;
   const outlet = html.querySelector('router-outlet');
   const store = TestBed.inject(AccessTokenStore);
-  store.set({ identifier: 'staff', role: 'Owner', accessToken: 'test-token' });
+  store.set({ identifier: 'staff', role: 'Owner', access: ownerAccess, accessToken: 'test-token' });
   await fixture.whenStable();
   expect(html.querySelector('router-outlet')).toBe(outlet);
   store.clear();
@@ -253,6 +297,7 @@ describe('App on phones', () => {
     TestBed.inject(AccessTokenStore).set({
       identifier: 'ql',
       role: 'BranchManager',
+      access: { isAdmin: false, permissions: ['branches.read', 'telegram.self'] },
       accessToken: 't',
     });
     const fixture = TestBed.createComponent(App);
@@ -299,7 +344,12 @@ describe('App skip link', () => {
   });
 
   it('moves focus to the main content from the skip link', async () => {
-    TestBed.inject(AccessTokenStore).set({ identifier: 'chu', role: 'Owner', accessToken: 't' });
+    TestBed.inject(AccessTokenStore).set({
+      identifier: 'chu',
+      role: 'Owner',
+      access: ownerAccess,
+      accessToken: 't',
+    });
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const html = fixture.nativeElement as HTMLElement;
@@ -308,4 +358,73 @@ describe('App skip link', () => {
     expect(document.activeElement?.id).toBe('main');
     html.remove();
   });
+});
+
+it('only shows navigation permitted by the current access snapshot', async () => {
+  TestBed.configureTestingModule({ imports: [App], providers: appProviders() });
+  const store = TestBed.inject(AccessTokenStore);
+  store.set({
+    identifier: 'manager',
+    role: 'BranchManager',
+    accessToken: 't',
+    access: { isAdmin: false, permissions: ['stock.read'] },
+  });
+  const fixture = TestBed.createComponent(App);
+  await fixture.whenStable();
+  const page = fixture.nativeElement as HTMLElement;
+  expect(page.querySelector('a[href="/manager/stock"]')).not.toBeNull();
+  expect(page.querySelector('a[href="/manager/orders"]')).toBeNull();
+});
+
+it('requests browser permission and notifies only for new orders', async () => {
+  const send = vi.fn();
+  const disconnect = vi.fn();
+  const requestPermission = vi.fn(() => Promise.resolve('granted'));
+  const BrowserNotification = Object.assign(
+    function notify(title: string, options: NotificationOptions) {
+      send(title, options);
+    },
+    { permission: 'granted', requestPermission },
+  );
+  vi.stubGlobal('Notification', BrowserNotification);
+  try {
+    const subscription: { receive?: (event: StaffOrderChangedEvent) => void } = {};
+    const realtime = {
+      connect: (callback: (event: StaffOrderChangedEvent) => void) => {
+        subscription.receive = callback;
+        return disconnect;
+      },
+    };
+    TestBed.configureTestingModule({
+      imports: [App],
+      providers: [...appProviders(), { provide: StaffRealtimeService, useValue: realtime }],
+    });
+    TestBed.inject(AccessTokenStore).set({
+      identifier: 'staff',
+      role: 'BranchStaff',
+      accessToken: 't',
+      access: { isAdmin: false, permissions: ['orders.read'] },
+    });
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+    const button = page.querySelector<HTMLButtonElement>(
+      'button[aria-label="Thông báo đơn hàng trên thiết bị"]',
+    );
+    expect(button).not.toBeNull();
+    button?.click();
+    await fixture.whenStable();
+    expect(requestPermission).toHaveBeenCalledOnce();
+    const order = { orderId: 'id', code: 'BEP123', status: 'Paid', occurredAt: '' };
+    subscription.receive?.({ ...order, type: 'order.status_changed' });
+    // Đơn vừa tạo chưa thanh toán thì chưa báo; chỉ báo khi khách đã trả tiền.
+    subscription.receive?.({ ...order, status: 'PendingPayment', type: 'order.created' });
+    subscription.receive?.({ ...order, type: 'order.paid' });
+    expect(send).toHaveBeenCalledExactlyOnceWith('Có đơn hàng mới', { body: 'BEP123', tag: 'id' });
+    button?.click();
+    await fixture.whenStable();
+    expect(disconnect).toHaveBeenCalledOnce();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

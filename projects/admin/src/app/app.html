@@ -79,6 +79,21 @@
           }
         </nav>
         <div class="top__right">
+          @if (store.branches().length > 1) {
+            <!-- Bộ chọn kéo CDK overlay/listbox: nạp chậm như chuông thông báo. -->
+            @defer (on idle) {
+              <btm-select
+                class="top__branch"
+                ariaLabel="Cơ sở đang làm việc"
+                [value]="store.branchId() ?? ''"
+                (valueChange)="switchBranch($event)"
+              >
+                @for (branch of store.branches(); track branch.id) {
+                  <btm-option [value]="branch.id">{{ branch.name }}</btm-option>
+                }
+              </btm-select>
+            }
+          }
           <button
             class="iconbtn theme-toggle"
             type="button"
@@ -90,6 +105,29 @@
           >
             <adm-line-icon [name]="theme.dark() ? 'sun' : 'moon'" />
           </button>
+          @if (canReadOrders()) {
+            <button
+              class="iconbtn"
+              type="button"
+              aria-label="Âm báo đơn hàng"
+              [attr.aria-pressed]="orderSound.enabled()"
+              (click)="toggleOrderSound()"
+            >
+              <adm-line-icon name="volume" />
+            </button>
+          }
+          @if (canReceiveOrderAlerts()) {
+            <button
+              class="iconbtn"
+              type="button"
+              aria-label="Thông báo đơn hàng trên thiết bị"
+              [attr.aria-pressed]="desktopAlerts()"
+              (click)="toggleDesktopAlerts()"
+            >
+              <adm-line-icon name="bell" />
+            </button>
+            <span class="sr-only" role="status">{{ desktopAlertStatus() }}</span>
+          }
           <!-- Chuông kéo theo popover và overlay của CDK: nạp chậm để giữ bundle khởi tạo trong ngân sách. -->
           @defer (on idle) {
             <adm-alerts-bell />

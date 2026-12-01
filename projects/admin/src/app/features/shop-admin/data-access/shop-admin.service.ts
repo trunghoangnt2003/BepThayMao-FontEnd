@@ -5,6 +5,8 @@ import {
   BannerInputRequest,
   BranchDishDto,
   BranchResponse,
+  BulkAvailabilityRequest,
+  BulkAvailabilityResult,
   CancelReasonCode,
   CategoryInputRequest,
   ChangeOrderStatusRequest,
@@ -27,6 +29,7 @@ import {
   OrderStatus,
   PaymentStatus,
   PaymentView,
+  ReceiptCopy,
   OwnerLegalDto,
   PolicyDto,
   PolicyKind,
@@ -34,7 +37,17 @@ import {
 } from '@bepthaymao/api-client';
 import { ManagerService, OwnerService, ShopService } from '@bepthaymao/api-client/endpoints';
 import { AccessTokenStore } from '@bepthaymao/core';
-import { catchError, map, Observable, of, switchMap, throwError } from 'rxjs';
+import {
+  catchError,
+  EMPTY,
+  expand,
+  map,
+  Observable,
+  of,
+  reduce,
+  switchMap,
+  throwError,
+} from 'rxjs';
 
 /** Ảnh đã nằm ở kho tạm: key để gửi khi lưu, link xem trước có hạn. */
 export interface UploadedImage {
@@ -81,6 +94,20 @@ export class ShopAdminService {
       : this.manager.listManagerOrdersPage(params);
   }
 
+  kitchenOrders(branchId: string | null, status: 'Accepted' | 'Preparing'): Observable<OrderDto[]> {
+    const pageSize = 100;
+    const read = (page: number) =>
+      this.ordersPage({ branchId: branchId ?? undefined, status, pageSize, page });
+    return read(1).pipe(
+      expand((result) =>
+        result.items.length > 0 && result.page * result.pageSize < result.totalCount
+          ? read(result.page + 1)
+          : EMPTY,
+      ),
+      reduce((orders, page) => [...orders, ...page.items], [] as OrderDto[]),
+    );
+  }
+
   ordersExport(params: ListOwnerOrdersPageParams): Observable<Blob> {
     return this.isOwner()
       ? this.owner.listOwnerOrdersExport(params)
@@ -107,6 +134,26 @@ export class ShopAdminService {
     return this.owner.confirmOrderPayment(orderId, { note: note || null });
   }
 
+  receiptLookup(orderId: string): Observable<string | null> {
+    const response = this.isOwner()
+      ? this.owner.getOwnerReceiptLookup(orderId)
+      : this.manager.getManagerReceiptLookup(orderId);
+    return response.pipe(map((result) => result.imageUrl));
+  }
+
+  queueReceipt(orderId: string, copy: ReceiptCopy): Observable<void> {
+    return this.isOwner()
+      ? this.owner.queueOwnerReceipt(orderId, { copy })
+      : this.manager.queueManagerReceipt(orderId, { copy });
+  }
+
+  setInternalNote(orderId: string, internalNote: string | null): Observable<OrderDto> {
+    const body = { internalNote };
+    return this.isOwner()
+      ? this.owner.setOwnerOrderInternalNote(orderId, body)
+      : this.manager.setManagerOrderInternalNote(orderId, body);
+  }
+
   changeOrderStatus(orderId: string, request: ChangeOrderStatusRequest): Observable<OrderDto> {
     return this.isOwner()
       ? this.owner.changeOwnerOrderStatus(orderId, request)
@@ -125,6 +172,15 @@ export class ShopAdminService {
       : this.manager.listManagerPayments({ page });
   }
 
+  setBulkAvailability(
+    branchId: string | null,
+    body: BulkAvailabilityRequest,
+  ): Observable<BulkAvailabilityResult> {
+    if (!this.isOwner()) return this.manager.setManagerDishesAvailability(body);
+    if (!branchId) return throwError(() => new Error('Chưa chọn cơ sở.'));
+    return this.owner.setOwnerDishesAvailability(branchId, body);
+  }
+
   setAvailability(
     branchId: string,
     dishId: string,
@@ -141,6 +197,19 @@ export class ShopAdminService {
 
   saveDish(id: string | null, input: DishInputRequest): Observable<DishDto> {
     return id ? this.owner.updateOwnerDish(id, input) : this.owner.createOwnerDish(input);
+  }
+
+  stockCategories(): Observable<Pick<MenuCategoryDto, 'id' | 'name'>[]> {
+    if (this.isOwner()) return this.categories();
+    return this.manager.listManagerDishes().pipe(
+      map((dishes) => {
+        const categories = new Map<string, Pick<MenuCategoryDto, 'id' | 'name'>>();
+        for (const dish of dishes) {
+          if (dish.categoryInfo) categories.set(dish.categoryInfo.id, dish.categoryInfo);
+        }
+        return [...categories.values()];
+      }),
+    );
   }
 
   categories(): Observable<MenuCategoryDto[]> {
@@ -165,6 +234,10 @@ export class ShopAdminService {
 
   saveCategory(id: string | null, input: CategoryInputRequest): Observable<MenuCategoryDto> {
     return id ? this.owner.updateOwnerCategory(id, input) : this.owner.createOwnerCategory(input);
+  }
+
+  deleteCategory(id: string): Observable<void> {
+    return this.owner.deleteOwnerCategory(id);
   }
 
   deleteDish(id: string): Observable<void> {
