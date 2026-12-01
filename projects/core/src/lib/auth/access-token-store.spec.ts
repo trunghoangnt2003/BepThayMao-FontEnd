@@ -14,3 +14,46 @@ it('keeps session and token in memory and clears them without browser storage', 
   expect(local).not.toHaveBeenCalled();
   local.mockRestore();
 });
+
+describe('working branch', () => {
+  it('starts on the server-selected branch and switches only to an assigned branch', () => {
+    const store = TestBed.inject(AccessTokenStore);
+    store.set({
+      accessToken: 't',
+      identifier: 'lan',
+      role: 'BranchStaff',
+      access: {
+        isAdmin: false,
+        permissions: ['orders.read'],
+        branches: [
+          { id: 'b1', name: 'Cầu Giấy' },
+          { id: 'b2', name: 'Đống Đa' },
+        ],
+        selectedBranchId: 'b1',
+      },
+    });
+    expect(store.branchId()).toBe('b1');
+    store.selectBranch('b2');
+    expect(store.branchId()).toBe('b2');
+    store.selectBranch('other');
+    expect(store.branchId()).toBe('b2');
+    store.clear();
+    expect(store.branchId()).toBeNull();
+  });
+
+  it('never scopes an admin to one branch', () => {
+    const store = TestBed.inject(AccessTokenStore);
+    store.set({
+      accessToken: 't',
+      identifier: 'owner',
+      role: 'Owner',
+      access: {
+        isAdmin: true,
+        permissions: [],
+        branches: [{ id: 'b1', name: 'A' }],
+        selectedBranchId: 'b1',
+      },
+    });
+    expect(store.branchId()).toBeNull();
+  });
+});

@@ -2,7 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { BranchDishDto } from '@bepthaymao/api-client';
 import { AccessTokenStore } from '@bepthaymao/core';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
+import { choose, selectHost } from '../../../shared/testing/select';
 import { ShopAdminService } from '../data-access/shop-admin.service';
 import { StockPage } from './stock-page';
 
@@ -93,5 +94,52 @@ describe('StockPage', () => {
     await fixture.whenStable();
     expect(service.setAvailability).toHaveBeenCalledWith('b-1', 'd-1', false);
     expect(html.querySelector('button[role="switch"]')?.getAttribute('aria-checked')).toBe('false');
+  });
+});
+
+describe('StockPage bulk schedule', () => {
+  it('turns off one category until a chosen Vietnam time', async () => {
+    const service = setup(true);
+    const { fixture, html } = await mount();
+    const settle = () => fixture.whenStable();
+    await choose(selectHost(html.querySelector('#bulk-category')), 'Xôi mặn', settle);
+    await choose(selectHost(html.querySelector('#bulk-schedule')), 'Chọn ngày giờ', settle);
+    const time = html.querySelector<HTMLInputElement>('input[type="datetime-local"]');
+    if (!time) throw new Error('Thiếu ô giờ hẹn');
+    time.value = '2099-01-02T06:30';
+    time.dispatchEvent(new Event('change'));
+    [...html.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Tắt món')?.click();
+    await settle();
+    expect(service.setBulkAvailability).toHaveBeenCalledWith('b-1', {
+      isAvailable: false,
+      categoryId: 'c-1',
+      reenable: 'At',
+      reenableAt: '2099-01-01T23:30:00.000Z',
+    });
+  });
+
+  it('refuses a past time and reports a server failure without reloading', async () => {
+    const service = setup(true);
+    const { fixture, html } = await mount();
+    const settle = () => fixture.whenStable();
+    await choose(selectHost(html.querySelector('#bulk-schedule')), 'Chọn ngày giờ', settle);
+    const time = html.querySelector<HTMLInputElement>('input[type="datetime-local"]');
+    if (time) {
+      time.value = '2000-01-01T06:00';
+      time.dispatchEvent(new Event('change'));
+    }
+    const off = () =>
+      [...html.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Tắt món')?.click();
+    off();
+    await settle();
+    expect(service.setBulkAvailability).not.toHaveBeenCalled();
+    expect(html.textContent).toContain('Chọn một thời điểm trong tương lai');
+
+    await choose(selectHost(html.querySelector('#bulk-schedule')), 'Không tự bật', settle);
+    service.setBulkAvailability.mockReturnValueOnce(throwError(() => new Error('400')));
+    off();
+    await settle();
+    expect(html.textContent).toContain('Không cập nhật được.');
+    expect(service.stockPage).toHaveBeenCalledTimes(1);
   });
 });

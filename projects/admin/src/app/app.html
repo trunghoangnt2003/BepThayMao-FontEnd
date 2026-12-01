@@ -79,6 +79,21 @@
           }
         </nav>
         <div class="top__right">
+          @if (store.branches().length > 1) {
+            <!-- Bộ chọn kéo CDK overlay/listbox: nạp chậm như chuông thông báo. -->
+            @defer (on idle) {
+              <btm-select
+                class="top__branch"
+                ariaLabel="Cơ sở đang làm việc"
+                [value]="store.branchId() ?? ''"
+                (valueChange)="switchBranch($event)"
+              >
+                @for (branch of store.branches(); track branch.id) {
+                  <btm-option [value]="branch.id">{{ branch.name }}</btm-option>
+                }
+              </btm-select>
+            }
+          }
           <button
             class="iconbtn theme-toggle"
             type="button"

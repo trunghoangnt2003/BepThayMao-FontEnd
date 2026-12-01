@@ -15,6 +15,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AccessTokenStore } from '@bepthaymao/core';
 import { HlmToaster } from '@bepthaymao/ui';
+// Chỉ dùng trong @defer: câu import riêng để Angular tách khỏi bundle khởi tạo.
+import { BtmOption, BtmSelect } from '@bepthaymao/ui';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { filter } from 'rxjs';
 import { OrderAlertSoundService } from './features/shop-admin/data-access/order-alert-sound.service';
@@ -144,6 +146,8 @@ const MANAGER_NAV: readonly NavGroup[] = [
     CdkTrapFocus,
     NgTemplateOutlet,
     HlmToaster,
+    BtmSelect,
+    BtmOption,
   ],
   templateUrl: './app.html',
   host: { '(document:keydown.escape)': 'closeSheet()' },
@@ -196,6 +200,16 @@ export class App {
   );
   readonly lang = 'vi';
 
+  /** Đổi cơ sở làm việc rồi mở lại trang hiện tại để dữ liệu nạp theo cơ sở mới. */
+  protected switchBranch(branchId: string): void {
+    if (branchId === this.store.branchId()) return;
+    this.store.selectBranch(branchId);
+    const url = this.router.url;
+    void this.router
+      .navigateByUrl('/forbidden', { skipLocationChange: true })
+      .then(() => this.router.navigateByUrl(url));
+  }
+
   constructor() {
     effect((onCleanup) => {
       const notify = this.canReceiveOrderAlerts() && this.desktopAlerts();
@@ -203,8 +217,10 @@ export class App {
       if (!this.canReadOrders() || (!notify && !playSound)) return;
       onCleanup(
         this.realtime.connect((event) => {
-          if (event.type !== 'order.created') return;
-          if (playSound) this.orderSound.beep('new');
+          // Đơn mới = khách đã thanh toán; đơn vừa tạo có thể không bao giờ được trả tiền.
+          if (event.type !== 'order.paid') return;
+          // Trang Đơn hàng tự phát âm báo; khung chỉ kêu khi đang ở trang khác để không kêu hai lần.
+          if (playSound && !this.router.url.includes('/orders')) this.orderSound.beep('new');
           if (!notify || Notification.permission !== 'granted') return;
           try {
             new Notification('Có đơn hàng mới', { body: event.code, tag: event.orderId });

@@ -415,9 +415,11 @@ it('requests browser permission and notifies only for new orders', async () => {
     button?.click();
     await fixture.whenStable();
     expect(requestPermission).toHaveBeenCalledOnce();
-    const order = { orderId: 'id', code: 'BEP123', status: 'PendingPayment', occurredAt: '' };
+    const order = { orderId: 'id', code: 'BEP123', status: 'Paid', occurredAt: '' };
     subscription.receive?.({ ...order, type: 'order.status_changed' });
-    subscription.receive?.({ ...order, type: 'order.created' });
+    // Đơn vừa tạo chưa thanh toán thì chưa báo; chỉ báo khi khách đã trả tiền.
+    subscription.receive?.({ ...order, status: 'PendingPayment', type: 'order.created' });
+    subscription.receive?.({ ...order, type: 'order.paid' });
     expect(send).toHaveBeenCalledExactlyOnceWith('Có đơn hàng mới', { body: 'BEP123', tag: 'id' });
     button?.click();
     await fixture.whenStable();
