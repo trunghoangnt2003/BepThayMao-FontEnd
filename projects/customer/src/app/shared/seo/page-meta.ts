@@ -14,7 +14,7 @@ export class PageMeta {
   private readonly siteUrl = inject(SITE_URL);
 
   set(value: { title: string; description: string; path: string; robots?: string }): void {
-    const title = `${value.title} | Bếp Thầy Mão`;
+    const title = `Bếp Thầy Mão | ${value.title}`;
     this.title.setTitle(title);
     this.meta.updateTag({ name: 'description', content: value.description });
     this.meta.updateTag({ name: 'robots', content: value.robots ?? 'index,follow' });

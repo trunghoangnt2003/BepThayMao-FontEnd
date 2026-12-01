@@ -6,6 +6,7 @@ import {
   effect,
   ElementRef,
   inject,
+  input,
   PLATFORM_ID,
   REQUEST_CONTEXT,
   RESPONSE_INIT,
@@ -14,7 +15,7 @@ import {
 } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { BranchOptionDto } from '@bepthaymao/api-client';
+import { BranchOptionDto, MenuDishDto } from '@bepthaymao/api-client';
 import { toApiError } from '@bepthaymao/core';
 import { PageMeta } from '../../../shared/seo/page-meta';
 import {
@@ -30,11 +31,12 @@ import { OrderApi, unavailableDishIds } from '../data-access/order-api';
 import { isUuid } from '../data-access/shop-cookies';
 import { CartStore, formatVnd, Loaded } from '../data-access/shop-data';
 import { CheckoutNojsForm } from '../ui/checkout-nojs-form';
-import { DishThumb, QtyStepper } from '../ui/shop-ui';
 import { StepProgress } from '../ui/step-progress';
 import { KitchenLoader } from '../../../shared/loader/kitchen-loader';
 import { Subscription } from 'rxjs';
 import { DeliveryMap } from '../ui/delivery-map';
+import { CheckoutSummary, CheckoutUpsell } from '../ui/desktop-extras';
+import { CheckoutLines } from '../ui/checkout-lines';
 
 const STEPS: readonly { title: string; hint: string; label: string }[] = [
   { title: 'Giỏ hàng', hint: 'Xem lại món và số lượng.', label: 'Giỏ hàng' },
@@ -68,11 +70,12 @@ function isLoadedOptions(value: unknown): value is Loaded<BranchOptionDto[]> {
     DeliveryMap,
     ReactiveFormsModule,
     RouterLink,
-    DishThumb,
-    QtyStepper,
     StepProgress,
     KitchenLoader,
     CheckoutNojsForm,
+    CheckoutSummary,
+    CheckoutUpsell,
+    CheckoutLines,
   ],
   // Form HTML thuần (SSR) và wizard (JS) khác nhau hẳn: dựng lại ở trình duyệt thay vì hydrate.
   host: { ngSkipHydration: 'true' },
@@ -81,6 +84,14 @@ function isLoadedOptions(value: unknown): value is Loaded<BranchOptionDto[]> {
 })
 export class CheckoutPage {
   protected readonly cart = inject(CartStore);
+  /** Thực đơn chung (resolver `menu`): gợi ý "Ăn thêm cho đủ vị" ở bước giỏ trên máy tính; lỗi thì không gợi ý. */
+  readonly menu = input<Loaded<readonly MenuDishDto[]>>();
+  protected readonly suggestions = computed(() => {
+    const menu = this.menu();
+    if (menu?.kind !== 'loaded') return [];
+    const inCart = new Set(this.cart.lines().map((line) => line.dishId));
+    return menu.value.filter((dish) => !inCart.has(dish.id)).slice(0, 8);
+  });
   private readonly api = inject(OrderApi);
   private readonly router = inject(Router);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));

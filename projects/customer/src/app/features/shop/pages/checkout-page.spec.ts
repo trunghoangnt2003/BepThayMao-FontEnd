@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { BranchOptionDto } from '@bepthaymao/api-client';
+import { BranchOptionDto, MenuDishDto } from '@bepthaymao/api-client';
 import { provideCore } from '@bepthaymao/core';
 import { CartStore } from '../data-access/shop-data';
 import { CheckoutPage } from './checkout-page';
@@ -218,5 +218,63 @@ describe('CheckoutPage idempotency', () => {
     await view.next();
     const second = http.expectOne((req) => req.method === 'POST' && req.url.endsWith('/orders'));
     expect(second.request.headers.get('Idempotency-Key')).toBe(key);
+  });
+});
+
+describe('CheckoutPage desktop (bản A)', () => {
+  beforeEach(setup);
+
+  it('shows an order summary with every line and the QR total beside the step', async () => {
+    const { html } = await render();
+    const summary = find(html, 'cus-checkout-summary');
+    expect(summary.querySelector('h2')?.textContent.trim()).toBe('Tổng đơn hàng');
+    expect(summary.textContent).toContain('Xôi xéo × 2');
+    expect(find(summary, '.grand').textContent).toContain('50.000');
+    expect(find(html, 'cus-checkout-summary .stepbar button[type="submit"]').textContent).toContain(
+      'Tiếp tục',
+    );
+  });
+
+  it('removes a line from the cart with its delete button', async () => {
+    const { fixture, html } = await render();
+    const remove = find(html, 'button.del');
+    expect(remove.getAttribute('aria-label')).toBe('Xóa Xôi xéo khỏi giỏ');
+    TestBed.inject(CartStore).set(
+      { id: 'd2', name: 'Xôi gà', price: 30000, category: 'XoiMan' },
+      1,
+    );
+    await fixture.whenStable();
+    find(html, 'button.del').click();
+    await fixture.whenStable();
+    expect(
+      TestBed.inject(CartStore)
+        .lines()
+        .map((line) => line.dishId),
+    ).toEqual(['d2']);
+  });
+
+  it('suggests menu dishes that are not in the cart yet on the cart step', async () => {
+    const { fixture, html } = await render();
+    expect(html.querySelector('cus-checkout-upsell')).toBeNull();
+    const dish = (id: string, name: string): MenuDishDto => ({
+      id,
+      name,
+      description: null,
+      price: 20000,
+      imageUrl: null,
+      category: 'Chay',
+      isFeatured: false,
+      orderCount: 0,
+      unavailableBranchIds: [],
+    });
+    fixture.componentRef.setInput('menu', {
+      kind: 'loaded',
+      value: [dish('d1', 'Xôi xéo'), dish('d9', 'Xôi đỗ đen')],
+    });
+    await fixture.whenStable();
+    const names = Array.from(html.querySelectorAll('cus-checkout-upsell strong')).map((item) =>
+      item.textContent.trim(),
+    );
+    expect(names).toEqual(['Xôi đỗ đen']);
   });
 });

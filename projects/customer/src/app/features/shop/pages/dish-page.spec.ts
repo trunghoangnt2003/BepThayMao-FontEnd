@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { MenuDishDetailDto } from '@bepthaymao/api-client';
+import { MenuDishDetailDto, MenuDishDto } from '@bepthaymao/api-client';
 import { CartStore } from '../data-access/shop-data';
 import { DishPage } from './dish-page';
 
@@ -86,8 +86,45 @@ describe('DishPage without JavaScript', () => {
 describe('DishPage back button', () => {
   it('has a single always-docked back link and no scroll-triggered duplicate', async () => {
     const { html } = await render();
-    expect(html.querySelectorAll('a[href="/dat-mon"]')).toHaveLength(1);
+    expect(html.querySelectorAll('.back-dock a[href="/dat-mon"]')).toHaveLength(1);
     expect(html.querySelector('.back-dock .back')?.textContent.trim()).toBe('Quay lại');
     expect(html.querySelector('.subbar')).toBeNull();
+  });
+});
+
+describe('DishPage desktop (bản A)', () => {
+  it('has a breadcrumb back to the menu that names the group and the current dish', async () => {
+    const { html } = await render();
+    const crumb = html.querySelector('cus-dish-crumb nav[aria-label="Đường dẫn"]');
+    expect(crumb?.querySelector('a[href="/dat-mon"]')?.textContent.trim()).toBe('Đặt món');
+    expect(crumb?.textContent).toContain('Xôi mặn');
+    expect(crumb?.querySelector('[aria-current="page"]')?.textContent.trim()).toBe(DISH.name);
+  });
+
+  it('suggests other dishes from the menu, same group first, without the current dish', async () => {
+    const other = (id: string, name: string, category: MenuDishDto['category']): MenuDishDto => ({
+      id,
+      name,
+      description: null,
+      price: 25000,
+      imageUrl: null,
+      category,
+      isFeatured: false,
+      orderCount: 0,
+      unavailableBranchIds: [],
+    });
+    const menu = [
+      other('ngot-1', 'Xôi gấc', 'XoiNgot'),
+      { ...other(DISH.id, DISH.name, 'XoiMan') },
+      other('man-1', 'Xôi xéo', 'XoiMan'),
+    ];
+    const { fixture, html } = await render();
+    expect(html.querySelector('cus-dish-suggestions')).toBeNull();
+    fixture.componentRef.setInput('menu', { kind: 'loaded', value: menu });
+    await fixture.whenStable();
+    const names = Array.from(html.querySelectorAll('cus-dish-suggestions cus-food-card h3')).map(
+      (h) => h.textContent.trim(),
+    );
+    expect(names).toEqual(['Xôi xéo', 'Xôi gấc']);
   });
 });

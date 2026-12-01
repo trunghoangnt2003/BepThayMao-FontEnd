@@ -11,7 +11,7 @@ describe('Page metadata', () => {
       description: 'Địa chỉ cơ sở',
       path: '/co-so',
     });
-    expect(document.title).toBe('Các cơ sở | Bếp Thầy Mão');
+    expect(document.title).toBe('Bếp Thầy Mão | Các cơ sở');
     expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
       'https://example.com/co-so',
     );

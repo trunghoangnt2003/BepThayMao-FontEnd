@@ -35,6 +35,10 @@ export const homeResolver: ResolveFn<Loaded<HomeData>> = () =>
     }),
   );
 
+/** Thực đơn chung cho gợi ý trên máy tính ("Món khác", "Ăn thêm cho đủ vị"); lỗi thì trang bỏ qua phần gợi ý. */
+export const menuResolver: ResolveFn<Loaded<readonly MenuDishDto[]>> = () =>
+  load(inject(MenuService).getMenu());
+
 export const dishResolver: ResolveFn<Loaded<MenuDishDetailDto>> = (route) =>
   load(inject(MenuService).getMenuDish(route.paramMap.get('dishId') ?? ''));
 
