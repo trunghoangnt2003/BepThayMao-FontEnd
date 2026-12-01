@@ -5,10 +5,12 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { DishDto, DishInputRequest, MenuCategoryDto } from '@bepthaymao/api-client';
 import { toApiError } from '@bepthaymao/core';
-import { HlmBadge, HlmButton, HlmTableImports, HlmToggleGroupImports } from '@bepthaymao/ui';
-import { forkJoin } from 'rxjs';
+import { ActiveFilter, HlmBadge, HlmButton, HlmTable } from '@bepthaymao/ui';
 import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
 import { LineIconComponent } from '../../../shared/icon/line-icon';
+import { adminList } from '../../../shared/list/admin-list';
+import { DataList } from '../../../shared/list/data-list';
+import { boolParam, ListQuery } from '../../../shared/list/list-query';
 import { CATEGORY_LABELS, formatVnd, ShopAdminService } from '../data-access/shop-admin.service';
 import { ImageChoice, ImagePicker } from './image-picker';
 
@@ -40,8 +42,8 @@ function formValue(dish: DishDto | null): typeof EMPTY_DISH {
     ReactiveFormsModule,
     HlmButton,
     HlmBadge,
-    HlmTableImports,
-    HlmToggleGroupImports,
+    HlmTable,
+    DataList,
     LineIconComponent,
     A11yModule,
     CdkMenu,
@@ -49,6 +51,7 @@ function formValue(dish: DishDto | null): typeof EMPTY_DISH {
     CdkMenuTrigger,
     ImagePicker,
   ],
+  providers: [ListQuery],
   templateUrl: './dishes-page.html',
   styleUrls: ['./shop-admin.css', './filter-detail.css', './dish-image.css'],
   host: { '(document:keydown.escape)': 'closeSheet()' },
@@ -60,16 +63,39 @@ export class DishesPage {
   /** Danh mục do chủ chuỗi tạo (kể cả nhóm ăn kèm), theo thứ tự hiển thị của server. */
   protected readonly categories = signal<readonly MenuCategoryDto[]>([]);
   protected readonly formatVnd = formatVnd;
-  protected readonly dishes = signal<readonly DishDto[]>([]);
-  /** Tab lọc nhóm món (mẫu A); '' là tất cả. Lọc phía client, không gọi lại API. */
-  protected readonly categoryFilter = signal('');
-  protected readonly visibleDishes = computed(() => {
-    const filter = this.categoryFilter();
-    return filter === ''
-      ? this.dishes()
-      : this.dishes().filter((d) => d.categoryInfo?.id === filter);
+  protected readonly list = adminList<
+    DishDto,
+    { categoryId?: string; isFeatured?: boolean; soldOutSomewhere?: boolean }
+  >({
+    filterKeys: ['categoryId', 'isFeatured', 'soldOutSomewhere'],
+    filters: (query) => ({
+      categoryId: query.value('categoryId') || undefined,
+      isFeatured: boolParam(query.value('isFeatured')),
+      soldOutSomewhere: boolParam(query.value('soldOutSomewhere')),
+    }),
+    load: (params) => this.service.dishesPage(params),
+    exportFile: (params) => this.service.dishesExport(params),
+    fileName: 'thuc-don',
   });
-  protected readonly state = signal<'loading' | 'loaded' | 'error'>('loading');
+  protected readonly active = computed<ActiveFilter[]>(() => {
+    const query = this.list.query;
+    const chips: ActiveFilter[] = [];
+    const category = this.categories().find((c) => c.id === query.value('categoryId'));
+    if (category) chips.push({ key: 'categoryId', label: `Nhóm: ${category.name}` });
+    const featured = query.value('isFeatured');
+    if (featured)
+      chips.push({
+        key: 'isFeatured',
+        label: featured === 'true' ? 'Quán giới thiệu' : 'Không giới thiệu',
+      });
+    const soldOut = query.value('soldOutSomewhere');
+    if (soldOut)
+      chips.push({
+        key: 'soldOutSomewhere',
+        label: soldOut === 'true' ? 'Đang hết ở cơ sở nào đó' : 'Còn ở mọi cơ sở',
+      });
+    return chips;
+  });
   protected readonly editing = signal<DishDto | 'new' | null>(null);
   protected readonly saving = signal(false);
   protected readonly formError = signal<string | null>(null);
@@ -88,22 +114,19 @@ export class DishesPage {
   });
 
   constructor() {
-    this.load();
+    this.loadCategories();
   }
 
   protected load(): void {
-    this.state.set('loading');
-    forkJoin([this.service.dishes(), this.service.categories()])
+    this.list.resource.reload();
+  }
+
+  private loadCategories(): void {
+    this.service
+      .categories()
       .pipe(takeUntilDestroyed(this.destroy))
-      .subscribe({
-        next: ([dishes, categories]) => {
-          this.dishes.set(dishes);
-          this.categories.set(categories);
-          this.state.set('loaded');
-        },
-        error: () => {
-          this.state.set('error');
-        },
+      .subscribe((categories) => {
+        this.categories.set(categories);
       });
   }
 
@@ -164,7 +187,13 @@ export class DishesPage {
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe({
         next: (saved) => {
-          this.dishes.update((list) => list.map((item) => (item.id === saved.id ? saved : item)));
+          this.list.resource.update(
+            (page) =>
+              page && {
+                ...page,
+                items: page.items.map((item) => (item.id === saved.id ? saved : item)),
+              },
+          );
           this.message.set(
             saved.isFeatured
               ? `Đã đưa ${saved.name} vào Quán giới thiệu.`

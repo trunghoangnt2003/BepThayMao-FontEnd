@@ -1,72 +1,53 @@
 <header class="page-head">
   <h1 tabindex="-1">Danh sách cơ sở</h1>
-  @if (state() === 'loaded' && branches().length) {
-    <a hlmBtn routerLink="/owner/branches/new">Tạo cơ sở mới</a>
-  }
+  <a hlmBtn routerLink="/owner/branches/new">Tạo cơ sở mới</a>
 </header>
-<section [attr.aria-busy]="state() === 'loading'" aria-label="Danh sách cơ sở">
-  @switch (state()) {
-    @case ('loading') {
-      <p class="visually-hidden" role="status">Đang tải danh sách cơ sở…</p>
-      @if (showSkeleton()) {
-        <div class="skeleton" aria-hidden="true"></div>
-        <div class="skeleton" aria-hidden="true"></div>
-        <div class="skeleton" aria-hidden="true"></div>
+<adm-data-list
+  [list]="list"
+  searchLabel="Tìm theo tên, địa chỉ, điện thoại, quản lý"
+  [hasFilters]="true"
+  [active]="active()"
+  emptyHeading="Chưa có cơ sở nào"
+  emptyBody="Tạo cơ sở đầu tiên để cấp tài khoản cho quản lý."
+>
+  <label filters class="list-filter">
+    Nhận đơn
+    <select [value]="list.query.value('isActive')" (change)="setActive($any($event.target).value)">
+      <option value="">Tất cả</option>
+      <option value="true">{{ activeLabels['true'] }}</option>
+      <option value="false">{{ activeLabels['false'] }}</option>
+    </select>
+  </label>
+  <table hlmTable [stack]="true">
+    <thead>
+      <tr>
+        <th scope="col">Cơ sở</th>
+        <th scope="col">Giờ nhận đơn</th>
+        <th scope="col">Trạng thái</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (branch of list.rows(); track branch.id) {
+        <tr>
+          <th scope="row" data-span="full">
+            <a class="branch-link" [routerLink]="['/owner/branches', branch.id]">{{
+              branch.name
+            }}</a>
+            <p>{{ branch.address }}</p>
+            <p>{{ branch.phone }}</p>
+          </th>
+          <td data-label="Giờ nhận đơn">
+            {{ formatOpeningHours(branch.openTime, branch.closeTime) }}
+          </td>
+          <td data-label="Trạng thái">
+            <span hlmBadge [variant]="branch.isActive ? 'success' : 'neutral'">
+              <btm-icon [name]="branch.isActive ? 'check-circle' : 'prohibit'" />{{
+                branch.isActive ? 'Đang nhận đơn' : 'Đã tắt'
+              }}
+            </span>
+          </td>
+        </tr>
       }
-    }
-    @case ('error') {
-      <h2>Không tải được danh sách cơ sở</h2>
-      <p>
-        Kiểm tra kết nối mạng rồi thử lại.
-        @if (correlationId(); as id) {
-          Nếu vẫn lỗi, gửi mã {{ id }} cho đội phát triển.
-        }
-      </p>
-      <button hlmBtn type="button" (click)="load()">Thử lại</button>
-    }
-    @case ('loaded') {
-      @if (branches().length) {
-        <div hlmCard class="table-card">
-          <div hlmTableContainer>
-            <table hlmTable [stack]="true" role="table">
-              <thead role="rowgroup">
-                <tr role="row">
-                  <th scope="col" role="columnheader">Cơ sở</th>
-                  <th scope="col" role="columnheader">Giờ nhận đơn</th>
-                  <th scope="col" role="columnheader">Trạng thái</th>
-                </tr>
-              </thead>
-              <tbody role="rowgroup">
-                @for (branch of branches(); track branch.id) {
-                  <tr role="row">
-                    <th scope="row" role="rowheader" data-span="full">
-                      <a class="branch-link" [routerLink]="['/owner/branches', branch.id]">{{
-                        branch.name
-                      }}</a>
-                      <p>{{ branch.address }}</p>
-                      <p>{{ branch.phone }}</p>
-                    </th>
-                    <td data-label="Giờ nhận đơn" role="cell">
-                      {{ formatOpeningHours(branch.openTime, branch.closeTime) }}
-                    </td>
-                    <td data-label="Trạng thái" role="cell">
-                      <span hlmBadge [variant]="branch.isActive ? 'success' : 'neutral'">
-                        <btm-icon [name]="branch.isActive ? 'check-circle' : 'prohibit'" />{{
-                          branch.isActive ? 'Đang nhận đơn' : 'Đã tắt'
-                        }}
-                      </span>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        </div>
-      } @else {
-        <h2>Chưa có cơ sở nào</h2>
-        <p>Tạo cơ sở đầu tiên để cấp tài khoản cho quản lý.</p>
-        <a hlmBtn routerLink="/owner/branches/new">Tạo cơ sở mới</a>
-      }
-    }
-  }
-</section>
+    </tbody>
+  </table>
+</adm-data-list>

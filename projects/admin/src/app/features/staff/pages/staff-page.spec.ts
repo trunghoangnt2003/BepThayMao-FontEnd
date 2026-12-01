@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { BranchResponse, StaffAccountDto, StaffRoleDto } from '@bepthaymao/api-client';
 import { of, throwError } from 'rxjs';
 import { StaffAdminService } from '../data-access/staff-admin.service';
@@ -50,10 +51,13 @@ beforeEach(() => {
   resetPassword.mockReset();
   TestBed.configureTestingModule({
     providers: [
+      provideRouter([]),
       {
         provide: StaffAdminService,
         useValue: {
-          accounts: () => of(accounts),
+          accountsPage: () =>
+            of({ items: accounts, page: 1, pageSize: 20, totalCount: accounts.length }),
+          accountsExport: () => of(new Blob()),
           roles: () => of(roles),
           branches: () => of(branches),
           createAccount,

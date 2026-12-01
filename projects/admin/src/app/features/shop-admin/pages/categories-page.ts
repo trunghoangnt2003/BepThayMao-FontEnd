@@ -1,11 +1,14 @@
 import { A11yModule } from '@angular/cdk/a11y';
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MenuCategoryDto } from '@bepthaymao/api-client';
 import { toApiError } from '@bepthaymao/core';
-import { HlmBadge, HlmButton, HlmTableImports, ToastService } from '@bepthaymao/ui';
+import { ActiveFilter, HlmBadge, HlmButton, HlmTable, ToastService } from '@bepthaymao/ui';
 import { LineIconComponent } from '../../../shared/icon/line-icon';
+import { adminList } from '../../../shared/list/admin-list';
+import { DataList } from '../../../shared/list/data-list';
+import { boolParam, ListQuery } from '../../../shared/list/list-query';
 import { ShopAdminService } from '../data-access/shop-admin.service';
 
 /** Danh mục món của chuỗi. Nhóm ăn kèm là duy nhất: đổi tên được, không ẩn được (server cũng chặn). */
@@ -15,10 +18,12 @@ import { ShopAdminService } from '../data-access/shop-admin.service';
     ReactiveFormsModule,
     HlmButton,
     HlmBadge,
-    HlmTableImports,
+    HlmTable,
     LineIconComponent,
     A11yModule,
+    DataList,
   ],
+  providers: [ListQuery],
   templateUrl: './categories-page.html',
   styleUrls: ['./shop-admin.css', './filter-detail.css'],
   host: { '(document:keydown.escape)': 'close()' },
@@ -27,8 +32,17 @@ export class CategoriesPage {
   private readonly service = inject(ShopAdminService);
   private readonly toast = inject(ToastService);
   private readonly destroy = inject(DestroyRef);
-  protected readonly categories = signal<readonly MenuCategoryDto[]>([]);
-  protected readonly state = signal<'loading' | 'loaded' | 'error'>('loading');
+  protected readonly list = adminList<MenuCategoryDto, { isActive?: boolean }>({
+    filterKeys: ['isActive'],
+    filters: (query) => ({ isActive: boolParam(query.value('isActive')) }),
+    load: (params) => this.service.categoriesPage(params),
+    exportFile: (params) => this.service.categoriesExport(params),
+    fileName: 'danh-muc',
+  });
+  protected readonly active = computed<ActiveFilter[]>(() => {
+    const value = this.list.query.value('isActive');
+    return value ? [{ key: 'isActive', label: value === 'true' ? 'Đang hiện' : 'Đang ẩn' }] : [];
+  });
   protected readonly editing = signal<MenuCategoryDto | 'new' | null>(null);
   protected readonly saving = signal(false);
   protected readonly formError = signal<string | null>(null);
@@ -39,29 +53,10 @@ export class CategoriesPage {
     isActive: [true],
   });
 
-  constructor() {
-    this.load();
-  }
-
-  protected load(): void {
-    this.state.set('loading');
-    this.service
-      .categories()
-      .pipe(takeUntilDestroyed(this.destroy))
-      .subscribe({
-        next: (list) => {
-          this.categories.set(list);
-          this.state.set('loaded');
-        },
-        error: () => {
-          this.state.set('error');
-        },
-      });
-  }
-
   protected open(category: MenuCategoryDto | null): void {
     this.formError.set(null);
-    const next = this.categories().reduce((max, item) => Math.max(max, item.sortOrder), 0) + 1;
+    const next =
+      this.list.rows().reduce((max, item) => Math.max(max, item.sortOrder), this.list.total()) + 1;
     this.form.reset(
       category
         ? { name: category.name, sortOrder: category.sortOrder, isActive: category.isActive }
@@ -95,7 +90,7 @@ export class CategoriesPage {
           this.saving.set(false);
           this.editing.set(null);
           this.toast.show(editing === 'new' ? `Đã thêm ${saved.name}.` : `Đã lưu ${saved.name}.`);
-          this.load();
+          this.list.resource.reload();
         },
         error: (error: unknown) => {
           this.saving.set(false);

@@ -3,6 +3,8 @@ import {
   BranchOwnerSettingsRequest,
   BranchResponse,
   CreateBranchRequest,
+  ListOwnerBranchesPageParams,
+  PagedResultOfBranchResponse,
 } from '@bepthaymao/api-client';
 import { OwnerService } from '@bepthaymao/api-client/endpoints';
 import { Observable } from 'rxjs';
@@ -13,6 +15,14 @@ export class OwnerBranchesService {
 
   list(): Observable<BranchResponse[]> {
     return this.api.listOwnerBranches();
+  }
+
+  page(params: ListOwnerBranchesPageParams): Observable<PagedResultOfBranchResponse> {
+    return this.api.listOwnerBranchesPage(params);
+  }
+
+  exportFile(params: ListOwnerBranchesPageParams): Observable<Blob> {
+    return this.api.listOwnerBranchesExport(params);
   }
 
   create(body: CreateBranchRequest): Observable<BranchResponse> {

@@ -20,26 +20,6 @@
     width: 100%;
   }
 }
-section {
-  min-height: 240px;
-}
-section > h2 {
-  max-width: 30ch;
-}
-section > p,
-section > button,
-section > a {
-  margin-top: var(--space-md);
-}
-section > p {
-  max-width: 65ch;
-}
-section > a {
-  display: inline-flex;
-}
-.table-card {
-  overflow: hidden;
-}
 tbody th p {
   margin: 0;
   color: var(--color-muted);
@@ -52,10 +32,4 @@ tbody th p {
   min-height: var(--control-h);
   font-weight: var(--weight-strong);
   overflow-wrap: anywhere;
-}
-.skeleton {
-  height: 56px;
-  margin-block: var(--space-xs);
-  border-radius: var(--radius-card);
-  background: var(--color-paper-3);
 }

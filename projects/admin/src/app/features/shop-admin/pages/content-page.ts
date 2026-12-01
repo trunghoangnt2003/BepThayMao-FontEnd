@@ -1,10 +1,13 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { BannerDto, BannerInputRequest } from '@bepthaymao/api-client';
 import { toApiError } from '@bepthaymao/core';
-import { ToastService, HlmButton, HlmTableImports } from '@bepthaymao/ui';
+import { ActiveFilter, ToastService, HlmButton, HlmTable } from '@bepthaymao/ui';
 import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
+import { adminList } from '../../../shared/list/admin-list';
+import { DataList } from '../../../shared/list/data-list';
+import { boolParam, ListQuery } from '../../../shared/list/list-query';
 import { ShopAdminService } from '../data-access/shop-admin.service';
 import { ImageChoice, ImagePicker } from './image-picker';
 
@@ -22,7 +25,8 @@ function toInput(banner: BannerDto, changes: Partial<BannerInputRequest> = {}): 
 
 @Component({
   selector: 'adm-content-page',
-  imports: [ReactiveFormsModule, HlmButton, HlmTableImports, ImagePicker],
+  imports: [ReactiveFormsModule, HlmButton, HlmTable, ImagePicker, DataList],
+  providers: [ListQuery],
   templateUrl: './content-page.html',
   styleUrl: './shop-admin.css',
 })
@@ -33,8 +37,17 @@ export class ContentPage {
   private readonly confirm = inject(ConfirmDialog);
   private readonly destroy = inject(DestroyRef);
   private readonly fb = inject(NonNullableFormBuilder);
-  protected readonly banners = signal<readonly BannerDto[]>([]);
-  protected readonly state = signal<'loading' | 'loaded' | 'error'>('loading');
+  protected readonly list = adminList<BannerDto, { isActive?: boolean }>({
+    filterKeys: ['isActive'],
+    filters: (query) => ({ isActive: boolParam(query.value('isActive')) }),
+    load: (params) => this.service.bannersPage(params),
+    exportFile: (params) => this.service.bannersExport(params),
+    fileName: 'banner',
+  });
+  protected readonly active = computed<ActiveFilter[]>(() => {
+    const value = this.list.query.value('isActive');
+    return value ? [{ key: 'isActive', label: value === 'true' ? 'Đang hiện' : 'Đang ẩn' }] : [];
+  });
   protected readonly editing = signal<BannerDto | 'new' | null>(null);
   protected readonly message = signal('');
   protected readonly formError = signal<string | null>(null);
@@ -45,7 +58,6 @@ export class ContentPage {
   protected readonly aboutForm = this.fb.group({ about: [''] });
 
   constructor() {
-    this.load();
     this.service
       .content()
       .pipe(takeUntilDestroyed(this.destroy))
@@ -57,19 +69,7 @@ export class ContentPage {
   }
 
   protected load(): void {
-    this.state.set('loading');
-    this.service
-      .banners()
-      .pipe(takeUntilDestroyed(this.destroy))
-      .subscribe({
-        next: (banners) => {
-          this.banners.set(banners);
-          this.state.set('loaded');
-        },
-        error: () => {
-          this.state.set('error');
-        },
-      });
+    this.list.resource.reload();
   }
 
   protected open(banner: BannerDto | null): void {
@@ -104,7 +104,7 @@ export class ContentPage {
             body: null,
             imageUrl: null,
             linkDishId: null,
-            sortOrder: this.banners().length,
+            sortOrder: this.list.total(),
             isActive: true,
           }
         : toInput(editing);
@@ -146,7 +146,7 @@ export class ContentPage {
 
   /** Đổi chỗ với banner kề trên/dưới bằng cách hoán đổi sortOrder (bàn phím dùng được, không kéo thả). */
   protected move(index: number, step: -1 | 1): void {
-    const list = this.banners();
+    const list = this.list.rows();
     const current = list.at(index);
     const other = list.at(index + step);
     if (!current || !other || index + step < 0) return;

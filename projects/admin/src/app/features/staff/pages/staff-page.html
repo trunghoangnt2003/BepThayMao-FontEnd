@@ -8,61 +8,85 @@
   </button>
 </div>
 
-<div class="panel hlm-card">
-  @switch (state()) {
-    @case ('loading') {
-      <p class="empty status">Đang tải tài khoản…</p>
-    }
-    @case ('error') {
-      <div class="error" role="alert">
-        <p>Không tải được tài khoản. Kiểm tra mạng rồi thử lại.</p>
-        <button hlmBtn variant="outline" type="button" (click)="load()">Thử lại</button>
-      </div>
-    }
-    @default {
-      <div hlmTableContainer>
-        <table hlmTable [stack]="true">
-          <thead>
-            <tr>
-              <th scope="col">Tài khoản</th>
-              <th scope="col">Vai trò</th>
-              <th scope="col">Cơ sở</th>
-              <th scope="col">Trạng thái</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (account of accounts(); track account.id) {
-              <tr [attr.data-state]="isOpen(account) ? 'selected' : null">
-                <th scope="row" data-span="full">
-                  @if (account.isAdmin) {
-                    <span class="strong">{{ account.displayName }}</span>
-                  } @else {
-                    <button type="button" class="rowlink" (click)="edit(account)">
-                      {{ account.displayName }}
-                    </button>
-                  }
-                  <span class="meta">{{ account.identifier }}</span>
-                </th>
-                <td data-label="Vai trò">{{ account.roleName }}</td>
-                <td data-label="Cơ sở">{{ branchNames(account) }}</td>
-                <td data-label="Trạng thái">
-                  @if (account.isActive) {
-                    <span hlmBadge variant="success">Đang hoạt động</span>
-                  } @else {
-                    <span hlmBadge variant="neutral">Đã khoá</span>
-                  }
-                </td>
-              </tr>
+<adm-data-list
+  [list]="list"
+  searchLabel="Tìm theo tên, tên đăng nhập, vai trò, cơ sở"
+  [hasFilters]="true"
+  [active]="active()"
+  emptyHeading="Chưa có tài khoản"
+  emptyBody="Thêm tài khoản cho người làm ở các cơ sở."
+>
+  <label filters class="list-filter">
+    Vai trò
+    <select
+      [value]="list.query.value('roleId')"
+      (change)="list.query.set({ roleId: $any($event.target).value })"
+    >
+      <option value="">Tất cả</option>
+      @for (role of roles(); track role.id) {
+        <option [value]="role.id">{{ role.name }}</option>
+      }
+    </select>
+  </label>
+  <label filters class="list-filter">
+    Cơ sở
+    <select
+      [value]="list.query.value('branchId')"
+      (change)="list.query.set({ branchId: $any($event.target).value })"
+    >
+      <option value="">Tất cả</option>
+      @for (branch of branches(); track branch.id) {
+        <option [value]="branch.id">{{ branch.name }}</option>
+      }
+    </select>
+  </label>
+  <label filters class="list-filter">
+    Trạng thái
+    <select
+      [value]="list.query.value('isActive')"
+      (change)="list.query.set({ isActive: $any($event.target).value })"
+    >
+      <option value="">Tất cả</option>
+      <option value="true">Đang hoạt động</option>
+      <option value="false">Đã khoá</option>
+    </select>
+  </label>
+  <table hlmTable [stack]="true">
+    <thead>
+      <tr>
+        <th scope="col">Tài khoản</th>
+        <th scope="col">Vai trò</th>
+        <th scope="col">Cơ sở</th>
+        <th scope="col">Trạng thái</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (account of list.rows(); track account.id) {
+        <tr [attr.data-state]="isOpen(account) ? 'selected' : null">
+          <th scope="row" data-span="full">
+            @if (account.isAdmin) {
+              <span class="strong">{{ account.displayName }}</span>
+            } @else {
+              <button type="button" class="rowlink" (click)="edit(account)">
+                {{ account.displayName }}
+              </button>
             }
-          </tbody>
-        </table>
-      </div>
-      <div class="hlm-table-footer">
-        <span>{{ accounts().length }} tài khoản</span>
-      </div>
-    }
-  }
-</div>
+            <span class="meta">{{ account.identifier }}</span>
+          </th>
+          <td data-label="Vai trò">{{ account.roleName }}</td>
+          <td data-label="Cơ sở">{{ branchNames(account) }}</td>
+          <td data-label="Trạng thái">
+            @if (account.isActive) {
+              <span hlmBadge variant="success">Đang hoạt động</span>
+            } @else {
+              <span hlmBadge variant="neutral">Đã khoá</span>
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</adm-data-list>
 
 @if (mode(); as current) {
   <div class="hlm-sheet-overlay" aria-hidden="true" (click)="close()"></div>

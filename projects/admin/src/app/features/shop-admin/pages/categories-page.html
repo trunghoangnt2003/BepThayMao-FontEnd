@@ -8,64 +8,57 @@
   </button>
 </div>
 
-<div class="panel hlm-card">
-  @switch (state()) {
-    @case ('loading') {
-      <p class="empty status">Đang tải danh mục…</p>
-    }
-    @case ('error') {
-      <div class="error" role="alert">
-        <p>Không tải được danh mục. Kiểm tra mạng rồi thử lại.</p>
-        <button hlmBtn variant="outline" type="button" (click)="load()">Thử lại</button>
-      </div>
-    }
-    @default {
-      @if (categories().length === 0) {
-        <div class="empty">
-          <h2>Chưa có danh mục</h2>
-          <p class="meta">Thêm danh mục để xếp món trên thực đơn.</p>
-        </div>
-      } @else {
-        <div hlmTableContainer>
-          <table hlmTable [stack]="true">
-            <thead>
-              <tr>
-                <th scope="col">Danh mục</th>
-                <th scope="col" class="right">Thứ tự</th>
-                <th scope="col">Trạng thái</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (category of categories(); track category.id) {
-                <tr [attr.data-state]="isEditing(category) ? 'selected' : null">
-                  <th scope="row" data-span="full">
-                    <button type="button" class="rowlink" (click)="open(category)">
-                      {{ category.name }}
-                    </button>
-                    @if (category.isAddon) {
-                      <span hlmBadge variant="outline">Nhóm ăn kèm</span>
-                    }
-                  </th>
-                  <td class="right num" data-label="Thứ tự">{{ category.sortOrder }}</td>
-                  <td data-label="Trạng thái">
-                    @if (category.isActive) {
-                      <span hlmBadge variant="success">Đang hiện</span>
-                    } @else {
-                      <span hlmBadge variant="neutral">Đang ẩn</span>
-                    }
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
+<adm-data-list
+  [list]="list"
+  searchLabel="Tìm danh mục"
+  [hasFilters]="true"
+  [active]="active()"
+  emptyHeading="Chưa có danh mục"
+  emptyBody="Thêm danh mục để xếp món trên thực đơn."
+>
+  <label filters class="list-filter">
+    Hiển thị
+    <select
+      [value]="list.query.value('isActive')"
+      (change)="list.query.set({ isActive: $any($event.target).value })"
+    >
+      <option value="">Tất cả</option>
+      <option value="true">Đang hiện</option>
+      <option value="false">Đang ẩn</option>
+    </select>
+  </label>
+  <table hlmTable [stack]="true">
+    <thead>
+      <tr>
+        <th scope="col">Danh mục</th>
+        <th scope="col" class="right">Thứ tự</th>
+        <th scope="col">Trạng thái</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (category of list.rows(); track category.id) {
+        <tr [attr.data-state]="isEditing(category) ? 'selected' : null">
+          <th scope="row" data-span="full">
+            <button type="button" class="rowlink" (click)="open(category)">
+              {{ category.name }}
+            </button>
+            @if (category.isAddon) {
+              <span hlmBadge variant="outline">Nhóm ăn kèm</span>
+            }
+          </th>
+          <td class="right num" data-label="Thứ tự">{{ category.sortOrder }}</td>
+          <td data-label="Trạng thái">
+            @if (category.isActive) {
+              <span hlmBadge variant="success">Đang hiện</span>
+            } @else {
+              <span hlmBadge variant="neutral">Đang ẩn</span>
+            }
+          </td>
+        </tr>
       }
-      <div class="hlm-table-footer">
-        <span>{{ categories().length }} danh mục</span>
-      </div>
-    }
-  }
-</div>
+    </tbody>
+  </table>
+</adm-data-list>
 
 @if (editing(); as current) {
   <div class="hlm-sheet-overlay" aria-hidden="true" (click)="close()"></div>

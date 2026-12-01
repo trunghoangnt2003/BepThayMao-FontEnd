@@ -42,14 +42,41 @@ import type {
   GetOwnerOverviewParams,
   LegalInputRequest,
   LinkBranchTelegramBody,
+  ListOwnerBannersExportParams,
+  ListOwnerBannersPageParams,
+  ListOwnerBranchDishesExportParams,
+  ListOwnerBranchDishesPageParams,
+  ListOwnerBranchesExportParams,
+  ListOwnerBranchesPageParams,
+  ListOwnerCategoriesExportParams,
+  ListOwnerCategoriesPageParams,
+  ListOwnerDishesExportParams,
+  ListOwnerDishesPageParams,
   ListOwnerNotificationsParams,
+  ListOwnerOrdersExportParams,
+  ListOwnerOrdersPageParams,
   ListOwnerOrdersParams,
   ListOwnerPaymentsParams,
+  ListStaffAccountsExportParams,
+  ListStaffAccountsPageParams,
+  ListStaffRolesExportParams,
+  ListStaffRolesPageParams,
+  ListTelegramConnectionsExportParams,
+  ListTelegramConnectionsPageParams,
   MenuCategoryDto,
   NotificationDto,
   OrderDto,
   OverviewDto,
   OwnerLegalDto,
+  PagedResultOfBannerDto,
+  PagedResultOfBranchDishDto,
+  PagedResultOfBranchResponse,
+  PagedResultOfDishDto,
+  PagedResultOfMenuCategoryDto,
+  PagedResultOfOrderDto,
+  PagedResultOfStaffAccountDto,
+  PagedResultOfStaffRoleDto,
+  PagedResultOfTelegramConnectionDto,
   PaymentView,
   PermissionDefinition,
   PolicyDto,
@@ -62,6 +89,7 @@ import type {
   StaffAccountDto,
   StaffRoleDto,
   StaffRoleRequest,
+  Stream,
   TelegramConnectionDto,
   TelegramLinkedUserDto,
   UpdateStaffRequest
@@ -1820,6 +1848,689 @@ export class OwnerService {
       }
     );
   }
+/**
+ * q tìm trên mọi cột hiển thị, không phân biệt hoa thường và dấu; pageSize khác 10, 20, 50, 100 trả 400.
+ * @summary Cơ sở: một trang (tìm kiếm, lọc, 10/20/50/100 dòng)
+ */
+ listOwnerBranchesPage<TData = PagedResultOfBranchResponse>(params?: ListOwnerBranchesPageParams, options?: HttpClientBodyOptions): Observable<TData>;
+ listOwnerBranchesPage<TData = PagedResultOfBranchResponse>(params?: ListOwnerBranchesPageParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ listOwnerBranchesPage<TData = PagedResultOfBranchResponse>(params?: ListOwnerBranchesPageParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  listOwnerBranchesPage<TData = PagedResultOfBranchResponse>(
+    params?: ListOwnerBranchesPageParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    const filteredParams = filterParams({...params, ...options?.params}, new Set<string>([]));
+
+    if (options?.observe === 'events') {
+      return this.http.get<TData>(
+      `/api/v1/owner/branches/page`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+        params: filteredParams,}
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get<TData>(
+      `/api/v1/owner/branches/page`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+        params: filteredParams,}
+    );
+    }
+
+    return this.http.get<TData>(
+      `/api/v1/owner/branches/page`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+        params: filteredParams,}
+    );
+  }
+/**
+ * Cùng bộ lọc với /page, bỏ qua page và pageSize; tối đa 10000 dòng.
+ * @summary Cơ sở: xuất Excel theo bộ lọc hiện tại
+ */
+ listOwnerBranchesExport<TData = Stream>(params?: ListOwnerBranchesExportParams, options?: HttpClientBodyOptions): Observable<TData>;
+ listOwnerBranchesExport<TData = Stream>(params?: ListOwnerBranchesExportParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ listOwnerBranchesExport<TData = Stream>(params?: ListOwnerBranchesExportParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  listOwnerBranchesExport<TData = Stream>(
+    params?: ListOwnerBranchesExportParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    const filteredParams = filterParams({...params, ...options?.params}, new Set<string>([]));
+
+    if (options?.observe === 'events') {
+      return this.http.get(
+      `/api/v1/owner/branches/export`,{
+        responseType: 'blob',
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+        params: filteredParams,}
+    ) as Observable<HttpEvent<TData>>;
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get(
+      `/api/v1/owner/branches/export`,{
+        responseType: 'blob',
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+        params: filteredParams,}
+    ) as Observable<AngularHttpResponse<TData>>;
+    }
+
+    return this.http.get(
+      `/api/v1/owner/branches/export`,{
+        responseType: 'blob',
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+        params: filteredParams,}
+    ) as Observable<TData>;
+  }
+/**
+ * q tìm trên mọi cột hiển thị, không phân biệt hoa thường và dấu; pageSize khác 10, 20, 50, 100 trả 400.
+ * @summary Danh mục: một trang (tìm kiếm, lọc, 10/20/50/100 dòng)
+ */
+ listOwnerCategoriesPage<TData = PagedResultOfMenuCategoryDto>(params?: ListOwnerCategoriesPageParams, options?: HttpClientBodyOptions): Observable<TData>;
+ listOwnerCategoriesPage<TData = PagedResultOfMenuCategoryDto>(params?: ListOwnerCategoriesPageParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ listOwnerCategoriesPage<TData = PagedResultOfMenuCategoryDto>(params?: ListOwnerCategoriesPageParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  listOwnerCategoriesPage<TData = PagedResultOfMenuCategoryDto>(
+    params?: ListOwnerCategoriesPageParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    const filteredParams = filterParams({...params, ...options?.params}, new Set<string>([]));
+
+    if (options?.observe === 'events') {
+      return this.http.get<TData>(
+      `/api/v1/owner/menu/categories/page`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+        params: filteredParams,}
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get<TData>(
+      `/api/v1/owner/menu/categories/page`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+        params: filteredParams,}
+    );
+    }
+
+    return this.http.get<TData>(
+      `/api/v1/owner/menu/categories/page`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+        params: filteredParams,}
+    );
+  }
+/**
+ * Cùng bộ lọc với /page, bỏ qua page và pageSize; tối đa 10000 dòng.
+ * @summary Danh mục: xuất Excel theo bộ lọc hiện tại
+ */
+ listOwnerCategoriesExport<TData = Stream>(params?: ListOwnerCategoriesExportParams, options?: HttpClientBodyOptions): Observable<TData>;
+ listOwnerCategoriesExport<TData = Stream>(params?: ListOwnerCategoriesExportParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ listOwnerCategoriesExport<TData = Stream>(params?: ListOwnerCategoriesExportParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  listOwnerCategoriesExport<TData = Stream>(
+    params?: ListOwnerCategoriesExportParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    const filteredParams = filterParams({...params, ...options?.params}, new Set<string>([]));
+
+    if (options?.observe === 'events') {
+      return this.http.get(
+      `/api/v1/owner/menu/categories/export`,{
+        responseType: 'blob',
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+        params: filteredParams,}
+    ) as Observable<HttpEvent<TData>>;
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get(
+      `/api/v1/owner/menu/categories/export`,{
+        responseType: 'blob',
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+        params: filteredParams,}
+    ) as Observable<AngularHttpResponse<TData>>;
+    }
+
+    return this.http.get(
+      `/api/v1/owner/menu/categories/export`,{
+        responseType: 'blob',
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+        params: filteredParams,}
+    ) as Observable<TData>;
+  }
+/**
+ * q tìm trên mọi cột hiển thị, không phân biệt hoa thường và dấu; pageSize khác 10, 20, 50, 100 trả 400.
+ * @summary Thực đơn: một trang (tìm kiếm, lọc, 10/20/50/100 dòng)
+ */
+ listOwnerDishesPage<TData = PagedResultOfDishDto>(params?: ListOwnerDishesPageParams, options?: HttpClientBodyOptions): Observable<TData>;
+ listOwnerDishesPage<TData = PagedResultOfDishDto>(params?: ListOwnerDishesPageParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ listOwnerDishesPage<TData = PagedResultOfDishDto>(params?: ListOwnerDishesPageParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  listOwnerDishesPage<TData = PagedResultOfDishDto>(
+    params?: ListOwnerDishesPageParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    const filteredParams = filterParams({...params, ...options?.params}, new Set<string>([]));
+
+    if (options?.observe === 'events') {
+      return this.http.get<TData>(
+      `/api/v1/owner/dishes/page`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+        params: filteredParams,}
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get<TData>(
+      `/api/v1/owner/dishes/page`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+        params: filteredParams,}
+    );
+    }
+
+    return this.http.get<TData>(
+      `/api/v1/owner/dishes/page`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+        params: filteredParams,}
+    );
+  }
+/**
+ * Cùng bộ lọc với /page, bỏ qua page và pageSize; tối đa 10000 dòng.
+ * @summary Thực đơn: xuất Excel theo bộ lọc hiện tại
+ */
+ listOwnerDishesExport<TData = Stream>(params?: ListOwnerDishesExportParams, options?: HttpClientBodyOptions): Observable<TData>;
+ listOwnerDishesExport<TData = Stream>(params?: ListOwnerDishesExportParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ listOwnerDishesExport<TData = Stream>(params?: ListOwnerDishesExportParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  listOwnerDishesExport<TData = Stream>(
+    params?: ListOwnerDishesExportParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    const filteredParams = filterParams({...params, ...options?.params}, new Set<string>([]));
+
+    if (options?.observe === 'events') {
+      return this.http.get(
+      `/api/v1/owner/dishes/export`,{
+        responseType: 'blob',
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+        params: filteredParams,}
+    ) as Observable<HttpEvent<TData>>;
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get(
+      `/api/v1/owner/dishes/export`,{
+        responseType: 'blob',
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+        params: filteredParams,}
+    ) as Observable<AngularHttpResponse<TData>>;
+    }
+
+    return this.http.get(
+      `/api/v1/owner/dishes/export`,{
+        responseType: 'blob',
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+        params: filteredParams,}
+    ) as Observable<TData>;
+  }
+/**
+ * q tìm trên mọi cột hiển thị, không phân biệt hoa thường và dấu; pageSize khác 10, 20, 50, 100 trả 400.
+ * @summary Banner: một trang (tìm kiếm, lọc, 10/20/50/100 dòng)
+ */
+ listOwnerBannersPage<TData = PagedResultOfBannerDto>(params?: ListOwnerBannersPageParams, options?: HttpClientBodyOptions): Observable<TData>;
+ listOwnerBannersPage<TData = PagedResultOfBannerDto>(params?: ListOwnerBannersPageParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ listOwnerBannersPage<TData = PagedResultOfBannerDto>(params?: ListOwnerBannersPageParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  listOwnerBannersPage<TData = PagedResultOfBannerDto>(
+    params?: ListOwnerBannersPageParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    const filteredParams = filterParams({...params, ...options?.params}, new Set<string>([]));
+
+    if (options?.observe === 'events') {
+      return this.http.get<TData>(
+      `/api/v1/owner/shop-content/banners/page`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+        params: filteredParams,}
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get<TData>(
+      `/api/v1/owner/shop-content/banners/page`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+        params: filteredParams,}
+    );
+    }
+
+    return this.http.get<TData>(
+      `/api/v1/owner/shop-content/banners/page`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+        params: filteredParams,}
+    );
+  }
+/**
+ * Cùng bộ lọc với /page, bỏ qua page và pageSize; tối đa 10000 dòng.
+ * @summary Banner: xuất Excel theo bộ lọc hiện tại
+ */
+ listOwnerBannersExport<TData = Stream>(params?: ListOwnerBannersExportParams, options?: HttpClientBodyOptions): Observable<TData>;
+ listOwnerBannersExport<TData = Stream>(params?: ListOwnerBannersExportParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ listOwnerBannersExport<TData = Stream>(params?: ListOwnerBannersExportParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  listOwnerBannersExport<TData = Stream>(
+    params?: ListOwnerBannersExportParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    const filteredParams = filterParams({...params, ...options?.params}, new Set<string>([]));
+
+    if (options?.observe === 'events') {
+      return this.http.get(
+      `/api/v1/owner/shop-content/banners/export`,{
+        responseType: 'blob',
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+        params: filteredParams,}
+    ) as Observable<HttpEvent<TData>>;
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get(
+      `/api/v1/owner/shop-content/banners/export`,{
+        responseType: 'blob',
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+        params: filteredParams,}
+    ) as Observable<AngularHttpResponse<TData>>;
+    }
+
+    return this.http.get(
+      `/api/v1/owner/shop-content/banners/export`,{
+        responseType: 'blob',
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+        params: filteredParams,}
+    ) as Observable<TData>;
+  }
+/**
+ * q tìm trên mọi cột hiển thị, không phân biệt hoa thường và dấu; pageSize khác 10, 20, 50, 100 trả 400.
+ * @summary Tồn kho: một trang (tìm kiếm, lọc, 10/20/50/100 dòng)
+ */
+ listOwnerBranchDishesPage<TData = PagedResultOfBranchDishDto>(branchId: string,
+    params?: ListOwnerBranchDishesPageParams, options?: HttpClientBodyOptions): Observable<TData>;
+ listOwnerBranchDishesPage<TData = PagedResultOfBranchDishDto>(branchId: string,
+    params?: ListOwnerBranchDishesPageParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ listOwnerBranchDishesPage<TData = PagedResultOfBranchDishDto>(branchId: string,
+    params?: ListOwnerBranchDishesPageParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  listOwnerBranchDishesPage<TData = PagedResultOfBranchDishDto>(
+    branchId: string,
+    params?: ListOwnerBranchDishesPageParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    const filteredParams = filterParams({...params, ...options?.params}, new Set<string>([]));
+
+    if (options?.observe === 'events') {
+      return this.http.get<TData>(
+      `/api/v1/owner/branches/${branchId}/dishes/page`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+        params: filteredParams,}
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get<TData>(
+      `/api/v1/owner/branches/${branchId}/dishes/page`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+        params: filteredParams,}
+    );
+    }
+
+    return this.http.get<TData>(
+      `/api/v1/owner/branches/${branchId}/dishes/page`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+        params: filteredParams,}
+    );
+  }
+/**
+ * Cùng bộ lọc với /page, bỏ qua page và pageSize; tối đa 10000 dòng.
+ * @summary Tồn kho: xuất Excel theo bộ lọc hiện tại
+ */
+ listOwnerBranchDishesExport<TData = Stream>(branchId: string,
+    params?: ListOwnerBranchDishesExportParams, options?: HttpClientBodyOptions): Observable<TData>;
+ listOwnerBranchDishesExport<TData = Stream>(branchId: string,
+    params?: ListOwnerBranchDishesExportParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ listOwnerBranchDishesExport<TData = Stream>(branchId: string,
+    params?: ListOwnerBranchDishesExportParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  listOwnerBranchDishesExport<TData = Stream>(
+    branchId: string,
+    params?: ListOwnerBranchDishesExportParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    const filteredParams = filterParams({...params, ...options?.params}, new Set<string>([]));
+
+    if (options?.observe === 'events') {
+      return this.http.get(
+      `/api/v1/owner/branches/${branchId}/dishes/export`,{
+        responseType: 'blob',
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+        params: filteredParams,}
+    ) as Observable<HttpEvent<TData>>;
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get(
+      `/api/v1/owner/branches/${branchId}/dishes/export`,{
+        responseType: 'blob',
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+        params: filteredParams,}
+    ) as Observable<AngularHttpResponse<TData>>;
+    }
+
+    return this.http.get(
+      `/api/v1/owner/branches/${branchId}/dishes/export`,{
+        responseType: 'blob',
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+        params: filteredParams,}
+    ) as Observable<TData>;
+  }
+/**
+ * q tìm trên mọi cột hiển thị, không phân biệt hoa thường và dấu; pageSize khác 10, 20, 50, 100 trả 400.
+ * @summary Tài khoản: một trang (tìm kiếm, lọc, 10/20/50/100 dòng)
+ */
+ listStaffAccountsPage<TData = PagedResultOfStaffAccountDto>(params?: ListStaffAccountsPageParams, options?: HttpClientBodyOptions): Observable<TData>;
+ listStaffAccountsPage<TData = PagedResultOfStaffAccountDto>(params?: ListStaffAccountsPageParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ listStaffAccountsPage<TData = PagedResultOfStaffAccountDto>(params?: ListStaffAccountsPageParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  listStaffAccountsPage<TData = PagedResultOfStaffAccountDto>(
+    params?: ListStaffAccountsPageParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    const filteredParams = filterParams({...params, ...options?.params}, new Set<string>([]));
+
+    if (options?.observe === 'events') {
+      return this.http.get<TData>(
+      `/api/v1/owner/staff/page`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+        params: filteredParams,}
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get<TData>(
+      `/api/v1/owner/staff/page`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+        params: filteredParams,}
+    );
+    }
+
+    return this.http.get<TData>(
+      `/api/v1/owner/staff/page`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+        params: filteredParams,}
+    );
+  }
+/**
+ * Cùng bộ lọc với /page, bỏ qua page và pageSize; tối đa 10000 dòng.
+ * @summary Tài khoản: xuất Excel theo bộ lọc hiện tại
+ */
+ listStaffAccountsExport<TData = Stream>(params?: ListStaffAccountsExportParams, options?: HttpClientBodyOptions): Observable<TData>;
+ listStaffAccountsExport<TData = Stream>(params?: ListStaffAccountsExportParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ listStaffAccountsExport<TData = Stream>(params?: ListStaffAccountsExportParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  listStaffAccountsExport<TData = Stream>(
+    params?: ListStaffAccountsExportParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    const filteredParams = filterParams({...params, ...options?.params}, new Set<string>([]));
+
+    if (options?.observe === 'events') {
+      return this.http.get(
+      `/api/v1/owner/staff/export`,{
+        responseType: 'blob',
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+        params: filteredParams,}
+    ) as Observable<HttpEvent<TData>>;
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get(
+      `/api/v1/owner/staff/export`,{
+        responseType: 'blob',
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+        params: filteredParams,}
+    ) as Observable<AngularHttpResponse<TData>>;
+    }
+
+    return this.http.get(
+      `/api/v1/owner/staff/export`,{
+        responseType: 'blob',
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+        params: filteredParams,}
+    ) as Observable<TData>;
+  }
+/**
+ * q tìm trên mọi cột hiển thị, không phân biệt hoa thường và dấu; pageSize khác 10, 20, 50, 100 trả 400.
+ * @summary Vai trò: một trang (tìm kiếm, lọc, 10/20/50/100 dòng)
+ */
+ listStaffRolesPage<TData = PagedResultOfStaffRoleDto>(params?: ListStaffRolesPageParams, options?: HttpClientBodyOptions): Observable<TData>;
+ listStaffRolesPage<TData = PagedResultOfStaffRoleDto>(params?: ListStaffRolesPageParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ listStaffRolesPage<TData = PagedResultOfStaffRoleDto>(params?: ListStaffRolesPageParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  listStaffRolesPage<TData = PagedResultOfStaffRoleDto>(
+    params?: ListStaffRolesPageParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    const filteredParams = filterParams({...params, ...options?.params}, new Set<string>([]));
+
+    if (options?.observe === 'events') {
+      return this.http.get<TData>(
+      `/api/v1/owner/roles/page`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+        params: filteredParams,}
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get<TData>(
+      `/api/v1/owner/roles/page`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+        params: filteredParams,}
+    );
+    }
+
+    return this.http.get<TData>(
+      `/api/v1/owner/roles/page`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+        params: filteredParams,}
+    );
+  }
+/**
+ * Cùng bộ lọc với /page, bỏ qua page và pageSize; tối đa 10000 dòng.
+ * @summary Vai trò: xuất Excel theo bộ lọc hiện tại
+ */
+ listStaffRolesExport<TData = Stream>(params?: ListStaffRolesExportParams, options?: HttpClientBodyOptions): Observable<TData>;
+ listStaffRolesExport<TData = Stream>(params?: ListStaffRolesExportParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ listStaffRolesExport<TData = Stream>(params?: ListStaffRolesExportParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  listStaffRolesExport<TData = Stream>(
+    params?: ListStaffRolesExportParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    const filteredParams = filterParams({...params, ...options?.params}, new Set<string>([]));
+
+    if (options?.observe === 'events') {
+      return this.http.get(
+      `/api/v1/owner/roles/export`,{
+        responseType: 'blob',
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+        params: filteredParams,}
+    ) as Observable<HttpEvent<TData>>;
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get(
+      `/api/v1/owner/roles/export`,{
+        responseType: 'blob',
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+        params: filteredParams,}
+    ) as Observable<AngularHttpResponse<TData>>;
+    }
+
+    return this.http.get(
+      `/api/v1/owner/roles/export`,{
+        responseType: 'blob',
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+        params: filteredParams,}
+    ) as Observable<TData>;
+  }
+/**
+ * q tìm trên mọi cột hiển thị, không phân biệt hoa thường và dấu; pageSize khác 10, 20, 50, 100 trả 400.
+ * @summary Telegram: một trang (tìm kiếm, lọc, 10/20/50/100 dòng)
+ */
+ listTelegramConnectionsPage<TData = PagedResultOfTelegramConnectionDto>(params?: ListTelegramConnectionsPageParams, options?: HttpClientBodyOptions): Observable<TData>;
+ listTelegramConnectionsPage<TData = PagedResultOfTelegramConnectionDto>(params?: ListTelegramConnectionsPageParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ listTelegramConnectionsPage<TData = PagedResultOfTelegramConnectionDto>(params?: ListTelegramConnectionsPageParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  listTelegramConnectionsPage<TData = PagedResultOfTelegramConnectionDto>(
+    params?: ListTelegramConnectionsPageParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    const filteredParams = filterParams({...params, ...options?.params}, new Set<string>([]));
+
+    if (options?.observe === 'events') {
+      return this.http.get<TData>(
+      `/api/v1/owner/telegram/connections/page`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+        params: filteredParams,}
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get<TData>(
+      `/api/v1/owner/telegram/connections/page`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+        params: filteredParams,}
+    );
+    }
+
+    return this.http.get<TData>(
+      `/api/v1/owner/telegram/connections/page`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+        params: filteredParams,}
+    );
+  }
+/**
+ * Cùng bộ lọc với /page, bỏ qua page và pageSize; tối đa 10000 dòng.
+ * @summary Telegram: xuất Excel theo bộ lọc hiện tại
+ */
+ listTelegramConnectionsExport<TData = Stream>(params?: ListTelegramConnectionsExportParams, options?: HttpClientBodyOptions): Observable<TData>;
+ listTelegramConnectionsExport<TData = Stream>(params?: ListTelegramConnectionsExportParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ listTelegramConnectionsExport<TData = Stream>(params?: ListTelegramConnectionsExportParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  listTelegramConnectionsExport<TData = Stream>(
+    params?: ListTelegramConnectionsExportParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    const filteredParams = filterParams({...params, ...options?.params}, new Set<string>([]));
+
+    if (options?.observe === 'events') {
+      return this.http.get(
+      `/api/v1/owner/telegram/connections/export`,{
+        responseType: 'blob',
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+        params: filteredParams,}
+    ) as Observable<HttpEvent<TData>>;
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get(
+      `/api/v1/owner/telegram/connections/export`,{
+        responseType: 'blob',
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+        params: filteredParams,}
+    ) as Observable<AngularHttpResponse<TData>>;
+    }
+
+    return this.http.get(
+      `/api/v1/owner/telegram/connections/export`,{
+        responseType: 'blob',
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+        params: filteredParams,}
+    ) as Observable<TData>;
+  }
+/**
+ * pageSize khác 10, 20, 50, 100 trả 400.
+ * @summary Đơn hàng: một trang (tìm kiếm, lọc, 10/20/50/100 dòng)
+ */
+ listOwnerOrdersPage<TData = PagedResultOfOrderDto>(params?: ListOwnerOrdersPageParams, options?: HttpClientBodyOptions): Observable<TData>;
+ listOwnerOrdersPage<TData = PagedResultOfOrderDto>(params?: ListOwnerOrdersPageParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ listOwnerOrdersPage<TData = PagedResultOfOrderDto>(params?: ListOwnerOrdersPageParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  listOwnerOrdersPage<TData = PagedResultOfOrderDto>(
+    params?: ListOwnerOrdersPageParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    const filteredParams = filterParams({...params, ...options?.params}, new Set<string>([]));
+
+    if (options?.observe === 'events') {
+      return this.http.get<TData>(
+      `/api/v1/owner/orders/page`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+        params: filteredParams,}
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get<TData>(
+      `/api/v1/owner/orders/page`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+        params: filteredParams,}
+    );
+    }
+
+    return this.http.get<TData>(
+      `/api/v1/owner/orders/page`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+        params: filteredParams,}
+    );
+  }
+/**
+ * Cùng bộ lọc với /page, bỏ qua page và pageSize; tối đa 10000 dòng.
+ * @summary Đơn hàng: xuất Excel theo bộ lọc hiện tại
+ */
+ listOwnerOrdersExport<TData = Stream>(params?: ListOwnerOrdersExportParams, options?: HttpClientBodyOptions): Observable<TData>;
+ listOwnerOrdersExport<TData = Stream>(params?: ListOwnerOrdersExportParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ listOwnerOrdersExport<TData = Stream>(params?: ListOwnerOrdersExportParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  listOwnerOrdersExport<TData = Stream>(
+    params?: ListOwnerOrdersExportParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    const filteredParams = filterParams({...params, ...options?.params}, new Set<string>([]));
+
+    if (options?.observe === 'events') {
+      return this.http.get(
+      `/api/v1/owner/orders/export`,{
+        responseType: 'blob',
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+        params: filteredParams,}
+    ) as Observable<HttpEvent<TData>>;
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get(
+      `/api/v1/owner/orders/export`,{
+        responseType: 'blob',
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+        params: filteredParams,}
+    ) as Observable<AngularHttpResponse<TData>>;
+    }
+
+    return this.http.get(
+      `/api/v1/owner/orders/export`,{
+        responseType: 'blob',
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+        params: filteredParams,}
+    ) as Observable<TData>;
+  }
 };
 
 export type ListOwnerOrdersClientResult = NonNullable<OrderDto[]>
@@ -1866,3 +2577,21 @@ export type UnlinkBranchTelegramClientResult = NonNullable<void>
 export type TestBranchTelegramClientResult = NonNullable<void>
 export type ListTelegramLinkedUsersClientResult = NonNullable<TelegramLinkedUserDto[]>
 export type UnlinkTelegramUserClientResult = NonNullable<void>
+export type ListOwnerBranchesPageClientResult = NonNullable<PagedResultOfBranchResponse>
+export type ListOwnerBranchesExportClientResult = NonNullable<Stream>
+export type ListOwnerCategoriesPageClientResult = NonNullable<PagedResultOfMenuCategoryDto>
+export type ListOwnerCategoriesExportClientResult = NonNullable<Stream>
+export type ListOwnerDishesPageClientResult = NonNullable<PagedResultOfDishDto>
+export type ListOwnerDishesExportClientResult = NonNullable<Stream>
+export type ListOwnerBannersPageClientResult = NonNullable<PagedResultOfBannerDto>
+export type ListOwnerBannersExportClientResult = NonNullable<Stream>
+export type ListOwnerBranchDishesPageClientResult = NonNullable<PagedResultOfBranchDishDto>
+export type ListOwnerBranchDishesExportClientResult = NonNullable<Stream>
+export type ListStaffAccountsPageClientResult = NonNullable<PagedResultOfStaffAccountDto>
+export type ListStaffAccountsExportClientResult = NonNullable<Stream>
+export type ListStaffRolesPageClientResult = NonNullable<PagedResultOfStaffRoleDto>
+export type ListStaffRolesExportClientResult = NonNullable<Stream>
+export type ListTelegramConnectionsPageClientResult = NonNullable<PagedResultOfTelegramConnectionDto>
+export type ListTelegramConnectionsExportClientResult = NonNullable<Stream>
+export type ListOwnerOrdersPageClientResult = NonNullable<PagedResultOfOrderDto>
+export type ListOwnerOrdersExportClientResult = NonNullable<Stream>
