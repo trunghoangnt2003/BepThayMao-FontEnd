@@ -232,7 +232,8 @@
   min-height: 56px;
   padding: var(--space-xs) var(--space-md);
   border-bottom: var(--rule-hair) solid var(--color-rule);
-  background: color-mix(in oklab, var(--color-canvas) 82%, transparent);
+  /* Gần đặc: nội dung cuộn dưới chỉ ánh nhẹ, không lộ thành vệt (nút sáng dưới thanh). */
+  background: color-mix(in oklab, var(--color-canvas) 94%, transparent);
   backdrop-filter: saturate(1.4) blur(12px);
 }
 .top__rail,

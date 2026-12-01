@@ -35,7 +35,7 @@ function toInput(banner: BannerDto, changes: Partial<BannerInputRequest> = {}): 
   imports: [BtmSelect, BtmOption, ReactiveFormsModule, HlmButton, HlmTable, ImagePicker, DataList],
   providers: [ListQuery],
   templateUrl: './content-page.html',
-  styleUrl: './shop-admin.css',
+  styleUrls: ['./shop-admin.css', './filter-detail.css'],
 })
 export class ContentPage {
   private readonly toasts = inject(ToastService);

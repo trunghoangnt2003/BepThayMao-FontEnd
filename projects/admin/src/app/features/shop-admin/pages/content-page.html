@@ -120,7 +120,7 @@
   </section>
 
   @if (editing(); as current) {
-    <aside class="detail" aria-labelledby="banner-form-h">
+    <aside class="detail hlm-card" aria-labelledby="banner-form-h">
       <div class="detail-head">
         <h2 id="banner-form-h">{{ current === 'new' ? 'Thêm banner' : 'Sửa banner' }}</h2>
         <button hlmBtn variant="outline" type="button" (click)="close()">Đóng</button>
