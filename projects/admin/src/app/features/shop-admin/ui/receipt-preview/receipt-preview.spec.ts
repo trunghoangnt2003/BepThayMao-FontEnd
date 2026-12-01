@@ -40,6 +40,16 @@ describe('ReceiptPreview', () => {
     expect(preview).not.toHaveBeenCalled();
   });
 
+  it('keeps the same srcdoc attribute across change detection cycles without reloading iframes', async () => {
+    const { fixture, html } = await render('Browser', 80, 'Customer');
+    const frame = html.querySelector('iframe');
+    const first = frame?.getAttribute('srcdoc');
+    frame?.dispatchEvent(new Event('load'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(frame?.getAttribute('srcdoc')).toBe(first);
+  });
+
   it('shows the server-rendered ESC/POS image for the chosen width and copy', async () => {
     preview.mockReturnValue(of(new Blob(['png'], { type: 'image/png' })));
     const { html } = await render('Lan', 80, 'Kitchen');
