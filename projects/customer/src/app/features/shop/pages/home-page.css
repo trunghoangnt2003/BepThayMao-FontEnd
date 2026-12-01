@@ -3,6 +3,11 @@
 :host {
   display: block;
 }
+@media (max-width: 63.999rem) {
+  :host:has(cus-cart-bar .bar) {
+    padding-bottom: 8rem;
+  }
+}
 /* Nhóm món: hàng nút chữ, không ảnh, dính dưới header khi cuộn (ui-ux-pro-max: Sticky Navigation, mục tiêu chạm 44px). */
 .cats {
   position: sticky;

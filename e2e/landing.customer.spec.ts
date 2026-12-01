@@ -44,6 +44,21 @@ for (const viewport of viewports) {
   });
 }
 
+test.describe('landing hero height', () => {
+  test.use({ viewport: { width: 430, height: 932 } });
+
+  test('fills a tall phone screen down to the bottom nav without a blank gap', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('.lp--motion')).toBeAttached();
+    const gap = await page.evaluate(() => {
+      const card = document.querySelector('.hero__card')?.getBoundingClientRect();
+      const nav = document.querySelector('.bnav')?.getBoundingClientRect();
+      return card && nav ? nav.top - card.bottom : Number.NaN;
+    });
+    expect(Math.abs(gap)).toBeLessThanOrEqual(2);
+  });
+});
+
 test.describe('landing hero promises', () => {
   test('hide the promise strip on a short phone and show it on a taller one', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
