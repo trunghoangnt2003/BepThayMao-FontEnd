@@ -10,5 +10,5 @@ it('uses the administrative title and falls back without a page title', () => {
   expect(document.title).toBe('Quản trị Bếp Thầy Mão');
   vi.spyOn(strategy, 'buildTitle').mockReturnValue('Danh sách cơ sở');
   strategy.updateTitle(router.routerState.snapshot);
-  expect(document.title).toBe('Danh sách cơ sở | Quản trị Bếp Thầy Mão');
+  expect(document.title).toBe('Quản trị Bếp Thầy Mão | Danh sách cơ sở');
 });

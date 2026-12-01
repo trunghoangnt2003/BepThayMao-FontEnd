@@ -76,7 +76,7 @@ describe('CheckoutPage re-rendered after a failed POST', () => {
     const init: ResponseInit = {};
     await renderAfterFailure(CONTEXT, init);
     expect(init.status).toBe(400);
-    expect(TestBed.inject(Title).getTitle()).toMatch(/^Có lỗi/);
+    expect(TestBed.inject(Title).getTitle()).toBe('Bếp Thầy Mão | Có lỗi – Đặt hàng');
   });
 
   it('puts an alert summary with links to the fields at the top of the form', async () => {

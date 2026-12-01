@@ -196,9 +196,9 @@ import { DishCrumb, DishSuggestions } from '../ui/desktop-extras';
       max-width: 40rem;
       width: 100%;
       justify-self: center;
-      margin-top: calc(-1 * var(--space-lg));
+      margin-top: var(--space-md);
       padding: var(--space-lg) var(--space-md);
-      border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+      border-radius: var(--radius-panel);
       background: var(--color-paper-2);
     }
     .title {
@@ -248,9 +248,6 @@ import { DishCrumb, DishSuggestions } from '../ui/desktop-extras';
       color: var(--color-success);
     }
     .add {
-      position: sticky;
-      bottom: calc(var(--bnav-h, 0px) + var(--space-md));
-      z-index: 40;
       display: flex;
       align-items: center;
       gap: var(--space-xs);
@@ -314,20 +311,38 @@ import { DishCrumb, DishSuggestions } from '../ui/desktop-extras';
         column-gap: 48px;
         align-items: start;
       }
+      /* Đường dẫn cố định dưới header: trải mọi hàng lưới, cao 0 để không đẩy bố cục (hero và body chừa 56px). */
       cus-dish-crumb {
         grid-column: 1 / -1;
+        grid-row: 1 / span 2;
+        align-self: start;
+        position: sticky;
+        top: var(--header-h);
+        z-index: 46;
+        height: 0;
+        margin: 0;
+      }
+      cus-dish-crumb nav {
+        width: fit-content;
+        max-width: 100%;
+        padding: 12px 16px 12px 0;
+        background: var(--color-paper);
       }
       .back-dock {
         display: none;
       }
       .hero {
-        position: sticky;
-        top: calc(var(--header-h) + 24px);
+        grid-column: 1;
+        grid-row: 1;
+        position: relative;
+        margin-top: 56px;
         max-width: none;
       }
       .body {
+        grid-column: 2;
+        grid-row: 1;
         max-width: none;
-        margin-top: 0;
+        margin-top: 56px;
         padding: 8px 0 0;
         border-radius: 0;
         background: transparent;
@@ -346,8 +361,13 @@ import { DishCrumb, DishSuggestions } from '../ui/desktop-extras';
         border-radius: var(--radius-panel);
         box-shadow: var(--fd-shadow);
       }
+      /* Nằm trên ảnh hero dính để cuộn xuống không bị ảnh đè lên "Món khác". */
       cus-dish-suggestions {
         grid-column: 1 / -1;
+        grid-row: 2;
+        position: relative;
+        z-index: 1;
+        background: var(--color-paper);
       }
     }
     /* Không JS: bộ chọn số lượng không chạy được nên ẩn; mỗi lần bấm thêm một phần. Đặt sau .stepper. */
