@@ -123,7 +123,6 @@ import { DishCrumb, DishSuggestions } from '../ui/desktop-extras';
     :host {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
-      gap: 0;
     }
     /* Nút quay lại cố định dưới header, luôn thấy khi cuộn; dock cao 0 nên không đẩy bố cục. */
     .back-dock {
@@ -140,12 +139,10 @@ import { DishCrumb, DishSuggestions } from '../ui/desktop-extras';
       align-items: center;
       gap: 4px;
       min-height: 44px;
-      font: inherit;
       font-size: var(--text-sm);
       font-weight: var(--weight-strong);
       border-radius: var(--radius-pill);
       text-decoration: none;
-      cursor: pointer;
     }
     .back:focus-visible {
       outline: 3px solid var(--color-focus);
@@ -262,7 +259,6 @@ import { DishCrumb, DishSuggestions } from '../ui/desktop-extras';
       display: flex;
       flex: 1;
       min-width: 0;
-      margin: 0;
     }
     .add .btn {
       flex: 1;
@@ -272,7 +268,6 @@ import { DishCrumb, DishSuggestions } from '../ui/desktop-extras';
     }
     .limit-note,
     .added-note {
-      margin: 0;
       padding: var(--space-xs) var(--space-sm);
       border-radius: var(--radius-card);
       background: var(--color-warn-bg);
@@ -334,7 +329,6 @@ import { DishCrumb, DishSuggestions } from '../ui/desktop-extras';
       .hero {
         grid-column: 1;
         grid-row: 1;
-        position: relative;
         margin-top: 56px;
         max-width: none;
       }
