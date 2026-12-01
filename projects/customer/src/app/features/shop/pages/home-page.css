@@ -70,9 +70,23 @@
     background-color 150ms ease-out,
     color 150ms ease-out;
 }
-.cat:hover {
+.cat:hover,
+.cat.is-active {
   background: var(--fd-red);
   color: var(--color-paper-2);
+}
+.rail button.is-active {
+  background: var(--fd-red);
+  color: var(--color-paper-2);
+}
+.search-empty {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  margin-top: 24px;
+}
+.search-empty p {
+  margin: 0;
 }
 @media (prefers-reduced-motion: reduce) {
   .cat {

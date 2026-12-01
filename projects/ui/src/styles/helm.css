@@ -99,13 +99,16 @@
   height: 40px;
   padding: 0 var(--space-sm);
   border-bottom: var(--rule-hair) solid var(--color-rule);
-  color: var(--color-muted);
+  background: var(--color-paper-3);
+  color: var(--color-ink-2);
   font-weight: var(--weight-strong);
   text-align: left;
   white-space: nowrap;
   vertical-align: middle;
 }
 .hlm-table tbody th {
+  height: 52px;
+  background: transparent;
   color: var(--color-ink);
   font-weight: var(--weight-regular);
   text-align: left;
@@ -127,7 +130,7 @@
 }
 @media (hover: hover) {
   .hlm-table tbody tr:hover {
-    background: var(--color-paper);
+    background: var(--color-paper-3);
   }
 }
 .hlm-table th:first-child,

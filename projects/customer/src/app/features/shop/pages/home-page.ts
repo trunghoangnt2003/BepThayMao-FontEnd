@@ -1,5 +1,14 @@
-import { DOCUMENT } from '@angular/common';
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  input,
+  PLATFORM_ID,
+  signal,
+} from '@angular/core';
 import { MotionPreference } from '../../../shared/motion/motion-preference';
 import { PageMeta } from '../../../shared/seo/page-meta';
 import { cartNotice } from '../data-access/cart-notice';
@@ -26,7 +35,10 @@ export class HomePage {
   readonly mon = input<string>();
   protected readonly status = signal('');
   protected readonly search = signal('');
+  protected readonly activeId = signal<string | null>(null);
   private readonly document = inject(DOCUMENT);
+  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly destroyRef = inject(DestroyRef);
   private readonly motion = inject(MotionPreference);
 
   protected readonly home = computed(() => {
@@ -82,6 +94,23 @@ export class HomePage {
         'Chọn món xôi, chọn cơ sở gần bạn, quét mã QR để thanh toán. Phí ship trả riêng khi nhận hàng.',
       path: '/dat-mon',
     });
+    if (this.browser && typeof IntersectionObserver !== 'undefined') {
+      afterNextRender(() => {
+        const observer = new IntersectionObserver(
+          (entries) => {
+            const visible = entries.find((entry) => entry.isIntersecting);
+            if (visible?.target.id) this.activeId.set(visible.target.id);
+          },
+          { rootMargin: '-25% 0px -60% 0px' },
+        );
+        for (const section of this.document.querySelectorAll('.fsec[id]')) {
+          observer.observe(section);
+        }
+        this.destroyRef.onDestroy(() => {
+          observer.disconnect();
+        });
+      });
+    }
   }
 
   /** Nút "Đặt món ngay" của banner không gắn món: tới món được yêu thích, không có thì tới nhóm đầu. */
@@ -90,6 +119,7 @@ export class HomePage {
   }
 
   protected scrollTo(id: string): void {
+    this.activeId.set(id);
     this.document.getElementById(id)?.scrollIntoView({
       behavior: this.motion.enabled() ? 'smooth' : 'auto',
       block: 'start',

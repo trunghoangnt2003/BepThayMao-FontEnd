@@ -14,7 +14,12 @@
 
   <nav class="cats" aria-label="Nhóm món" [style.--n]="groups().length">
     @for (group of groups(); track group.value) {
-      <button type="button" class="cat" (click)="scrollTo('g-' + group.value)">
+      <button
+        type="button"
+        class="cat"
+        [class.is-active]="activeId() === 'g-' + group.value"
+        (click)="scrollTo('g-' + group.value)"
+      >
         {{ group.label }}
       </button>
     }
@@ -39,12 +44,20 @@
     <nav class="rail" aria-label="Nhóm món">
       <h2>Thực đơn</h2>
       @if (featured().length > 0) {
-        <button type="button" (click)="scrollTo('mon-yeu-thich')">
+        <button
+          type="button"
+          [class.is-active]="activeId() === 'mon-yeu-thich'"
+          (click)="scrollTo('mon-yeu-thich')"
+        >
           Món được yêu thích<span class="num">{{ featured().length }}</span>
         </button>
       }
       @for (group of visibleGroups(); track group.value) {
-        <button type="button" (click)="scrollTo('g-' + group.value)">
+        <button
+          type="button"
+          [class.is-active]="activeId() === 'g-' + group.value"
+          (click)="scrollTo('g-' + group.value)"
+        >
           {{ group.label }}<span class="num">{{ group.dishes.length }}</span>
         </button>
       }
@@ -91,6 +104,13 @@
             <p class="fempty">Quán đang cập nhật thực đơn {{ group.lower }}.</p>
           }
         </section>
+      } @empty {
+        <div class="fempty search-empty">
+          <p>Không tìm thấy món phù hợp với "{{ search().trim() }}".</p>
+          <button type="button" class="search-bar__clear" (click)="search.set('')">
+            Xem tất cả món
+          </button>
+        </div>
       }
     </div>
     <cus-cart-panel class="side" [dishes]="home()?.menu ?? []" />
