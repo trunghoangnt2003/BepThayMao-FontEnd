@@ -12,12 +12,17 @@ const A = '0192a3b4-0000-7000-8000-00000000000a';
 const B = '0192a3b4-0000-7000-8000-00000000000b';
 const GONE = '0192a3b4-0000-7000-8000-00000000000c';
 
-const dish = (id: string, name: string, price: number): MenuDishDto => ({
+const dish = (
+  id: string,
+  name: string,
+  price: number,
+  imageUrl: string | null = null,
+): MenuDishDto => ({
   id,
   name,
   description: '',
   price,
-  imageUrl: null,
+  imageUrl,
   category: 'XoiMan',
   isFeatured: false,
   orderCount: 0,
@@ -39,7 +44,9 @@ const option: BranchOptionDto = {
 };
 
 function setup(platform: 'server' | 'browser', cookie: string | null) {
-  const getMenu = vi.fn(() => of([dish(A, 'Xôi xéo', 25000), dish(B, 'Xôi gà', 45000)]));
+  const getMenu = vi.fn(() =>
+    of([dish(A, 'Xôi xéo', 25000, '/images/mon/xoi-ga-bat.jpg'), dish(B, 'Xôi gà', 45000)]),
+  );
   const branchOptions = vi.fn(() => of([option]));
   TestBed.configureTestingModule({
     providers: [
@@ -80,8 +87,15 @@ describe('cartCookieResolver', () => {
     await run<true>(cartCookieResolver);
     expect(getMenu).toHaveBeenCalledTimes(1);
     expect(cart.lines()).toEqual([
-      { dishId: A, name: 'Xôi xéo', price: 25000, category: 'XoiMan', quantity: 2 },
-      { dishId: B, name: 'Xôi gà', price: 45000, category: 'XoiMan', quantity: 1 },
+      {
+        dishId: A,
+        name: 'Xôi xéo',
+        price: 25000,
+        category: 'XoiMan',
+        imageUrl: '/images/mon/xoi-ga-bat.jpg',
+        quantity: 2,
+      },
+      { dishId: B, name: 'Xôi gà', price: 45000, category: 'XoiMan', imageUrl: null, quantity: 1 },
     ]);
     expect(cart.missingCount()).toBe(1);
   });

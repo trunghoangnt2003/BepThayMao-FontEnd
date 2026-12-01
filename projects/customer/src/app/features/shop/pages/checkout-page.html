@@ -43,7 +43,7 @@
       @switch (step()) {
         @case (0) {
           <section class="card step" aria-label="Món đã chọn">
-            <cus-checkout-lines />
+            <cus-checkout-lines [dishes]="loadedMenu()" />
             <div class="total">
               <span>Tiền món</span><span class="num">{{ formatVnd(cart.total()) }}</span>
             </div>

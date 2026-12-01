@@ -187,16 +187,14 @@ form {
   cursor: pointer;
 }
 .stepbar {
-  position: sticky;
-  bottom: calc(var(--space-sm) + env(safe-area-inset-bottom, 0px));
-  z-index: var(--z-sticky);
+  position: static;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: var(--space-xs);
   padding: var(--space-xs);
   border-radius: var(--radius-pill);
   background: var(--color-paper-2);
-  box-shadow: var(--shadow-lift);
+  box-shadow: var(--fd-shadow);
 }
 @keyframes step-in {
   from {
@@ -220,7 +218,7 @@ textarea:focus-visible {
     animation: none;
   }
 }
-/* Bản A máy tính: nội dung bước bên trái, tổng đơn và nút đi tiếp dính bên phải. Điện thoại giữ thanh nút dính đáy. */
+/* Bản A máy tính: nội dung bước bên trái, tổng đơn và nút đi tiếp dính bên phải. Điện thoại đặt thanh nút theo luồng trang, không đè nội dung. */
 .col {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

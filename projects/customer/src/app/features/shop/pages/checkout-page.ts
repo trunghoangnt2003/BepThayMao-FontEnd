@@ -84,13 +84,17 @@ function isLoadedOptions(value: unknown): value is Loaded<BranchOptionDto[]> {
 })
 export class CheckoutPage {
   protected readonly cart = inject(CartStore);
-  /** Thực đơn chung (resolver `menu`): gợi ý "Ăn thêm cho đủ vị" ở bước giỏ trên máy tính; lỗi thì không gợi ý. */
+  /** Thực đơn chung (resolver `menu`): gợi ý "Ăn thêm cho đủ vị" (nhóm ăn kèm) ở bước giỏ trên máy tính; lỗi thì không gợi ý. */
   readonly menu = input<Loaded<readonly MenuDishDto[]>>();
-  protected readonly suggestions = computed(() => {
+  protected readonly loadedMenu = computed(() => {
     const menu = this.menu();
-    if (menu?.kind !== 'loaded') return [];
+    return menu?.kind === 'loaded' ? menu.value : [];
+  });
+  protected readonly suggestions = computed(() => {
     const inCart = new Set(this.cart.lines().map((line) => line.dishId));
-    return menu.value.filter((dish) => !inCart.has(dish.id)).slice(0, 8);
+    return this.loadedMenu().filter(
+      (dish) => dish.categoryInfo?.isAddon === true && !inCart.has(dish.id),
+    );
   });
   private readonly api = inject(OrderApi);
   private readonly router = inject(Router);

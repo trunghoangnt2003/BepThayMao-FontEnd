@@ -78,7 +78,7 @@
         </section>
       }
     </div>
-    <cus-cart-panel class="side" />
+    <cus-cart-panel class="side" [dishes]="home()?.menu ?? []" />
   </div>
 
   <p class="visually-hidden" role="status">{{ statusText() }}</p>
