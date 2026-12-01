@@ -8,7 +8,7 @@ import { PolicyPage } from '../pages/policy-page';
 import { SiteFooter } from './site-footer';
 
 const filled = {
-  businessName: 'Hộ kinh doanh Bếp Thầy Mão',
+  businessName: 'Hộ kinh doanh Bếp Thầy Mao',
   registrationNumber: '01A8000000',
   registrationIssuedOn: '2024-03-01',
   registrationIssuedBy: 'UBND quận Mẫu',
@@ -34,7 +34,7 @@ async function renderFooter(body: object) {
 describe('SiteFooter', () => {
   it('shows the seller details, policies and the ministry notice the owner entered', async () => {
     const html = await renderFooter(filled);
-    expect(html.textContent).toContain('Hộ kinh doanh Bếp Thầy Mão');
+    expect(html.textContent).toContain('Hộ kinh doanh Bếp Thầy Mao');
     expect(html.textContent).toContain('01A8000000, cấp ngày 01/03/2024, tại UBND quận Mẫu');
     expect(html.querySelector('a[href="tel:0900000000"]')).not.toBeNull();
     expect(html.querySelector('a[href="mailto:lienhe@vidu.vn"]')).not.toBeNull();
@@ -59,7 +59,7 @@ describe('SiteFooter', () => {
     expect(html.querySelector('#ft-seller')).toBeNull();
     expect(html.querySelector('#ft-policy')).toBeNull();
     expect(html.querySelector('a.moit')).toBeNull();
-    expect(html.textContent).toContain('Bếp Thầy Mão');
+    expect(html.textContent).toContain('Bếp Thầy Mao');
   });
 
   it('keeps the fixed links when the legal request fails', async () => {

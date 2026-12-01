@@ -12,7 +12,7 @@ import { KitchenLoader } from './kitchen-loader';
 /** Chỉ hiện khi chuyển trang chậm hơn ngưỡng này, để trang nhanh không bị nháy loader. */
 export const ROUTE_LOADER_DELAY_MS = 250;
 
-/** Lớp phủ khi đang tải trang mới (resolver chờ API): chõ xôi bốc khói giữa màn hình. */
+/** Lớp phủ khi đang tải trang mới (resolver chờ API): mây như ý vàng kim cuộn giữa màn hình. */
 @Component({
   selector: 'cus-route-loader',
   imports: [KitchenLoader],

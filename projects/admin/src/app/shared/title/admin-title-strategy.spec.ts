@@ -7,8 +7,8 @@ it('uses the administrative title and falls back without a page title', () => {
   const strategy = TestBed.inject(AdminTitleStrategy);
   const router = TestBed.inject(Router);
   strategy.updateTitle(router.routerState.snapshot);
-  expect(document.title).toBe('Quản trị Bếp Thầy Mão');
+  expect(document.title).toBe('Quản trị Bếp Thầy Mao');
   vi.spyOn(strategy, 'buildTitle').mockReturnValue('Danh sách cơ sở');
   strategy.updateTitle(router.routerState.snapshot);
-  expect(document.title).toBe('Quản trị Bếp Thầy Mão | Danh sách cơ sở');
+  expect(document.title).toBe('Quản trị Bếp Thầy Mao | Danh sách cơ sở');
 });

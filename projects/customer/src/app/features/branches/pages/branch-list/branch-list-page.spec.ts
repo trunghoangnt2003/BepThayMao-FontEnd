@@ -23,7 +23,7 @@ describe('Customer branch directory', () => {
     expect(html.querySelectorAll('article')).toHaveLength(1);
     expect(html.querySelector('a')?.href).toBe('tel:+84901234567');
     expect(html.textContent).toContain('06:00 đến 21:30');
-    expect(document.title).toBe('Bếp Thầy Mão | Các cơ sở');
+    expect(document.title).toBe('Bếp Thầy Mao | Các cơ sở');
   });
   it('renders empty and error states with a normal reload link', async () => {
     const fixture = TestBed.createComponent(BranchListPage);

@@ -10,7 +10,7 @@ const kinds = ['Terms', 'Privacy', 'Delivery', 'Payment', 'Refund', 'Complaint']
 
 function legal(privacy = '') {
   return {
-    businessName: 'Hộ kinh doanh Bếp Thầy Mão',
+    businessName: 'Hộ kinh doanh Bếp Thầy Mao',
     registrationNumber: null,
     registrationIssuedOn: null,
     registrationIssuedBy: null,
@@ -54,7 +54,7 @@ describe('LegalPage', () => {
   it('saves seller details with empty fields sent as null', async () => {
     const { fixture, http, html } = await render();
     expect(html.querySelector<HTMLInputElement>('#l-name')?.value).toBe(
-      'Hộ kinh doanh Bếp Thầy Mão',
+      'Hộ kinh doanh Bếp Thầy Mao',
     );
     type(html, 'l-email', 'lienhe@vidu.vn');
     submit(html, 0);

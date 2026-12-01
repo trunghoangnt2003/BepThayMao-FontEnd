@@ -60,7 +60,7 @@ export class LandingPage {
     inject(PageMeta).set({
       title: 'Xôi nóng giao tận nơi',
       description:
-        'Bếp Thầy Mão: thực đơn xôi chung cho mọi cơ sở, chọn cơ sở gần bạn, quét mã QR để thanh toán.',
+        'Bếp Thầy Mao: thực đơn xôi chung cho mọi cơ sở, chọn cơ sở gần bạn, quét mã QR để thanh toán.',
       path: '/',
     });
     afterRenderEffect((onCleanup) => {

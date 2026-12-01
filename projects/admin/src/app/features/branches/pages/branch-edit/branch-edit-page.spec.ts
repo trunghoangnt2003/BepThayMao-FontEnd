@@ -86,7 +86,7 @@ describe('loading', () => {
     const fixture = await mount();
     expect(get).toHaveBeenCalledExactlyOnceWith('b-1');
     expect(root(fixture).querySelector('h1')?.textContent.trim()).toBe('Cơ sở Mẫu 1');
-    expect(document.title).toBe('Quản trị Bếp Thầy Mão | Cơ sở Mẫu 1');
+    expect(document.title).toBe('Quản trị Bếp Thầy Mao | Cơ sở Mẫu 1');
     expect(fixture.componentInstance.form.getRawValue()).toEqual({
       name: 'Cơ sở Mẫu 1',
       address: 'Số 1 Đường Mẫu',
