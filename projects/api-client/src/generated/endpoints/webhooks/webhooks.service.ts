@@ -81,7 +81,7 @@ type HttpClientObserveOptions = HttpClientOptions & {
 export class WebhooksService {
   private readonly http = inject(HttpClient);
 /**
- * Xác thực Apikey, ghi giao dịch bền vững trước khi xác nhận.
+ * Xác thực HMAC-SHA256 trên timestamp.raw_body qua X-SePay-Signature và X-SePay-Timestamp (±300 giây), ghi giao dịch bền vững trước khi xác nhận.
  * @summary Nhận giao dịch SePay
  */
  receiveSepayWebhook<TData = void>(sePayTransfer: SePayTransfer, options?: HttpClientBodyOptions): Observable<TData>;

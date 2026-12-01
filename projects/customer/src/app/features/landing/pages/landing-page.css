@@ -72,15 +72,10 @@
 .stage {
   position: relative;
 }
+/* Khung ghim cao đúng phần màn còn lại giữa header và thanh điều hướng dưới: ảnh hero giãn lấp chỗ trống, không để nền kem thừa trên điện thoại cao. */
 .lp--motion .stage {
-  --stage-h: calc(100svh - var(--header-h, 70px) - var(--bnav-h, 0px));
-  height: min(var(--stage-h), 600px);
+  height: calc(100svh - var(--header-h, 70px) - var(--bnav-h, 0px));
   overflow: hidden;
-}
-@media (min-width: 56.25rem) {
-  .lp--motion .stage {
-    height: var(--stage-h);
-  }
 }
 .lp--motion .stage > cus-landing-hero,
 .lp--motion .stage > cus-landing-story {

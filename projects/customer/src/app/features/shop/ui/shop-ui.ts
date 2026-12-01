@@ -276,13 +276,12 @@ export class DishRow {
   `,
   styles: `
     :host {
-      position: sticky;
-      bottom: 0;
+      position: fixed;
+      bottom: max(var(--bnav-h), env(safe-area-inset-bottom, 0px));
+      inset-inline: 0;
       z-index: var(--z-sticky);
       display: block;
-      margin-inline: calc(-1 * var(--gutter));
-      padding: var(--space-lg) var(--gutter)
-        calc(var(--space-sm) + env(safe-area-inset-bottom, 0px));
+      padding: var(--space-lg) var(--gutter) var(--space-sm);
       background: linear-gradient(transparent, var(--color-paper) 45%);
       pointer-events: none;
     }
@@ -330,6 +329,11 @@ export class DishRow {
       from {
         transform: translateY(24px);
         opacity: 0;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .bar {
+        animation: none;
       }
     }
   `,
