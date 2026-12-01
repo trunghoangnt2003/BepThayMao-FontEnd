@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { TokenPair } from '@bepthaymao/api-client';
 import { AuthService } from '@bepthaymao/api-client/endpoints';
-import { AccessTokenStore } from '@bepthaymao/core';
+import { AccessTokenStore, toApiError } from '@bepthaymao/core';
 import { TokenRefresher } from '@bepthaymao/core';
 import { Router } from '@angular/router';
 import { catchError, finalize, map, Observable, of, shareReplay, tap, throwError } from 'rxjs';
@@ -34,6 +34,8 @@ export class AuthSessionService implements TokenRefresher {
         this.store.set(pair);
       }),
       catchError((error: unknown) => {
+        // Chỉ 401 nghĩa là phiên đã hết; mất mạng, 5xx khi deploy… giữ phiên để lần gọi sau thử lại.
+        if (toApiError(error).status !== 401) return throwError(() => error);
         this.store.clear();
         if (reportExpiry && hadSession) {
           void this.router.navigate(['/login'], {
