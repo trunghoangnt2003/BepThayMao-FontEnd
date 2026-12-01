@@ -19,6 +19,7 @@ function setup() {
   const api = {
     listOwnerBranches: () => of([{ id: 'b1', name: 'Cơ sở A' }]),
     getBranchPrinter: vi.fn(() => of(configuration)),
+    preview: vi.fn(() => of(new Blob(['png'], { type: 'image/png' }))),
     saveBranchPrinter: vi.fn(() => of(configuration)),
     rotateBranchPrinterKey: vi.fn(() => of({ key: 'issued-once' })),
     testBranchPrinter: vi.fn(() => of(undefined)),
@@ -68,4 +69,28 @@ it('reports errors when device provisioning fails', async () => {
   await click('Tạo mã thiết bị');
   expect(page.textContent).toContain('Không thực hiện được');
   expect(page.textContent).not.toContain('issued-once');
+});
+
+it('previews customer, kitchen, or both templates on demand', async () => {
+  const { fixture, api, page, click } = setup();
+  await fixture.whenStable();
+  expect(api.preview).toHaveBeenCalledWith('b1', 58, 'Kitchen');
+
+  api.preview.mockClear();
+  await click('Phiếu khách');
+  expect(api.preview).toHaveBeenCalledWith('b1', 58, 'Customer');
+
+  api.preview.mockClear();
+  await click('Xem trước phiếu');
+  expect(api.preview).toHaveBeenCalledWith('b1', 58, 'Customer');
+
+  await click('Tạo mã thiết bị');
+  const writeText = vi.fn(() => Promise.resolve());
+  Object.defineProperty(navigator, 'clipboard', {
+    value: { writeText },
+    configurable: true,
+  });
+  await click('Sao chép');
+  expect(writeText).toHaveBeenCalled();
+  expect(page.textContent).toContain('issued-once');
 });
