@@ -93,6 +93,20 @@ describe('OverviewPage', () => {
     expect(values[2]).toBe('4');
     expect(values[3]).toBe('0');
     expect(page.el().querySelectorAll('btm-skeleton')).toHaveLength(0);
+
+    const toggleRefresh = [...page.el().querySelectorAll('button')].find((b) =>
+      b.textContent.includes('Tự làm mới'),
+    );
+    toggleRefresh?.click();
+    await page.settle();
+    expect(toggleRefresh?.textContent).toContain('Tắt');
+
+    const toggle30 = [...page.el().querySelectorAll('button')].find((b) =>
+      b.textContent.includes('Xem 30 ngày'),
+    );
+    toggle30?.click();
+    await page.settle();
+    expect(page.loads.length).toBeGreaterThan(1);
   });
 
   it('shows a danger alert with a retry that loads again', async () => {

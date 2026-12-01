@@ -65,11 +65,18 @@ describe('StockPage', () => {
       'b-2',
       expect.objectContaining({ isAvailable: false }),
     );
+    const chipAll = [...html.querySelectorAll<HTMLButtonElement>('button[hlmToggleItem]')].find(
+      (b) => b.textContent.trim() === 'Tất cả',
+    );
+    chipAll?.click();
+    await fixture.whenStable();
+    expect(service.stockPage).toHaveBeenLastCalledWith('b-2', expect.objectContaining({ page: 1 }));
   });
 
   it('sends bulk availability to the selected owner branch and reloads the list', async () => {
     const service = setup(true);
     const { fixture, html } = await mount();
+    await openBulk(html, fixture);
     const button = [...html.querySelectorAll('button')].find(
       (item) => item.textContent.trim() === 'Tắt món',
     );
@@ -97,10 +104,19 @@ describe('StockPage', () => {
   });
 });
 
+async function openBulk(html: HTMLElement, fixture: { whenStable: () => Promise<unknown> }) {
+  const toggle = [...html.querySelectorAll('button')].find(
+    (item) => item.textContent.trim() === 'Cập nhật hàng loạt',
+  );
+  toggle?.click();
+  await fixture.whenStable();
+}
+
 describe('StockPage bulk schedule', () => {
   it('turns off one category until a chosen Vietnam time', async () => {
     const service = setup(true);
     const { fixture, html } = await mount();
+    await openBulk(html, fixture);
     const settle = () => fixture.whenStable();
     await choose(selectHost(html.querySelector('#bulk-category')), 'Xôi mặn', settle);
     await choose(selectHost(html.querySelector('#bulk-schedule')), 'Chọn ngày giờ', settle);
@@ -121,6 +137,7 @@ describe('StockPage bulk schedule', () => {
   it('refuses a past time and reports a server failure without reloading', async () => {
     const service = setup(true);
     const { fixture, html } = await mount();
+    await openBulk(html, fixture);
     const settle = () => fixture.whenStable();
     await choose(selectHost(html.querySelector('#bulk-schedule')), 'Chọn ngày giờ', settle);
     const time = html.querySelector<HTMLInputElement>('input[type="datetime-local"]');

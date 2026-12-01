@@ -3,7 +3,32 @@
     <h1 tabindex="-1">Thực đơn</h1>
     <p>Thực đơn chung cho mọi cơ sở. Giá áp dụng ở mọi cơ sở; quản lý cơ sở chỉ bật/tắt còn món.</p>
   </div>
-  <button hlmBtn type="button" (click)="open(null)"><adm-line-icon name="plus" />Thêm món</button>
+  <div class="dishes-head-actions">
+    <div hlmToggleGroup aria-label="Kiểu hiển thị thực đơn">
+      <button hlmToggleItem [pressed]="viewMode() === 'table'" (click)="viewMode.set('table')">
+        Bảng
+      </button>
+      <button hlmToggleItem [pressed]="viewMode() === 'grid'" (click)="viewMode.set('grid')">
+        Thẻ lưới
+      </button>
+    </div>
+    <button hlmBtn type="button" (click)="open(null)"><adm-line-icon name="plus" />Thêm món</button>
+  </div>
+</div>
+
+<div class="summary-strip" aria-label="Tóm tắt thực đơn">
+  <div class="summary-pill">
+    <span class="summary-pill__label">Tổng món theo bộ lọc</span>
+    <span class="summary-pill__value">{{ summary().total }}</span>
+  </div>
+  <div class="summary-pill summary-pill--brand">
+    <span class="summary-pill__label">Quán giới thiệu (trang này)</span>
+    <span class="summary-pill__value">{{ summary().featured }}</span>
+  </div>
+  <div class="summary-pill summary-pill--warn">
+    <span class="summary-pill__label">Hết ở ít nhất 1 cơ sở</span>
+    <span class="summary-pill__value">{{ summary().soldOut }}</span>
+  </div>
 </div>
 <p class="visually-hidden" role="status">{{ message() }}</p>
 
@@ -52,42 +77,33 @@
   <button empty-action hlmBtn type="button" (click)="open(null)">
     <adm-line-icon name="plus" />Thêm món
   </button>
-  <table hlmTable [stack]="true" class="dishes">
-    <thead>
-      <tr>
-        <th scope="col">Món</th>
-        <th scope="col">Nhóm</th>
-        <th scope="col" class="right">Giá</th>
-        <th scope="col">Quán giới thiệu</th>
-        <th scope="col">Còn ở cơ sở</th>
-        <th scope="col" class="w-act"><span class="visually-hidden">Thao tác</span></th>
-      </tr>
-    </thead>
-    <tbody>
+  @if (viewMode() === 'grid') {
+    <div grid class="dish-grid">
       @for (dish of list.rows(); track dish.id) {
-        <tr [attr.data-state]="isEditing(dish) ? 'selected' : null">
-          <th scope="row" data-span="full" class="dishes__main">
-            <span class="dish">
-              @if (thumb(dish); as src) {
-                <img class="dish__thumb" [src]="src" alt="" width="40" height="40" />
-              } @else {
-                <span class="dish__thumb" aria-hidden="true"><adm-line-icon name="bowl" /></span>
-              }
-              <span class="dish__text">
-                <button type="button" class="rowlink" (click)="open(dish)">
-                  {{ dish.name }}
-                </button>
-                @if (dish.description) {
-                  <span class="meta">{{ dish.description }}</span>
-                }
-              </span>
-            </span>
-          </th>
-          <td data-label="Nhóm">
+        <article hlmCard class="dish-card">
+          <div class="dish-card__media">
+            @if (thumb(dish); as src) {
+              <img [src]="src" [alt]="dish.name" loading="lazy" />
+            } @else {
+              <adm-line-icon name="bowl" />
+            }
+          </div>
+          <div class="dish-card__meta">
             <span hlmBadge variant="outline">{{ categoryName(dish) }}</span>
-          </td>
-          <td class="right num strong" data-label="Giá">{{ formatVnd(dish.price) }}</td>
-          <td data-label="Quán giới thiệu">
+            @if (dish.unavailableBranchCount === 0) {
+              <span hlmBadge variant="success">Mọi cơ sở</span>
+            } @else {
+              <span hlmBadge variant="warning">Hết ở {{ dish.unavailableBranchCount }} cơ sở</span>
+            }
+          </div>
+          <h3 class="dish-card__title">
+            <button type="button" class="rowlink" (click)="open(dish)">{{ dish.name }}</button>
+          </h3>
+          @if (dish.description) {
+            <span class="meta">{{ dish.description }}</span>
+          }
+          <div class="dish-card__foot">
+            <span class="dish-card__price">{{ formatVnd(dish.price) }}</span>
             <button
               type="button"
               class="switch"
@@ -97,53 +113,108 @@
               (click)="toggleFeatured(dish)"
             >
               <span class="track" aria-hidden="true"></span>
-              <span>{{ dish.isFeatured ? 'Có' : 'Không' }}</span>
+              <span>{{ dish.isFeatured ? 'Giới thiệu' : 'Thường' }}</span>
             </button>
-          </td>
-          <td data-label="Còn ở cơ sở">
-            @if (dish.unavailableBranchCount === 0) {
-              <span hlmBadge variant="success">Mọi cơ sở</span>
-            } @else {
-              <span hlmBadge variant="warning">Hết ở {{ dish.unavailableBranchCount }} cơ sở</span>
-            }
-          </td>
-          <td class="w-act">
-            <button
-              hlmBtn
-              variant="ghost"
-              size="icon"
-              type="button"
-              [cdkMenuTriggerFor]="dishMenu"
-              [attr.aria-label]="'Thao tác cho món ' + dish.name"
-            >
-              <adm-line-icon name="more" />
-            </button>
-            <ng-template #dishMenu>
-              <div cdkMenu class="hlm-menu">
-                <button
-                  cdkMenuItem
-                  type="button"
-                  class="hlm-menu__item"
-                  (cdkMenuItemTriggered)="open(dish)"
-                >
-                  Sửa món
-                </button>
-                <div class="hlm-menu__sep" role="separator"></div>
-                <button
-                  cdkMenuItem
-                  type="button"
-                  class="hlm-menu__item hlm-menu__item--danger"
-                  (cdkMenuItemTriggered)="remove(dish)"
-                >
-                  Xóa món…
-                </button>
-              </div>
-            </ng-template>
-          </td>
-        </tr>
+          </div>
+        </article>
       }
-    </tbody>
-  </table>
+    </div>
+  } @else {
+    <table hlmTable [stack]="true" class="dishes">
+      <thead>
+        <tr>
+          <th scope="col">Món</th>
+          <th scope="col">Nhóm</th>
+          <th scope="col" class="right">Giá</th>
+          <th scope="col">Quán giới thiệu</th>
+          <th scope="col">Còn ở cơ sở</th>
+          <th scope="col" class="w-act"><span class="visually-hidden">Thao tác</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (dish of list.rows(); track dish.id) {
+          <tr [attr.data-state]="isEditing(dish) ? 'selected' : null">
+            <th scope="row" data-span="full" class="dishes__main">
+              <span class="dish">
+                @if (thumb(dish); as src) {
+                  <img class="dish__thumb" [src]="src" alt="" width="40" height="40" />
+                } @else {
+                  <span class="dish__thumb" aria-hidden="true"><adm-line-icon name="bowl" /></span>
+                }
+                <span class="dish__text">
+                  <button type="button" class="rowlink" (click)="open(dish)">
+                    {{ dish.name }}
+                  </button>
+                  @if (dish.description) {
+                    <span class="meta">{{ dish.description }}</span>
+                  }
+                </span>
+              </span>
+            </th>
+            <td data-label="Nhóm">
+              <span hlmBadge variant="outline">{{ categoryName(dish) }}</span>
+            </td>
+            <td class="right num strong" data-label="Giá">{{ formatVnd(dish.price) }}</td>
+            <td data-label="Quán giới thiệu">
+              <button
+                type="button"
+                class="switch"
+                role="switch"
+                [attr.aria-checked]="dish.isFeatured"
+                [attr.aria-label]="'Quán giới thiệu ' + dish.name"
+                (click)="toggleFeatured(dish)"
+              >
+                <span class="track" aria-hidden="true"></span>
+                <span>{{ dish.isFeatured ? 'Có' : 'Không' }}</span>
+              </button>
+            </td>
+            <td data-label="Còn ở cơ sở">
+              @if (dish.unavailableBranchCount === 0) {
+                <span hlmBadge variant="success">Mọi cơ sở</span>
+              } @else {
+                <span hlmBadge variant="warning"
+                  >Hết ở {{ dish.unavailableBranchCount }} cơ sở</span
+                >
+              }
+            </td>
+            <td class="w-act">
+              <button
+                hlmBtn
+                variant="ghost"
+                size="icon"
+                type="button"
+                [cdkMenuTriggerFor]="dishMenu"
+                [attr.aria-label]="'Thao tác cho món ' + dish.name"
+              >
+                <adm-line-icon name="more" />
+              </button>
+              <ng-template #dishMenu>
+                <div cdkMenu class="hlm-menu">
+                  <button
+                    cdkMenuItem
+                    type="button"
+                    class="hlm-menu__item"
+                    (cdkMenuItemTriggered)="open(dish)"
+                  >
+                    Sửa món
+                  </button>
+                  <div class="hlm-menu__sep" role="separator"></div>
+                  <button
+                    cdkMenuItem
+                    type="button"
+                    class="hlm-menu__item hlm-menu__item--danger"
+                    (cdkMenuItemTriggered)="remove(dish)"
+                  >
+                    Xóa món…
+                  </button>
+                </div>
+              </ng-template>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
 </adm-data-list>
 
 @if (editing(); as current) {

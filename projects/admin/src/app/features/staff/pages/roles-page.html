@@ -89,7 +89,12 @@
         </div>
         @for (group of groups(); track group.name) {
           <fieldset class="perm-group">
-            <legend class="field__label">{{ group.name }}</legend>
+            <legend class="field__label perm-group__head">
+              <span>{{ group.name }}</span>
+              <button type="button" class="link" (click)="toggleGroup(group)">
+                {{ isGroupAllSelected(group) ? 'Bỏ chọn nhóm' : 'Chọn tất cả' }}
+              </button>
+            </legend>
             @for (item of group.items; track item.key) {
               <label class="check">
                 <input

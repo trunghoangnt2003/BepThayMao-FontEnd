@@ -10,4 +10,6 @@ import type { ReceiptPrinterSettings } from './receiptPrinterSettings';
 export interface ReceiptPrinterConfiguration {
   settings: ReceiptPrinterSettings;
   hasDeviceKey: boolean;
+  /** @nullable */
+  lastBridgeSeenAt?: string | null;
 }

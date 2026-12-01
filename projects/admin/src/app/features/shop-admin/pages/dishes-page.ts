@@ -5,7 +5,16 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { DishDto, DishInputRequest, MenuCategoryDto } from '@bepthaymao/api-client';
 import { toApiError } from '@bepthaymao/core';
-import { ActiveFilter, BtmOption, BtmSelect, HlmBadge, HlmButton, HlmTable } from '@bepthaymao/ui';
+import {
+  ActiveFilter,
+  BtmOption,
+  BtmSelect,
+  HlmBadge,
+  HlmButton,
+  HlmCard,
+  HlmTable,
+  HlmToggleGroupImports,
+} from '@bepthaymao/ui';
 import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
 import { LineIconComponent } from '../../../shared/icon/line-icon';
 import { adminList } from '../../../shared/list/admin-list';
@@ -44,7 +53,9 @@ function formValue(dish: DishDto | null): typeof EMPTY_DISH {
     ReactiveFormsModule,
     HlmButton,
     HlmBadge,
+    HlmCard,
     HlmTable,
+    HlmToggleGroupImports,
     DataList,
     LineIconComponent,
     A11yModule,
@@ -64,7 +75,16 @@ export class DishesPage {
   private readonly destroy = inject(DestroyRef);
   /** Danh mục do chủ chuỗi tạo (kể cả nhóm ăn kèm), theo thứ tự hiển thị của server. */
   protected readonly categories = signal<readonly MenuCategoryDto[]>([]);
+  protected readonly viewMode = signal<'table' | 'grid'>('table');
   protected readonly formatVnd = formatVnd;
+  protected readonly summary = computed(() => {
+    const rows = this.list.rows();
+    return {
+      total: this.list.total(),
+      featured: rows.filter((d) => d.isFeatured).length,
+      soldOut: rows.filter((d) => d.unavailableBranchCount > 0).length,
+    };
+  });
   protected readonly list = adminList<
     DishDto,
     { categoryId?: string; isFeatured?: boolean; soldOutSomewhere?: boolean }

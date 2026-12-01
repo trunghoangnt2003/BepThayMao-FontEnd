@@ -62,6 +62,9 @@ export class OverviewPage {
   protected readonly state = signal<'loading' | 'loaded' | 'error'>('loading');
   protected readonly hoursAsTable = signal(false);
   protected readonly weekAsTable = signal(false);
+  protected readonly daysWindow = signal<7 | 30>(7);
+  protected readonly autoRefresh = signal(true);
+  protected readonly lastUpdatedAt = signal('');
 
   protected readonly formatVnd = formatVnd;
   protected readonly formatOrders = (value: number): string => `${String(value)} đơn`;
@@ -82,10 +85,10 @@ export class OverviewPage {
     }));
   });
   protected readonly orderTrend = computed(() =>
-    (this.data()?.days ?? []).map((day) => day.orders),
+    (this.data()?.days ?? []).slice(-7).map((day) => day.orders),
   );
   protected readonly paidTrend = computed(() =>
-    (this.data()?.days ?? []).map((day) => day.paidAmount),
+    (this.data()?.days ?? []).slice(-7).map((day) => day.paidAmount),
   );
   protected readonly orderRange = computed(() => {
     const trend = this.orderTrend();
@@ -93,10 +96,25 @@ export class OverviewPage {
   });
 
   protected readonly orderHint = computed(() => {
+    const days = this.data()?.days ?? [];
+    const yesterday = days.length >= 2 ? days[days.length - 2] : null;
+    const today = this.data()?.ordersToday ?? 0;
+    if (yesterday) {
+      const diff = today - yesterday.orders;
+      const sign = diff > 0 ? '+' : '';
+      return `Hôm qua: ${String(yesterday.orders)} đơn (${sign}${String(diff)})`;
+    }
     const range = this.orderRange();
     return range
       ? `7 ngày qua: ${String(range.min)} đến ${String(range.max)} đơn mỗi ngày`
       : undefined;
+  });
+
+  protected readonly paidHint = computed(() => {
+    const data = this.data();
+    if (!data || data.paidOrdersToday === 0) return 'Chỉ tiền món; phí ship khách trả riêng';
+    const avg = Math.round(data.paidAmountToday / data.paidOrdersToday);
+    return `TB ${formatVnd(avg)} mỗi đơn đã thanh toán`;
   });
 
   constructor() {
@@ -109,6 +127,12 @@ export class OverviewPage {
         },
       });
     this.load();
+    const timer = globalThis.setInterval(() => {
+      if (this.autoRefresh()) this.load(true);
+    }, 30_000);
+    this.destroy.onDestroy(() => {
+      globalThis.clearInterval(timer);
+    });
   }
 
   protected selectBranch(id: string): void {
@@ -116,19 +140,37 @@ export class OverviewPage {
     this.load();
   }
 
-  protected load(): void {
-    this.state.set('loading');
+  protected setDays(days: 7 | 30): void {
+    if (this.daysWindow() === days) return;
+    this.daysWindow.set(days);
+    this.load();
+  }
+
+  protected toggleAutoRefresh(): void {
+    this.autoRefresh.update((v) => !v);
+  }
+
+  protected load(silent = false): void {
+    if (!silent) this.state.set('loading');
     const branchId = this.branchId() || null;
     this.service
-      .load(branchId)
+      .load(branchId, this.daysWindow())
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe({
         next: (data) => {
           this.data.set(data);
           this.state.set('loaded');
+          this.lastUpdatedAt.set(
+            new Intl.DateTimeFormat('vi-VN', {
+              timeZone: 'Asia/Ho_Chi_Minh',
+              hour: '2-digit',
+              minute: '2-digit',
+              second: '2-digit',
+            }).format(new Date()),
+          );
         },
         error: () => {
-          this.state.set('error');
+          if (!silent) this.state.set('error');
         },
       });
     this.admin

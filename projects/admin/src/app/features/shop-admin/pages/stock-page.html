@@ -3,9 +3,56 @@
     <h1 tabindex="-1">Còn món</h1>
     <p>Tắt món đã hết. Khách thấy "Hết món" ở cơ sở này và vẫn đặt được ở cơ sở khác.</p>
   </div>
+  @if (canUpdate()) {
+    <button hlmBtn variant="outline" type="button" (click)="showBulk.set(!showBulk())">
+      {{ showBulk() ? 'Đóng cập nhật hàng loạt' : 'Cập nhật hàng loạt' }}
+    </button>
+  }
 </div>
 
-@if (canUpdate()) {
+<div class="summary-strip" aria-label="Tóm tắt tình trạng món">
+  <div class="summary-pill">
+    <span class="summary-pill__label">Tổng món theo bộ lọc</span>
+    <span class="summary-pill__value">{{ summary().total }}</span>
+  </div>
+  <div class="summary-pill summary-pill--ok">
+    <span class="summary-pill__label">Đang bán (trang này)</span>
+    <span class="summary-pill__value">{{ summary().available }}</span>
+  </div>
+  <div class="summary-pill summary-pill--warn">
+    <span class="summary-pill__label">Đang hết (trang này)</span>
+    <span class="summary-pill__value">{{ summary().soldOut }}</span>
+  </div>
+</div>
+
+<div hlmToggleGroup class="chips" data-look="underline" aria-label="Lọc nhanh tình trạng còn món">
+  <button
+    hlmToggleItem
+    class="chip"
+    [pressed]="list.query.value('isAvailable') === ''"
+    (click)="list.query.set({ isAvailable: '' })"
+  >
+    Tất cả
+  </button>
+  <button
+    hlmToggleItem
+    class="chip"
+    [pressed]="list.query.value('isAvailable') === 'true'"
+    (click)="list.query.set({ isAvailable: 'true' })"
+  >
+    Còn món
+  </button>
+  <button
+    hlmToggleItem
+    class="chip"
+    [pressed]="list.query.value('isAvailable') === 'false'"
+    (click)="list.query.set({ isAvailable: 'false' })"
+  >
+    Đang hết
+  </button>
+</div>
+
+@if (canUpdate() && showBulk()) {
   <fieldset class="form" [disabled]="bulkBusy() || !!busy() || (service.isOwner() && !branchId())">
     <legend>Cập nhật hàng loạt</legend>
     <label class="list-filter">

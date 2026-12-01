@@ -89,6 +89,22 @@ export class RolesPage {
     this.selected.update((list) => togglePermission(list, key, checked));
   }
 
+  protected isGroupAllSelected(group: PermissionGroup): boolean {
+    const active = this.selected();
+    return group.items.length > 0 && group.items.every((item) => active.includes(item.key));
+  }
+
+  protected toggleGroup(group: PermissionGroup): void {
+    const selectAll = !this.isGroupAllSelected(group);
+    this.selected.update((list) => {
+      let next = list;
+      for (const item of group.items) {
+        next = togglePermission(next, item.key, selectAll);
+      }
+      return next;
+    });
+  }
+
   protected save(): void {
     const editing = this.editing();
     if (editing === null || this.saving()) return;

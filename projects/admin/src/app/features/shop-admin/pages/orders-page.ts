@@ -81,6 +81,11 @@ const NEXT_STEP: Partial<
 /** Năm bước của một đơn đã thanh toán, để vẽ thanh tiến độ trong sheet chi tiết. */
 const FLOW: readonly OrderStatus[] = ['Paid', 'Accepted', 'Preparing', 'Delivering', 'Completed'];
 
+function localDateIso(offsetDays: number): string {
+  const target = new Date(Date.now() + offsetDays * 86_400_000);
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format(target);
+}
+
 @Component({
   selector: 'adm-orders-page',
   imports: [
@@ -193,6 +198,47 @@ export class OrdersPage {
     read: ElementRef,
   });
   protected readonly visibleOrders = this.list.rows;
+  protected readonly summary = computed(() => {
+    const rows = this.visibleOrders();
+    return {
+      total: this.list.total(),
+      pending: rows.filter((o) => o.status === 'PendingPayment').length,
+      inProgress: rows.filter(
+        (o) => o.status === 'Accepted' || o.status === 'Preparing' || o.status === 'Delivering',
+      ).length,
+      amount: rows.reduce((sum, o) => sum + o.itemsTotal, 0),
+    };
+  });
+  protected readonly datePreset = computed<'all' | 'today' | 'yesterday' | '7days'>(() => {
+    const from = this.list.query.value('from');
+    const to = this.list.query.value('to');
+    if (!from && !to) return 'all';
+    const today = localDateIso(0);
+    const yesterday = localDateIso(-1);
+    const weekAgo = localDateIso(-6);
+    if (from === today && to === today) return 'today';
+    if (from === yesterday && to === yesterday) return 'yesterday';
+    if (from === weekAgo && to === today) return '7days';
+    return 'all';
+  });
+
+  protected setDatePreset(preset: 'all' | 'today' | 'yesterday' | '7days'): void {
+    if (preset === 'all') {
+      this.list.query.set({ from: '', to: '' });
+      return;
+    }
+    const today = localDateIso(0);
+    if (preset === 'today') {
+      this.list.query.set({ from: today, to: today });
+      return;
+    }
+    if (preset === 'yesterday') {
+      const y = localDateIso(-1);
+      this.list.query.set({ from: y, to: y });
+      return;
+    }
+    this.list.query.set({ from: localDateIso(-6), to: today });
+  }
   /** Chọn nhiều đơn để chuyển bước hàng loạt; chỉ đơn còn bước tiếp mới chọn được. */
   protected readonly selectedIds = signal<ReadonlySet<string>>(new Set());
   protected readonly selectableOrders = computed(() =>

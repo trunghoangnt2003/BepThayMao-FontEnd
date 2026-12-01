@@ -1,20 +1,24 @@
+import { DOCUMENT } from '@angular/common';
 import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReceiptCopy, ReceiptPrinterMode, ReceiptPrinterSettings } from '@bepthaymao/api-client';
-import { BtmOption, BtmSelect, HlmButton, HlmInput, ToastService } from '@bepthaymao/ui';
+import { BtmOption, BtmSelect, HlmBadge, HlmButton, HlmInput, ToastService } from '@bepthaymao/ui';
 import { finalize, Observable } from 'rxjs';
 import { PrinterAdminService } from '../data-access/printer-admin.service';
+import { printReceipt, SAMPLE_ORDER } from '../data-access/print-receipt';
+import { formatTime } from '../data-access/shop-admin.service';
 import { saveFile } from '../../../shared/list/list-query';
 import { ReceiptPreview } from '../ui/receipt-preview/receipt-preview';
 
 @Component({
   selector: 'adm-printer-page',
-  imports: [BtmOption, BtmSelect, HlmButton, HlmInput, ReceiptPreview],
+  imports: [BtmOption, BtmSelect, HlmBadge, HlmButton, HlmInput, ReceiptPreview],
   templateUrl: './printer-page.html',
   styleUrls: ['./shop-admin.css', './printer-page.css'],
 })
 export class PrinterPage {
   private readonly api = inject(PrinterAdminService);
+  private readonly document = inject(DOCUMENT);
   private readonly toasts = inject(ToastService);
   private readonly destroy = inject(DestroyRef);
   protected readonly selectedBranch = signal<string | null>(null);
@@ -35,6 +39,20 @@ export class PrinterPage {
   });
   protected readonly deviceKey = signal<string | null>(null);
   protected readonly hasKey = signal(false);
+  protected readonly lastBridgeSeenAt = signal<string | null>(null);
+  protected readonly bridgeOnline = computed(() => {
+    const raw = this.lastBridgeSeenAt();
+    if (!raw) return false;
+    const ms = Date.now() - Date.parse(raw);
+    return Number.isFinite(ms) && ms < 120_000;
+  });
+  protected readonly bridgeStatusLabel = computed(() => {
+    const raw = this.lastBridgeSeenAt();
+    if (!raw) return 'Chưa thấy cầu nối kết nối';
+    return this.bridgeOnline()
+      ? `Cầu nối đang trực tuyến (${formatTime(raw)})`
+      : `Kết nối gần nhất: ${formatTime(raw)}`;
+  });
   protected readonly busy = signal(false);
   protected readonly feedback = signal('');
   protected readonly feedbackError = signal(false);
@@ -50,6 +68,7 @@ export class PrinterPage {
       const configuration = this.data.value();
       this.draft.set(configuration.settings);
       this.hasKey.set(configuration.hasDeviceKey);
+      this.lastBridgeSeenAt.set(configuration.lastBridgeSeenAt ?? null);
       this.previewCopyOverride.set(null);
     });
   }
@@ -81,6 +100,15 @@ export class PrinterPage {
 
   protected refreshPreview(): void {
     this.previewNonce.update((value) => value + 1);
+  }
+
+  protected browserTestPrint(): void {
+    const kind = this.previewCopy() === 'Kitchen' ? 'kitchen' : 'customer';
+    const width = this.draft().width === 58 ? 58 : 80;
+    const opened = printReceipt(this.document, SAMPLE_ORDER, kind, width);
+    if (!opened) {
+      this.toasts.show('Trình duyệt đã chặn cửa sổ in. Vui lòng cho phép popup để in thử.');
+    }
   }
 
   protected patch(values: Partial<ReceiptPrinterSettings>): void {

@@ -38,6 +38,13 @@
   display: grid;
   gap: 4px;
 }
+.bridge-card__title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+}
 .bridge-card__head h2 {
   margin: 0;
   font-size: 1rem;

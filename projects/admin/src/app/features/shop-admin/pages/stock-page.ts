@@ -9,7 +9,14 @@ import {
   ReenableMode,
 } from '@bepthaymao/api-client';
 import { AccessTokenStore } from '@bepthaymao/core';
-import { ActiveFilter, BtmOption, BtmSelect, HlmButton, HlmTable } from '@bepthaymao/ui';
+import {
+  ActiveFilter,
+  BtmOption,
+  BtmSelect,
+  HlmButton,
+  HlmTable,
+  HlmToggleGroupImports,
+} from '@bepthaymao/ui';
 import { adminList } from '../../../shared/list/admin-list';
 import { DataList } from '../../../shared/list/data-list';
 import { boolParam, ListQuery } from '../../../shared/list/list-query';
@@ -18,7 +25,7 @@ import { CATEGORY_LABELS, formatVnd, ShopAdminService } from '../data-access/sho
 /** Còn món theo cơ sở: Owner chọn cơ sở (mặc định cơ sở đầu tiên), Quản lý luôn là cơ sở của mình. */
 @Component({
   selector: 'adm-stock-page',
-  imports: [BtmSelect, BtmOption, HlmButton, HlmTable, DataList, DatePipe],
+  imports: [BtmSelect, BtmOption, HlmButton, HlmTable, HlmToggleGroupImports, DataList, DatePipe],
   providers: [ListQuery],
   templateUrl: './stock-page.html',
   styleUrl: './shop-admin.css',
@@ -36,6 +43,7 @@ export class StockPage {
   }
   protected readonly scheduleTime = signal('');
   protected readonly bulkBusy = signal(false);
+  protected readonly showBulk = signal(false);
   protected readonly scheduleError = signal('');
   private readonly destroy = inject(DestroyRef);
   protected readonly categoryLabels = CATEGORY_LABELS;
@@ -66,6 +74,16 @@ export class StockPage {
     load: ({ branch, ...params }) => this.service.stockPage(branch ?? null, params),
     exportFile: ({ branch, ...params }) => this.service.stockExport(branch ?? null, params),
     fileName: 'con-mon',
+  });
+
+  protected readonly summary = computed(() => {
+    const rows = this.list.rows();
+    const available = rows.filter((d) => d.isAvailable).length;
+    return {
+      total: this.list.total(),
+      available,
+      soldOut: rows.length - available,
+    };
   });
 
   protected readonly active = computed<ActiveFilter[]>(() => {

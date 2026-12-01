@@ -30,6 +30,7 @@ import type {
   BulkAvailabilityResult,
   ChangeOrderStatusRequest,
   DishAvailabilityRequest,
+  GetManagerOverviewParams,
   ListManagerDishesExportParams,
   ListManagerDishesPageParams,
   ListManagerNotificationsParams,
@@ -295,34 +296,36 @@ export class ManagerService {
  * Như tổng quan của Owner, chỉ cơ sở trong claim.
  * @summary Tổng quan hôm nay của cơ sở mình
  */
- getManagerOverview<TData = OverviewDto>( options?: HttpClientBodyOptions): Observable<TData>;
- getManagerOverview<TData = OverviewDto>( options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
- getManagerOverview<TData = OverviewDto>( options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+ getManagerOverview<TData = OverviewDto>(params?: GetManagerOverviewParams, options?: HttpClientBodyOptions): Observable<TData>;
+ getManagerOverview<TData = OverviewDto>(params?: GetManagerOverviewParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ getManagerOverview<TData = OverviewDto>(params?: GetManagerOverviewParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
   getManagerOverview<TData = OverviewDto>(
-     options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    params?: GetManagerOverviewParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    const filteredParams = filterParams({...params, ...options?.params}, new Set<string>([]));
+
     if (options?.observe === 'events') {
       return this.http.get<TData>(
       `/api/v1/manager/overview`,{
-        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'events',
-      }
+        params: filteredParams,}
     );
     }
 
     if (options?.observe === 'response') {
       return this.http.get<TData>(
       `/api/v1/manager/overview`,{
-        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'response',
-      }
+        params: filteredParams,}
     );
     }
 
     return this.http.get<TData>(
       `/api/v1/manager/overview`,{
-        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
-      }
+        params: filteredParams,}
     );
   }
 /**

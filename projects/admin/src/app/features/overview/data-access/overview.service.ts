@@ -11,8 +11,8 @@ export class OverviewService {
   private readonly manager = inject(ManagerService);
   private readonly store = inject(AccessTokenStore);
 
-  load(branchId: string | null): Observable<OverviewDto> {
-    if (this.store.session()?.role !== 'Owner') return this.manager.getManagerOverview();
-    return this.owner.getOwnerOverview(branchId ? { branchId } : {});
+  load(branchId: string | null, days: 7 | 30 = 7): Observable<OverviewDto> {
+    if (this.store.session()?.role !== 'Owner') return this.manager.getManagerOverview({ days });
+    return this.owner.getOwnerOverview(branchId ? { branchId, days } : { days });
   }
 }

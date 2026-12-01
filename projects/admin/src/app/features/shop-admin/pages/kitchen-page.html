@@ -4,78 +4,127 @@
   (fullscreenchange)="fullscreen.set(!!screen.ownerDocument.fullscreenElement)"
 >
   <div class="kitchen-header">
-    <h1 tabindex="-1">Màn hình bếp</h1>
-    @if (owner && branches.hasValue()) {
-      <label>
-        Cơ sở
-        <btm-select
-          inputId="kitchen-branch"
-          [value]="branchId()"
-          (valueChange)="pickedBranch.set($event)"
-        >
-          @for (branch of branches.value(); track branch.id) {
-            <btm-option [value]="branch.id">{{ branch.name }}</btm-option>
-          }
-        </btm-select>
-      </label>
-    }
-    <button hlmBtn variant="outline" type="button" (click)="board.reload()">Tải lại</button>
-    @if (!fullscreen()) {
-      <button hlmBtn variant="outline" type="button" (click)="enterFullscreen(screen)">
-        Toàn màn hình
+    <div>
+      <h1 tabindex="-1">Màn hình bếp</h1>
+      <p class="kitchen-sub">Theo dõi phiếu đang chờ làm và đang chế biến theo thời gian thực.</p>
+    </div>
+    <div class="kitchen-tools">
+      @if (owner && branches.hasValue()) {
+        <label class="kitchen-branch">
+          <span class="visually-hidden">Cơ sở</span>
+          <btm-select
+            inputId="kitchen-branch"
+            [value]="branchId()"
+            (valueChange)="pickedBranch.set($event)"
+          >
+            @for (branch of branches.value(); track branch.id) {
+              <btm-option [value]="branch.id">{{ branch.name }}</btm-option>
+            }
+          </btm-select>
+        </label>
+      }
+      <button
+        hlmBtn
+        variant="outline"
+        type="button"
+        [attr.aria-pressed]="sound.enabled()"
+        (click)="toggleSound()"
+      >
+        {{ sound.enabled() ? 'Tắt âm báo' : 'Bật âm báo' }}
       </button>
-    }
+      <button hlmBtn variant="outline" type="button" (click)="board.reload()">Tải lại</button>
+      @if (!fullscreen()) {
+        <button hlmBtn variant="outline" type="button" (click)="enterFullscreen(screen)">
+          Toàn màn hình
+        </button>
+      }
+    </div>
   </div>
+
   @if (error()) {
-    <p role="alert">{{ error() }}</p>
+    <p class="kitchen-alert" role="alert">{{ error() }}</p>
   }
   @if (board.error() || branches.error()) {
-    <p role="alert">Không tải được dữ liệu bếp.</p>
+    <p class="kitchen-alert" role="alert">Không tải được dữ liệu bếp.</p>
   }
   @if (board.isLoading() || branches.isLoading()) {
-    <p role="status">Đang tải đơn…</p>
+    <p class="kitchen-status" role="status">Đang tải đơn…</p>
   }
+
   @if (board.hasValue()) {
     <div class="kitchen-columns" [attr.aria-busy]="board.isLoading()">
-      @for (
-        column of [
-          { label: 'Đã nhận', orders: board.value().accepted },
-          { label: 'Đang làm', orders: board.value().preparing },
-        ];
-        track column.label
-      ) {
-        <section>
-          <h2>{{ column.label }}</h2>
-          @for (order of column.orders; track order.id) {
-            <article>
-              <h3>{{ order.code }}</h3>
-              <ul>
-                @for (item of order.items; track $index) {
-                  <li>
-                    {{ item.quantity }} × {{ item.dishName }}
-                    @if (item.addons?.length) {
-                      <ul>
-                        @for (addon of item.addons; track addon.dishId) {
-                          <li>{{ addon.quantity }} × {{ addon.dishName }} mỗi suất</li>
-                        }
-                      </ul>
-                    }
-                  </li>
+      @for (column of columns(); track column.key) {
+        <section class="kitchen-col" [attr.data-col]="column.key">
+          <div class="kitchen-col__head">
+            <h2>{{ column.label }}</h2>
+            <span hlmBadge [variant]="column.badge">{{ column.orders.length }} đơn</span>
+          </div>
+
+          @if (dishTotals(column.orders); as totals) {
+            @if (totals.length > 0) {
+              <div class="kitchen-summary" aria-label="Tổng món trong cột">
+                @for (item of totals; track item.name) {
+                  <span class="kitchen-summary__chip">
+                    <strong>{{ item.quantity }} ×</strong> {{ item.name }}
+                  </span>
                 }
-              </ul>
-              @if (order.note) {
-                <p><strong>Ghi chú:</strong> {{ order.note }}</p>
-              }
-              @if (order.internalNote) {
-                <p><strong>Ghi chú nội bộ:</strong> {{ order.internalNote }}</p>
-              }
-              <button hlmBtn size="lg" type="button" [disabled]="!!busy()" (click)="advance(order)">
-                {{ order.status === 'Accepted' ? 'Bắt đầu làm' : 'Chuyển giao hàng' }}
-              </button>
-            </article>
-          } @empty {
-            <p>Chưa có đơn.</p>
+              </div>
+            }
           }
+
+          <div class="kitchen-tickets">
+            @for (order of column.orders; track order.id) {
+              @let mins = waitMinutes(order);
+              <article class="ticket">
+                <div class="ticket__head">
+                  <h3 class="ticket__code">{{ order.code }}</h3>
+                  <span hlmBadge [variant]="waitVariant(mins)">
+                    {{ mins > 0 ? 'Chờ ' + mins + ' phút' : 'Vừa nhận' }}
+                  </span>
+                </div>
+
+                <ul class="ticket__items">
+                  @for (item of order.items; track $index) {
+                    <li>
+                      <span class="ticket__qty">{{ item.quantity }} ×</span>
+                      <span class="ticket__dish">{{ item.dishName }}</span>
+                      @if (item.addons?.length) {
+                        <ul class="ticket__addons">
+                          @for (addon of item.addons; track addon.dishId) {
+                            <li>+ {{ addon.quantity }} × {{ addon.dishName }} mỗi suất</li>
+                          }
+                        </ul>
+                      }
+                    </li>
+                  }
+                </ul>
+
+                @if (order.note) {
+                  <p class="ticket__note ticket__note--customer">
+                    <strong>Ghi chú:</strong> {{ order.note }}
+                  </p>
+                }
+                @if (order.internalNote) {
+                  <p class="ticket__note ticket__note--internal">
+                    <strong>Nội bộ:</strong> {{ order.internalNote }}
+                  </p>
+                }
+
+                <button
+                  hlmBtn
+                  size="lg"
+                  type="button"
+                  class="ticket__action"
+                  [disabled]="!!busy()"
+                  (click)="advance(order)"
+                >
+                  {{ order.status === 'Accepted' ? 'Bắt đầu làm' : 'Chuyển giao hàng' }}
+                </button>
+              </article>
+            } @empty {
+              <p class="kitchen-empty">Chưa có đơn.</p>
+            }
+          </div>
         </section>
       }
     </div>

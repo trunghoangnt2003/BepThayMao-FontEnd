@@ -34,6 +34,7 @@ export * from './dishAvailabilityRequest';
 export * from './dishCategory';
 export * from './dishDto';
 export * from './dishInputRequest';
+export * from './getManagerOverviewParams';
 export * from './getOrderParams';
 export * from './getOwnerOverviewParams';
 export * from './grantOrderAccessRequest';

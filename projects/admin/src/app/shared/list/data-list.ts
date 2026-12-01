@@ -75,6 +75,7 @@ import { AdminList } from './admin-list';
         <div hlmTableContainer>
           <ng-content select="table" />
         </div>
+        <ng-content select="[grid]" />
       }
 
       @if (list().resource.hasValue() && !empty()) {

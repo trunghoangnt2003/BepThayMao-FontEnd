@@ -5,6 +5,9 @@
   "
 >
   <div actions class="tools">
+    @if (lastUpdatedAt()) {
+      <small class="updated-at">Cập nhật lúc {{ lastUpdatedAt() }}</small>
+    }
     @if (admin.isOwner()) {
       <label class="visually-hidden" for="ov-branch">Cơ sở</label>
       <btm-select inputId="ov-branch" [value]="branchId()" (valueChange)="selectBranch($event)">
@@ -14,6 +17,15 @@
         }
       </btm-select>
     }
+    <button
+      hlmBtn
+      variant="outline"
+      type="button"
+      [attr.aria-pressed]="autoRefresh()"
+      (click)="toggleAutoRefresh()"
+    >
+      {{ autoRefresh() ? 'Tự làm mới: Bật' : 'Tự làm mới: Tắt' }}
+    </button>
     <button hlmBtn variant="outline" type="button" (click)="load()">Tải lại</button>
   </div>
 </btm-page-header>
@@ -59,7 +71,7 @@
         btmSpotlight
         label="Tiền món đã thanh toán"
         [value]="formatVnd(data.paidAmountToday)"
-        hint="Chỉ tiền món; phí ship khách trả riêng"
+        [hint]="paidHint()"
       >
         <adm-sparkline class="spark" [values]="paidTrend()" />
       </btm-stat-card>
@@ -69,7 +81,9 @@
         [value]="'' + data.pendingPayment"
         hint="Đơn hôm nay khách chưa chuyển khoản"
       >
-        <a class="link" [routerLink]="base + '/orders'">Xem đơn hàng</a>
+        <a class="link" [routerLink]="base + '/orders'" [queryParams]="{ status: 'PendingPayment' }"
+          >Xem đơn chờ thanh toán</a
+        >
       </btm-stat-card>
       <btm-stat-card
         btmSpotlight
@@ -138,12 +152,17 @@
     <section hlmCard class="card c7" aria-labelledby="h-week">
       <div class="card-h">
         <div>
-          <h2 id="h-week">Tiền món 7 ngày</h2>
+          <h2 id="h-week">Tiền món {{ daysWindow() }} ngày</h2>
           <small>Đơn đã thanh toán, cột đậm là hôm nay</small>
         </div>
-        <button class="link" type="button" (click)="weekAsTable.set(!weekAsTable())">
-          {{ weekAsTable() ? 'Xem biểu đồ' : 'Xem dạng bảng' }}
-        </button>
+        <div class="card-actions">
+          <button class="link" type="button" (click)="setDays(daysWindow() === 7 ? 30 : 7)">
+            {{ daysWindow() === 7 ? 'Xem 30 ngày' : 'Xem 7 ngày' }}
+          </button>
+          <button class="link" type="button" (click)="weekAsTable.set(!weekAsTable())">
+            {{ weekAsTable() ? 'Xem biểu đồ' : 'Xem dạng bảng' }}
+          </button>
+        </div>
       </div>
       <adm-trend-chart
         [points]="week()"

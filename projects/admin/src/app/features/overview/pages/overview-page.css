@@ -13,6 +13,17 @@ btm-page-header {
   align-items: center;
   gap: var(--space-xs);
 }
+.updated-at {
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
 .select {
   width: auto;
   max-width: 100%;

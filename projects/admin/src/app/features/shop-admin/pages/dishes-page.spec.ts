@@ -305,3 +305,23 @@ describe('DishesPage empty menu', () => {
     expect(document.body.textContent).toContain('Giá và ảnh áp dụng cho mọi cơ sở.');
   });
 });
+
+describe('DishesPage view mode', () => {
+  it('switches between table and grid view', async () => {
+    const fixture = TestBed.createComponent(DishesPage);
+    const root = fixture.nativeElement as HTMLElement;
+    await fixture.whenStable();
+    const gridBtn = [...root.querySelectorAll<HTMLButtonElement>('button[hlmToggleItem]')].find(
+      (b) => b.textContent.trim() === 'Thẻ lưới',
+    );
+    gridBtn?.click();
+    await fixture.whenStable();
+    expect(root.querySelector('.dish-grid')).not.toBeNull();
+    const tableBtn = [...root.querySelectorAll<HTMLButtonElement>('button[hlmToggleItem]')].find(
+      (b) => b.textContent.trim() === 'Bảng',
+    );
+    tableBtn?.click();
+    await fixture.whenStable();
+    expect(root.querySelector('table')).not.toBeNull();
+  });
+});

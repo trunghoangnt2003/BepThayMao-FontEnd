@@ -114,6 +114,11 @@ describe('RolesPage form', () => {
     const cancel = box(root, 'orders.cancel').closest('label');
     expect(cancel?.textContent).toContain('Quyền nhạy cảm');
     expect(box(root, 'orders.read').checked).toBe(true);
+    const groupBtn = root.querySelector<HTMLButtonElement>('.perm-group__head .link');
+    groupBtn?.click();
+    await settle();
+    groupBtn?.click();
+    await settle();
   });
 
   it('keeps the form open with the server message when saving fails', async () => {

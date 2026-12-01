@@ -467,3 +467,15 @@ it.each([true, false])('saves a private note and reports the result (%s)', async
     success ? 'Đã lưu ghi chú nội bộ.' : 'Không lưu được ghi chú.',
   );
 });
+
+it('switches quick date filter chips', async () => {
+  const { fixture, html } = await render();
+  for (const label of ['Hôm nay', 'Hôm qua', '7 ngày', 'Mọi ngày']) {
+    const chip = [...html.querySelectorAll<HTMLButtonElement>('button.chip')].find(
+      (b) => b.textContent.trim() === label,
+    );
+    chip?.click();
+    await fixture.whenStable();
+    expect(chip?.getAttribute('aria-pressed')).toBe('true');
+  }
+});

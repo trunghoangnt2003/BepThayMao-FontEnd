@@ -94,3 +94,25 @@ it('previews customer, kitchen, or both templates on demand', async () => {
   expect(writeText).toHaveBeenCalled();
   expect(page.textContent).toContain('issued-once');
 });
+
+it('shows bridge status and browser test print in Browser mode', async () => {
+  const { fixture, api, click } = setup();
+  api.getBranchPrinter.mockReturnValue(
+    of({
+      settings: {
+        width: 80,
+        mode: 'Browser',
+        copy: 'Customer',
+        target: null,
+        printOnPayment: false,
+      },
+      hasDeviceKey: true,
+      lastBridgeSeenAt: new Date().toISOString(),
+    }),
+  );
+  await fixture.whenStable();
+  const openSpy = vi.spyOn(window, 'open').mockReturnValue(null);
+  await click('In thử trình duyệt');
+  expect(openSpy).toHaveBeenCalled();
+  openSpy.mockRestore();
+});

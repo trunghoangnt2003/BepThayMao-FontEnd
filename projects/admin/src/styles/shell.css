@@ -148,11 +148,11 @@
   position: relative;
 }
 .nav__link--active {
-  background: var(--color-paper);
+  background: var(--color-brand-soft);
   color: var(--color-ink);
   font-weight: 600;
   box-shadow:
-    0 0 0 1px var(--color-rule),
+    0 0 0 1px color-mix(in oklab, var(--color-brand) 22%, var(--color-rule)),
     var(--shadow-card);
 }
 /* Vạch nhấn thương hiệu cho mục đang mở. */

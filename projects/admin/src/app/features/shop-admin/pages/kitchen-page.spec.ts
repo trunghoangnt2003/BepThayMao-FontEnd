@@ -82,3 +82,17 @@ it('uses the assigned staff branch and reloads after a failed transition', async
   const page = fixture.nativeElement as HTMLElement;
   expect(page.querySelector('[role="alert"]')?.textContent).toContain('Không chuyển được');
 });
+
+it('toggles alert sound and shows aggregated dish totals per column', async () => {
+  const { fixture } = setup(true);
+  await fixture.whenStable();
+  const page = fixture.nativeElement as HTMLElement;
+  expect(page.textContent).toContain('2 × Xôi xéo');
+  const soundBtn = [...page.querySelectorAll('button')].find((b) =>
+    b.textContent.includes('âm báo'),
+  );
+  soundBtn?.click();
+  await fixture.whenStable();
+  soundBtn?.click();
+  await fixture.whenStable();
+});

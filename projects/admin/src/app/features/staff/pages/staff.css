@@ -11,3 +11,24 @@
 .perm-group .check {
   flex-wrap: wrap;
 }
+.perm-group__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  width: 100%;
+}
+.perm-group__head .link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-brand);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.perm-group__head .link:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}

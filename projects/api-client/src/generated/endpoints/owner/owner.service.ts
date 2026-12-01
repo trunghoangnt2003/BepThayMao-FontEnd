@@ -346,7 +346,7 @@ export class OwnerService {
     );
   }
 /**
- * Số đơn, tiền món đã thanh toán, chờ thanh toán, đơn theo giờ, 7 ngày, món đặt nhiều, món đang hết, cơ sở, hoạt động hôm nay (giờ Việt Nam). branchId của Owner khác trả 403.
+ * Số đơn, tiền món đã thanh toán, chờ thanh toán, đơn theo giờ, 7 hoặc 30 ngày, món đặt nhiều, món đang hết, cơ sở, hoạt động hôm nay (giờ Việt Nam). branchId của Owner khác trả 403.
  * @summary Tổng quan hôm nay của mọi cơ sở mình sở hữu, hoặc một cơ sở
  */
  getOwnerOverview<TData = OverviewDto>(params?: GetOwnerOverviewParams, options?: HttpClientBodyOptions): Observable<TData>;

@@ -124,7 +124,14 @@
       @if (draft().mode !== 'Browser') {
         <section class="block bridge-card" aria-labelledby="bridge-h">
           <div class="bridge-card__head">
-            <h2 id="bridge-h">Cầu nối &amp; thiết bị in</h2>
+            <div class="bridge-card__title-row">
+              <h2 id="bridge-h">Cầu nối &amp; thiết bị in</h2>
+              @if (hasKey()) {
+                <span hlmBadge [variant]="bridgeOnline() ? 'success' : 'outline'">
+                  {{ bridgeStatusLabel() }}
+                </span>
+              }
+            </div>
             <span class="meta">
               Cài cầu nối trên máy tính cùng mạng với máy in, rồi nhập mã cơ sở và mã thiết bị.
             </span>
@@ -205,16 +212,30 @@
               }}
             </p>
           </div>
-          <button
-            hlmBtn
-            type="button"
-            variant="outline"
-            size="sm"
-            [disabled]="busy()"
-            (click)="refreshPreview()"
-          >
-            Tải lại mẫu
-          </button>
+          <div class="actions">
+            @if (draft().mode === 'Browser') {
+              <button
+                hlmBtn
+                type="button"
+                variant="outline"
+                size="sm"
+                [disabled]="busy()"
+                (click)="browserTestPrint()"
+              >
+                In thử trình duyệt
+              </button>
+            }
+            <button
+              hlmBtn
+              type="button"
+              variant="outline"
+              size="sm"
+              [disabled]="busy()"
+              (click)="refreshPreview()"
+            >
+              Tải lại mẫu
+            </button>
+          </div>
         </div>
 
         <div class="preview-tabs" role="group" aria-label="Chọn mẫu phiếu xem trước">

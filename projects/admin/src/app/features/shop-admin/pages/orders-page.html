@@ -17,7 +17,64 @@
   </div>
 </div>
 
+<div class="summary-strip" aria-label="Tóm tắt đơn hàng">
+  <div class="summary-pill">
+    <span class="summary-pill__label">Tổng đơn theo bộ lọc</span>
+    <span class="summary-pill__value">{{ summary().total }}</span>
+  </div>
+  <div class="summary-pill summary-pill--warn">
+    <span class="summary-pill__label">Chờ thanh toán (trang này)</span>
+    <span class="summary-pill__value">{{ summary().pending }}</span>
+  </div>
+  <div class="summary-pill summary-pill--ok">
+    <span class="summary-pill__label">Đang xử lý (trang này)</span>
+    <span class="summary-pill__value">{{ summary().inProgress }}</span>
+  </div>
+  <div class="summary-pill summary-pill--brand">
+    <span class="summary-pill__label">Tiền món (trang này)</span>
+    <span class="summary-pill__value">{{ formatVnd(summary().amount) }}</span>
+  </div>
+</div>
+
 <div class="filterbar">
+  <div hlmToggleGroup class="chips" data-look="underline" aria-label="Lọc nhanh theo ngày">
+    <button
+      hlmToggleItem
+      class="chip"
+      [pressed]="datePreset() === 'all'"
+      [disabled]="busy()"
+      (click)="setDatePreset('all')"
+    >
+      Mọi ngày
+    </button>
+    <button
+      hlmToggleItem
+      class="chip"
+      [pressed]="datePreset() === 'today'"
+      [disabled]="busy()"
+      (click)="setDatePreset('today')"
+    >
+      Hôm nay
+    </button>
+    <button
+      hlmToggleItem
+      class="chip"
+      [pressed]="datePreset() === 'yesterday'"
+      [disabled]="busy()"
+      (click)="setDatePreset('yesterday')"
+    >
+      Hôm qua
+    </button>
+    <button
+      hlmToggleItem
+      class="chip"
+      [pressed]="datePreset() === '7days'"
+      [disabled]="busy()"
+      (click)="setDatePreset('7days')"
+    >
+      7 ngày
+    </button>
+  </div>
   <div hlmToggleGroup class="chips" data-look="underline" aria-label="Lọc nhanh trạng thái đơn">
     <button
       hlmToggleItem

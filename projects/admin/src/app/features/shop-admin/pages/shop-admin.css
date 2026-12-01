@@ -213,3 +213,40 @@
 .nowrap {
   white-space: nowrap;
 }
+.summary-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: var(--space-sm);
+}
+.summary-pill {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-control);
+  background: var(--color-paper);
+  box-shadow: var(--shadow-card);
+}
+.summary-pill--brand {
+  border-color: color-mix(in oklab, var(--color-brand) 28%, var(--color-rule));
+  background: var(--color-brand-soft);
+}
+.summary-pill--warn {
+  border-color: color-mix(in oklab, var(--color-warn) 32%, var(--color-rule));
+  background: var(--color-warn-bg);
+}
+.summary-pill--ok {
+  border-color: color-mix(in oklab, var(--color-success) 28%, var(--color-rule));
+  background: var(--color-ok-bg);
+}
+.summary-pill__label {
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.summary-pill__value {
+  color: var(--color-ink);
+  font-size: 1.125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
