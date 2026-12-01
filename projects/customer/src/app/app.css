@@ -109,14 +109,36 @@ header {
 .order {
   display: none;
   align-items: center;
-  min-height: 40px;
-  padding: 0 16px;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px 0 16px;
   border-radius: 999px;
   background: var(--shell-gold);
   color: var(--shell-on-gold);
   font-size: 14px;
   font-weight: 700;
   text-decoration: none;
+}
+.order svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.order-n {
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 11px;
+  background: var(--shell-on-gold);
+  color: var(--shell-gold-hi);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 22px;
+  text-align: center;
 }
 main {
   flex: 1;

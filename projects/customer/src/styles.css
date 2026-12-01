@@ -62,6 +62,13 @@
     --bnav-h: 0px;
   }
 }
+/* Bản A máy tính: từ 64rem mở bố cục nhiều cột (danh mục, món, giỏ), khung rộng hơn. */
+@media (min-width: 64rem) {
+  :root {
+    --container-app: 1240px;
+    --gutter: 32px;
+  }
+}
 .accent-word {
   font-family: var(--font-accent);
   font-style: italic;

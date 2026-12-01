@@ -2,9 +2,9 @@ import { inject, Injectable } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterStateSnapshot, TitleStrategy } from '@angular/router';
 
-/** Tab title for a page: `{page} | Quản trị Bếp Thầy Mão`. */
+/** Tab title for a page: `Quản trị Bếp Thầy Mão | {page}`. */
 export function adminTitle(page: string | undefined): string {
-  return page ? `${page} | Quản trị Bếp Thầy Mão` : 'Quản trị Bếp Thầy Mão';
+  return page ? `Quản trị Bếp Thầy Mão | ${page}` : 'Quản trị Bếp Thầy Mão';
 }
 
 @Injectable({ providedIn: 'root' })

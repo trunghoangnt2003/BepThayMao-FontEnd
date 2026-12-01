@@ -5,7 +5,7 @@ import {
   cartCookieResolver,
   checkoutOptionsResolver,
 } from './features/shop/data-access/checkout-server';
-import { dishResolver, homeResolver } from './features/shop/data-access/shop-data';
+import { dishResolver, homeResolver, menuResolver } from './features/shop/data-access/shop-data';
 
 // / là trang giới thiệu; đặt món ở /dat-mon, chọn cơ sở ở /dat-hang (D-13). Mọi route SSR, có <title> riêng qua PageMeta.
 export const routes: Routes = [
@@ -22,12 +22,12 @@ export const routes: Routes = [
   },
   {
     path: 'mon/:dishId',
-    resolve: { dish: dishResolver, cart: cartCookieResolver },
+    resolve: { dish: dishResolver, cart: cartCookieResolver, menu: menuResolver },
     loadComponent: () => import('./features/shop/pages/dish-page').then((m) => m.DishPage),
   },
   {
     path: 'dat-hang',
-    resolve: { cart: cartCookieResolver, options: checkoutOptionsResolver },
+    resolve: { cart: cartCookieResolver, options: checkoutOptionsResolver, menu: menuResolver },
     loadComponent: () => import('./features/shop/pages/checkout-page').then((m) => m.CheckoutPage),
   },
   {

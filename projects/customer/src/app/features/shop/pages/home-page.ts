@@ -7,6 +7,7 @@ import { CATEGORY_LABELS, CATEGORY_ORDER, HomeData, Loaded } from '../data-acces
 import { BannerStrip } from '../ui/banner-strip';
 import { FoodCard } from '../ui/food-card';
 import { CartBar } from '../ui/shop-ui';
+import { CartPanel } from '../ui/cart-panel';
 
 /**
  * Màn Đặt món theo bản thử: banner ảnh lớn, ô nhóm món (bấm để cuộn tới nhóm), "Món được yêu thích"
@@ -14,7 +15,7 @@ import { CartBar } from '../ui/shop-ui';
  */
 @Component({
   selector: 'cus-home-page',
-  imports: [BannerStrip, FoodCard, CartBar],
+  imports: [BannerStrip, FoodCard, CartBar, CartPanel],
   templateUrl: './home-page.html',
   styleUrl: './home-page.css',
 })

@@ -84,6 +84,24 @@ function lookupMessage(status: number): string {
       width: 100%;
       margin-inline: auto;
     }
+    /* Bản A máy tính: tiêu đề trái, form phải. */
+    @media (min-width: 64rem) {
+      :host {
+        grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+        column-gap: 56px;
+        align-items: start;
+        max-width: 1040px;
+        padding-top: var(--space-xl);
+      }
+      h1 {
+        color: var(--fd-red);
+        font: 700 2.75rem/1.1 var(--font-food-heading);
+      }
+      form {
+        grid-column: 2;
+        grid-row: 1 / span 3;
+      }
+    }
     .lead {
       color: var(--color-ink-2);
     }
