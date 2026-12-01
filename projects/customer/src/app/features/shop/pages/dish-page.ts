@@ -414,7 +414,7 @@ export class DishPage {
       if (state.kind === 'loaded')
         this.meta.set({
           title: state.value.name,
-          description: state.value.description ?? `${state.value.name} của Bếp Thầy Mão.`,
+          description: state.value.description ?? `${state.value.name} của Bếp Thầy Mao.`,
           path: `/mon/${state.value.id}`,
         });
     });

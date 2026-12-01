@@ -54,7 +54,7 @@ const STEPS = ['Đang đồ xôi…', 'Đang thêm nhân…', 'Sắp xong rồi�
       </g>
     </svg>
     <span class="label">{{ text() }}</span>
-    <span class="brand">Bếp Thầy Mão</span>
+    <span class="brand">Bếp Thầy Mao</span>
   `,
   styles: `
     :host {

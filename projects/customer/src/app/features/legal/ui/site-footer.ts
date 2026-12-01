@@ -19,7 +19,7 @@ function viDate(value: string): string {
     @let info = legal();
     <div class="container grid">
       <div class="brand">
-        <b>Bếp Thầy Mão</b>
+        <b>Bếp Thầy Mao</b>
         <span>Xôi nóng giao tận nơi</span>
         @if (info?.moitNoticeUrl; as url) {
           <a class="moit" [href]="url" target="_blank" rel="noopener">
@@ -62,7 +62,7 @@ function viDate(value: string): string {
         </nav>
       }
     </div>
-    <p class="container copy">© {{ year }} {{ info?.businessName || 'Bếp Thầy Mão' }}</p>
+    <p class="container copy">© {{ year }} {{ info?.businessName || 'Bếp Thầy Mao' }}</p>
   `,
   styles: `
     :host {

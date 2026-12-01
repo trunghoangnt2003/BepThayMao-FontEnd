@@ -14,7 +14,7 @@ export class PageMeta {
   private readonly siteUrl = inject(SITE_URL);
 
   set(value: { title: string; description: string; path: string; robots?: string }): void {
-    const title = `Bếp Thầy Mão | ${value.title}`;
+    const title = `Bếp Thầy Mao | ${value.title}`;
     this.title.setTitle(title);
     this.meta.updateTag({ name: 'description', content: value.description });
     this.meta.updateTag({ name: 'robots', content: value.robots ?? 'index,follow' });
@@ -23,7 +23,7 @@ export class PageMeta {
       'og:description': value.description,
       'og:type': 'website',
       'og:locale': 'vi_VN',
-      'og:site_name': 'Bếp Thầy Mão',
+      'og:site_name': 'Bếp Thầy Mao',
     }))
       this.meta.updateTag({ property, content });
     const canonical =
