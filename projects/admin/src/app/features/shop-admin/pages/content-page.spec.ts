@@ -18,6 +18,7 @@ describe('ContentPage save feedback', () => {
       bannersPage: vi.fn(() => of(paged([]))),
       bannersExport: vi.fn(() => of(new Blob())),
       content: vi.fn(() => of({ about: 'Giới thiệu quán' })),
+      dishes: vi.fn(() => of([])),
       saveAbout: vi.fn(() => (fail ? throwError(() => new Error('network')) : of(undefined))),
     };
     TestBed.configureTestingModule({
@@ -76,6 +77,7 @@ async function renderBanners() {
     bannersPage: vi.fn(() => of(paged([banner, { ...banner, id: 'b', sortOrder: 1 }]))),
     bannersExport: vi.fn(() => of(new Blob())),
     content: vi.fn(() => of({ about: '' })),
+    dishes: vi.fn(() => of([{ id: 'd1', name: 'Xôi xéo' }])),
     saveBanner: vi.fn(() => of(banner)),
     deleteBanner: vi.fn(() => of(undefined)),
     uploadImage: vi.fn(() => of({ uploadKey: 'k9', previewUrl: 'http://minio/staging/o/k9?sig' })),

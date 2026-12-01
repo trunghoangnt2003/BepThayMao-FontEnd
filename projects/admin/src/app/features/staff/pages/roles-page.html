@@ -109,6 +109,18 @@
       </form>
     </div>
     <div class="hlm-sheet__footer">
+      @if (editingRole()) {
+        <button
+          hlmBtn
+          variant="danger"
+          type="button"
+          class="sheet-delete"
+          [disabled]="saving()"
+          (click)="remove()"
+        >
+          Xóa vai trò
+        </button>
+      }
       <button hlmBtn variant="outline" type="button" (click)="close()">Hủy</button>
       <button hlmBtn type="submit" form="role-form" [disabled]="saving()">
         {{ saving() ? 'Đang lưu…' : current === 'new' ? 'Thêm vai trò' : 'Lưu vai trò' }}

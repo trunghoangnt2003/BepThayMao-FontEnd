@@ -61,10 +61,23 @@ export class ContentPage {
   /** Ảnh chọn trong biểu mẫu banner đang mở (ADR-0022). */
   protected readonly imageChoice = signal<ImageChoice>({ uploadKey: null, removed: false });
   protected readonly imageBusy = signal(false);
-  protected readonly bannerForm = this.fb.group({ title: [''], body: [''], isActive: [true] });
+  protected readonly bannerForm = this.fb.group({
+    title: [''],
+    body: [''],
+    linkDishId: [''],
+    isActive: [true],
+  });
+  /** Món để banner dẫn tới (không bắt buộc). */
+  protected readonly dishes = signal<readonly { id: string; name: string }[]>([]);
   protected readonly aboutForm = this.fb.group({ about: [''] });
 
   constructor() {
+    this.service
+      .dishes()
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe((dishes) => {
+        this.dishes.set(dishes.map(({ id, name }) => ({ id, name })));
+      });
     this.service
       .content()
       .pipe(takeUntilDestroyed(this.destroy))
@@ -86,6 +99,7 @@ export class ContentPage {
     this.bannerForm.reset({
       title: banner?.title ?? '',
       body: banner?.body ?? '',
+      linkDishId: banner?.linkDishId ?? '',
       isActive: banner?.isActive ?? true,
     });
     this.editing.set(banner ?? 'new');
@@ -119,6 +133,7 @@ export class ContentPage {
       ...base,
       title: value.title.trim(),
       body: value.body.trim() || null,
+      linkDishId: value.linkDishId || null,
       isActive: value.isActive,
       imageUrl: editing === 'new' || this.imageChoice().removed ? null : (editing.imageUrl ?? null),
       imageUploadKey: this.imageChoice().uploadKey,

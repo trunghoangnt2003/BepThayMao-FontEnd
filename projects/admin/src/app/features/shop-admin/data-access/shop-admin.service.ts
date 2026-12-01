@@ -236,6 +236,10 @@ export class ShopAdminService {
     return id ? this.owner.updateOwnerCategory(id, input) : this.owner.createOwnerCategory(input);
   }
 
+  deleteCategory(id: string): Observable<void> {
+    return this.owner.deleteOwnerCategory(id);
+  }
+
   deleteDish(id: string): Observable<void> {
     return this.owner.deleteOwnerDish(id);
   }

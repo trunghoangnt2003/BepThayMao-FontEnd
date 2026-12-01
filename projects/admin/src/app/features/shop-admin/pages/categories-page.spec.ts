@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { MenuCategoryDto } from '@bepthaymao/api-client';
 import { of, throwError } from 'rxjs';
+import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
 import { ShopAdminService } from '../data-access/shop-admin.service';
 import { CategoriesPage } from './categories-page';
 
@@ -12,20 +13,28 @@ const categories: MenuCategoryDto[] = [
 ];
 
 const saveCategory = vi.fn<ShopAdminService['saveCategory']>();
+const deleteCategory = vi.fn<ShopAdminService['deleteCategory']>();
 const categoriesPage = vi.fn<ShopAdminService['categoriesPage']>(() =>
   of({ items: categories, page: 1, pageSize: 20, totalCount: categories.length }),
 );
 
 beforeEach(() => {
   saveCategory.mockReset();
+  deleteCategory.mockReset();
   categoriesPage.mockClear();
   TestBed.configureTestingModule({
     providers: [
       provideRouter([{ path: '**', component: CategoriesPage }]),
       {
         provide: ShopAdminService,
-        useValue: { categoriesPage, categoriesExport: () => of(new Blob()), saveCategory },
+        useValue: {
+          categoriesPage,
+          categoriesExport: () => of(new Blob()),
+          saveCategory,
+          deleteCategory,
+        },
       },
+      { provide: ConfirmDialog, useValue: { confirm: () => Promise.resolve(true) } },
     ],
   });
 });
@@ -130,5 +139,45 @@ describe('CategoriesPage', () => {
     expect(root.querySelector('.hlm-sheet [role="alert"]')?.textContent).toContain(
       'Tên danh mục đã tồn tại.',
     );
+  });
+});
+
+describe('CategoriesPage delete', () => {
+  it('deletes an empty category after confirming and reloads the list', async () => {
+    deleteCategory.mockReturnValue(of(undefined));
+    const root = await mount();
+    rowButton(root, 'Xôi mặn').click();
+    await settle();
+    const calls = categoriesPage.mock.calls.length;
+    [...root.querySelectorAll<HTMLButtonElement>('.sheet-delete')].at(0)?.click();
+    await new Promise((resolve) => setTimeout(resolve));
+    await settle();
+    expect(deleteCategory).toHaveBeenCalledWith('c-1');
+    expect(categoriesPage.mock.calls.length).toBeGreaterThan(calls);
+  });
+
+  it('shows why a category with dishes cannot be deleted and offers no delete for the add-on group', async () => {
+    deleteCategory.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 409,
+            error: { errors: { category: ['Danh mục còn 2 món.'] } },
+          }),
+      ),
+    );
+    const root = await mount();
+    rowButton(root, 'Xôi mặn').click();
+    await settle();
+    root.querySelector<HTMLButtonElement>('.sheet-delete')?.click();
+    await new Promise((resolve) => setTimeout(resolve));
+    await settle();
+    expect(root.querySelector('.hlm-sheet [role="alert"]')?.textContent).toContain(
+      'Danh mục còn 2 món.',
+    );
+    root.querySelector<HTMLButtonElement>('.hlm-sheet__footer button[variant="outline"]')?.click();
+    rowButton(root, 'Đồ ăn kèm').click();
+    await settle();
+    expect(root.querySelector('.sheet-delete')).toBeNull();
   });
 });

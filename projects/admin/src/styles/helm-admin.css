@@ -273,3 +273,7 @@ btm-stat-card {
     padding: var(--space-xs) 0;
   }
 }
+/* Nút xóa trong chân sheet tách sang trái, xa nút lưu để tránh bấm nhầm. */
+.sheet-delete {
+  margin-right: auto;
+}
