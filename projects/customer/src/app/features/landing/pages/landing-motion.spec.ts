@@ -136,9 +136,10 @@ describe('startLandingMotion on-page effects', () => {
   it('pins the featured track sideways on desktop and blinks the call-to-action board', async () => {
     const fake = fakeGsap(true);
     const root = page();
+    const track = root.querySelector('.featured__track');
+    Object.defineProperty(track, 'scrollWidth', { configurable: true, value: 2400 });
     const stop = await startLandingMotion(root, fake.load);
     expect(root.classList.contains('lp--hs')).toBe(true);
-    const track = root.querySelector('.featured__track');
     const slide = fake.gsap.to.mock.calls.find(([target]) => target === track)?.[1] as Vars;
     expect((slide['x'] as () => number)()).toBeLessThanOrEqual(0);
     const end = (slide['scrollTrigger'] as Vars)['end'] as () => string;
@@ -149,6 +150,18 @@ describe('startLandingMotion on-page effects', () => {
     stop();
     expect(board?.classList.contains('alt')).toBe(false);
     expect(fake.gsap.ticker.remove).toHaveBeenCalled();
+  });
+
+  it('does not pin the featured track when the cards already fit the viewport', async () => {
+    const fake = fakeGsap(true);
+    const root = page();
+    const track = root.querySelector('.featured__track');
+    Object.defineProperty(track?.parentElement, 'clientWidth', { configurable: true, value: 1800 });
+    Object.defineProperty(track, 'scrollWidth', { configurable: true, value: 650 });
+    const stop = await startLandingMotion(root, fake.load);
+    expect(root.classList.contains('lp--hs')).toBe(false);
+    expect(fake.gsap.to.mock.calls.some(([target]) => target === track)).toBe(false);
+    stop();
   });
 
   it('pulls the order button toward a nearby pointer and lets it go when far', async () => {
