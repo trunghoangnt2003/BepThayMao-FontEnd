@@ -2,7 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { Component, computed, inject, input, OnDestroy } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { ReceiptCopy, ReceiptPrinterMode } from '@bepthaymao/api-client';
-import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
+import { DomSanitizer } from '@angular/platform-browser';
 import { map } from 'rxjs';
 import { PrinterAdminService } from '../../data-access/printer-admin.service';
 import { ReceiptKind, receiptHtml, SAMPLE_ORDER } from '../../data-access/print-receipt';
@@ -19,12 +19,12 @@ const PAPER_MM: Record<58 | 80, number> = { 58: 58, 80: 80 };
   template: `
     <div class="rp__paper" [style.width.mm]="paperMm()">
       @if (mode() === 'Browser') {
-        @for (kind of kinds(); track kind) {
+        @for (frame of frames(); track frame.kind) {
           <iframe
             class="rp__frame"
             sandbox="allow-same-origin"
-            [title]="kind === 'customer' ? 'Xem trước phiếu khách' : 'Xem trước phiếu bếp'"
-            [srcdoc]="html(kind)"
+            [title]="frame.title"
+            [srcdoc]="frame.html"
             (load)="fit($event)"
           ></iframe>
           @if (!$last) {
@@ -117,12 +117,19 @@ export class ReceiptPreview implements OnDestroy {
         .pipe(map((blob) => this.toUrl(blob))),
   });
 
-  protected html(kind: ReceiptKind): SafeHtml {
-    // Nội dung do ứng dụng dựng từ đơn mẫu cố định, không có dữ liệu người dùng.
-    return this.sanitizer.bypassSecurityTrustHtml(
-      receiptHtml(SAMPLE_ORDER, kind, this.width(), this.baseUri),
-    );
-  }
+  protected readonly frames = computed(() => {
+    this.refreshKey();
+    const width = this.width();
+    return this.kinds().map((kind) => ({
+      kind,
+      title: kind === 'customer' ? 'Xem trước phiếu khách' : 'Xem trước phiếu bếp',
+      // Nội dung do ứng dụng dựng từ đơn mẫu cố định, không có dữ liệu người dùng.
+      // Memoize SafeHtml trong computed để tránh tạo object mới mỗi lần change detection gây nháy iframe.
+      html: this.sanitizer.bypassSecurityTrustHtml(
+        receiptHtml(SAMPLE_ORDER, kind, width, this.baseUri),
+      ),
+    }));
+  });
 
   /** Khung cao đúng bằng phiếu để thấy trọn phiếu, không thanh cuộn trong khung. */
   protected fit(event: Event): void {
