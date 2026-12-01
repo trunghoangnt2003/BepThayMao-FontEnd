@@ -7,8 +7,9 @@ export const authGuard: CanActivateFn = (_route, state) =>
   inject(AccessTokenStore).session() !== null ||
   inject(Router).createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
 export const loginGuard: CanActivateFn = () => {
-  const role = inject(AccessTokenStore).session()?.role;
-  return !role || inject(Router).createUrlTree([roleHome(role)]);
+  const store = inject(AccessTokenStore);
+  const role = store.session()?.role;
+  return !role || inject(Router).createUrlTree([roleHome(role, store.access()?.permissions)]);
 };
 export function roleGuard(...roles: AdminSession['role'][]): CanActivateFn {
   return () => {
@@ -19,5 +20,19 @@ export function roleGuard(...roles: AdminSession['role'][]): CanActivateFn {
   };
 }
 
-export const homeGuard: CanActivateFn = () =>
-  inject(Router).createUrlTree([roleHome(inject(AccessTokenStore).session()?.role)]);
+export const homeGuard: CanActivateFn = () => {
+  const store = inject(AccessTokenStore);
+  return inject(Router).createUrlTree([
+    roleHome(store.session()?.role, store.access()?.permissions),
+  ]);
+};
+
+export function permissionGuard(...permissions: string[]): CanActivateFn {
+  return () => {
+    const access = inject(AccessTokenStore).access();
+    if (access && permissions.every((permission) => access.permissions.includes(permission))) {
+      return true;
+    }
+    return inject(Router).createUrlTree(['/forbidden']);
+  };
+}

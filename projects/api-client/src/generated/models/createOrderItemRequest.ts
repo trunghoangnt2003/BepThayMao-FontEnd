@@ -5,8 +5,11 @@
  * API công khai nhận đơn đa cơ sở. Phiên bản nằm trong đường dẫn (/api/v1).
  * OpenAPI spec version: 1.0.0
  */
+import type { CreateOrderAddonRequest } from './createOrderAddonRequest';
 
 export interface CreateOrderItemRequest {
   dishId: string;
   quantity: number;
+  /** @nullable */
+  addons?: CreateOrderAddonRequest[] | null;
 }

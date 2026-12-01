@@ -23,7 +23,7 @@ export class AuthSessionService implements TokenRefresher {
   }
 
   roleHome(): string {
-    return roleHome(this.store.session()?.role);
+    return roleHome(this.store.session()?.role, this.store.access()?.permissions);
   }
 
   private refresh(reportExpiry: boolean): Observable<TokenPair> {

@@ -2,6 +2,8 @@ import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MenuDishDto } from '@bepthaymao/api-client';
 import {
+  cartLineKey,
+  cartLineTotal,
   CartDishInput,
   CartLine,
   cartLineDish,
@@ -22,7 +24,7 @@ import { DishThumb, QtyStepper } from './shop-ui';
     <h2 id="cart-panel-h">Giỏ hàng</h2>
     @if (cart.count() > 0) {
       <ul class="lines">
-        @for (line of cart.lines(); track line.dishId) {
+        @for (line of cart.lines(); track keyFor(line.dishId, line.addons)) {
           @let dish = dishOf(line);
           <li>
             <cus-dish-thumb
@@ -32,9 +34,12 @@ import { DishThumb, QtyStepper } from './shop-ui';
             />
             <div class="text">
               <span class="name">{{ line.name }}</span>
+              @for (addon of line.addons ?? []; track addon.dishId) {
+                <small>{{ addon.quantity }} × {{ addon.name }} mỗi suất</small>
+              }
               <div class="row">
                 <cus-qty-stepper [dish]="dish" />
-                <span class="price num">{{ formatVnd(line.price * line.quantity) }}</span>
+                <span class="price num">{{ formatVnd(totalFor(line)) }}</span>
               </div>
             </div>
           </li>
@@ -123,6 +128,8 @@ export class CartPanel {
   protected readonly cart = inject(CartStore);
   readonly dishes = input<readonly MenuDishDto[]>([]);
   private readonly images = computed(() => dishImageIndex(this.dishes()));
+  protected readonly keyFor = cartLineKey;
+  protected readonly totalFor = cartLineTotal;
   protected readonly formatVnd = formatVnd;
 
   protected dishOf(line: CartLine): CartDishInput {

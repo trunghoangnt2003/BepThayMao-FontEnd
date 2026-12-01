@@ -18,4 +18,6 @@ export interface BranchDishDto {
   category: DishCategory;
   isAvailable: boolean;
   categoryInfo?: null | MenuCategoryDto;
+  /** @nullable */
+  reenableAt?: string | null;
 }

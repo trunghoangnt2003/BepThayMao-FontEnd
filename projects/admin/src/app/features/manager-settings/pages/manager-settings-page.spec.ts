@@ -1,3 +1,4 @@
+import { AccessTokenStore } from '@bepthaymao/core';
 import { ToastService } from '@bepthaymao/ui';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -36,6 +37,12 @@ beforeEach(() => {
       { provide: ManagerSettingsService, useValue: { get, update } },
       { provide: Router, useValue: { navigateByUrl } },
     ],
+  });
+  TestBed.inject(AccessTokenStore).set({
+    identifier: 'staff',
+    role: 'BranchManager',
+    accessToken: 't',
+    access: { isAdmin: false, permissions: ['branches.update'] },
   });
 });
 
@@ -222,4 +229,18 @@ it('shows the label "Đang lưu…" only after 300 ms of waiting', async () => {
   pending.complete();
   fixture.detectChanges();
   expect(root(fixture).textContent).not.toContain('Đang lưu…');
+});
+
+it('keeps branch settings read-only for staff without update permission', async () => {
+  TestBed.inject(AccessTokenStore).set({
+    identifier: 'staff',
+    role: 'BranchStaff',
+    accessToken: 't',
+    access: { isAdmin: false, permissions: ['branches.read'] },
+  });
+  const fixture = await mount();
+  expect(root(fixture).querySelector('button[type="submit"]')).toBeNull();
+  expect(root(fixture).querySelector<HTMLInputElement>('#settings-phone')?.readOnly).toBe(true);
+  fixture.componentInstance.submit();
+  expect(update).not.toHaveBeenCalled();
 });

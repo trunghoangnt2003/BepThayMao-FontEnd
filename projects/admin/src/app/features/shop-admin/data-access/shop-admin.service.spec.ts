@@ -177,3 +177,63 @@ describe('ShopAdminService payment operations', () => {
     filtered.flush([]);
   });
 });
+
+function operationService(role: 'Owner' | 'BranchManager') {
+  TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+  TestBed.inject(AccessTokenStore).set({ identifier: 'staff', role, accessToken: 'token' });
+  return { service: TestBed.inject(ShopAdminService), http: TestBed.inject(HttpTestingController) };
+}
+
+it('loads all pages of kitchen orders for the selected branch and status', () => {
+  const { service, http } = operationService('Owner');
+  let count = 0;
+  service.kitchenOrders('b1', 'Accepted').subscribe((orders) => {
+    count = orders.length;
+  });
+  const first = http.expectOne((request) => request.url === '/api/v1/owner/orders/page');
+  expect(first.request.params.get('branchId')).toBe('b1');
+  expect(first.request.params.get('status')).toBe('Accepted');
+  first.flush({ items: [{ id: 'a' }], page: 1, pageSize: 1, totalCount: 2 });
+  const second = http.expectOne((request) => request.url === '/api/v1/owner/orders/page');
+  expect(second.request.params.get('page')).toBe('2');
+  second.flush({ items: [{ id: 'b' }], page: 2, pageSize: 1, totalCount: 2 });
+  expect(count).toBe(2);
+  http.verify();
+});
+
+it('keeps manager stock groups and writes on manager routes', () => {
+  const { service, http } = operationService('BranchManager');
+  let groups: unknown;
+  service.stockCategories().subscribe((value) => {
+    groups = value;
+  });
+  const categoryInfo = { id: 'c1', name: 'Xôi' };
+  http.expectOne('/api/v1/manager/dishes').flush([{ categoryInfo }, { categoryInfo }, {}]);
+  expect(groups).toEqual([categoryInfo]);
+  service.setBulkAvailability('ignored', { isAvailable: true }).subscribe();
+  expect(http.expectOne('/api/v1/manager/dishes/availability').request.body).toEqual({
+    isAvailable: true,
+  });
+  service.setInternalNote('o1', null).subscribe();
+  expect(http.expectOne('/api/v1/manager/orders/o1/internal-note').request.body).toEqual({
+    internalNote: null,
+  });
+  http.verify();
+});
+
+it('requires an owner branch for bulk stock and uses the owner note route', () => {
+  const { service, http } = operationService('Owner');
+  const missing = vi.fn();
+  service.setBulkAvailability(null, { isAvailable: true }).subscribe({ error: missing });
+  expect(missing).toHaveBeenCalledOnce();
+  service.setBulkAvailability('b1', { isAvailable: false, reenable: 'NextOpening' }).subscribe();
+  expect(http.expectOne('/api/v1/owner/branches/b1/dishes/availability').request.body).toEqual({
+    isAvailable: false,
+    reenable: 'NextOpening',
+  });
+  service.setInternalNote('o1', 'Bếp').subscribe();
+  expect(http.expectOne('/api/v1/owner/orders/o1/internal-note').request.body).toEqual({
+    internalNote: 'Bếp',
+  });
+  http.verify();
+});

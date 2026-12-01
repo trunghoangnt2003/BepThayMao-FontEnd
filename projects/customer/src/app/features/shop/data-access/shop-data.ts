@@ -72,6 +72,25 @@ export function formatVnd(value: number): string {
   return `${new Intl.NumberFormat('vi-VN').format(value)}\u00a0đ`;
 }
 
+export interface CartAddon {
+  readonly dishId: string;
+  readonly name: string;
+  readonly price: number;
+  readonly quantity: number;
+}
+
+export function cartLineKey(dishId: string, addons: readonly CartAddon[] = []): string {
+  const options = [...addons].sort((a, b) => a.dishId.localeCompare(b.dishId));
+  return [dishId, ...options.map((addon) => `${addon.dishId}:${String(addon.quantity)}`)].join('|');
+}
+
+export function cartLineTotal(line: CartLine): number {
+  return (
+    line.quantity *
+    (line.price + (line.addons ?? []).reduce((sum, addon) => sum + addon.price * addon.quantity, 0))
+  );
+}
+
 export interface CartLine {
   readonly dishId: string;
   readonly name: string;
@@ -79,10 +98,12 @@ export interface CartLine {
   readonly category: DishCategory;
   readonly imageUrl?: string | null;
   readonly quantity: number;
+  readonly addons?: readonly CartAddon[];
 }
 
 export type CartDishInput = Pick<MenuDishDto, 'id' | 'name' | 'price' | 'category'> & {
   readonly imageUrl?: string | null;
+  readonly addons?: readonly CartAddon[];
 };
 
 export function dishImageIndex(dishes: readonly MenuDishDto[]): ReadonlyMap<string, string | null> {
@@ -102,6 +123,7 @@ export function cartLineDish(
     price: line.price,
     category: line.category,
     imageUrl,
+    addons: line.addons,
   };
 }
 
@@ -118,19 +140,21 @@ export class CartStore {
   /** Số mục trong giỏ cookie bị loại vì không còn trong thực đơn (chỉ có giá trị khi SSR). */
   readonly missingCount = this.missing.asReadonly();
   readonly count = computed(() => this.state().reduce((sum, line) => sum + line.quantity, 0));
-  readonly total = computed(() =>
-    this.state().reduce((sum, line) => sum + line.quantity * line.price, 0),
-  );
+  readonly total = computed(() => this.state().reduce((sum, line) => sum + cartLineTotal(line), 0));
 
-  quantityOf(dishId: string): number {
-    return this.state().find((line) => line.dishId === dishId)?.quantity ?? 0;
+  quantityOf(dishId: string, addons: readonly CartAddon[] = []): number {
+    const key = cartLineKey(dishId, addons);
+    return (
+      this.state().find((line) => cartLineKey(line.dishId, line.addons) === key)?.quantity ?? 0
+    );
   }
 
   set(dish: CartDishInput, quantity: number): void {
     const clamped = Math.max(0, Math.min(99, Math.trunc(quantity)));
-    const existing = this.state().find((line) => line.dishId === dish.id);
+    const key = cartLineKey(dish.id, dish.addons);
+    const existing = this.state().find((line) => cartLineKey(line.dishId, line.addons) === key);
     const imageUrl = dish.imageUrl !== undefined ? dish.imageUrl : (existing?.imageUrl ?? null);
-    const others = this.state().filter((line) => line.dishId !== dish.id);
+    const others = this.state().filter((line) => cartLineKey(line.dishId, line.addons) !== key);
     const next =
       clamped === 0
         ? others
@@ -143,6 +167,7 @@ export class CartStore {
               category: dish.category,
               imageUrl,
               quantity: clamped,
+              ...(dish.addons?.length ? { addons: dish.addons } : {}),
             },
           ];
     this.state.set(next);
@@ -150,7 +175,11 @@ export class CartStore {
   }
 
   remove(dishIds: readonly string[]): void {
-    const next = this.state().filter((line) => !dishIds.includes(line.dishId));
+    const next = this.state().filter(
+      (line) =>
+        !dishIds.includes(line.dishId) &&
+        !(line.addons ?? []).some((addon) => dishIds.includes(addon.dishId)),
+    );
     this.state.set(next);
     this.write(CART_KEY, next);
   }

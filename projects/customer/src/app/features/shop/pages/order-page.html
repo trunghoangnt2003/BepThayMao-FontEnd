@@ -149,7 +149,11 @@
         <ul class="lines">
           @for (item of order.items; track $index) {
             <li>
-              <span>{{ item.dishName }} × {{ item.quantity }}</span
+              <span
+                >{{ item.dishName }} × {{ item.quantity }}
+                @for (addon of item.addons ?? []; track addon.dishId) {
+                  <small><br />+ {{ addon.quantity }} × {{ addon.dishName }} mỗi suất</small>
+                }</span
               ><span class="num">{{ formatVnd(item.lineTotal) }}</span>
             </li>
           }

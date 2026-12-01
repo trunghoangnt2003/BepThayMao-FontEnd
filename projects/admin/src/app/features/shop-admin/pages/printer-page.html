@@ -1,0 +1,108 @@
+<div class="head">
+  <h1 tabindex="-1">Máy in phiếu</h1>
+</div>
+@if (branches.hasValue()) {
+  <label class="list-filter">
+    Cơ sở
+    <btm-select
+      inputId="printer-branch"
+      [disabled]="busy()"
+      [value]="branchId() ?? ''"
+      (valueChange)="selectBranch($event)"
+    >
+      @for (branch of branches.value(); track branch.id) {
+        <btm-option [value]="branch.id">{{ branch.name }}</btm-option>
+      }
+    </btm-select>
+  </label>
+}
+@if (data.error() || branches.error()) {
+  <p role="alert">Không tải được cấu hình máy in.</p>
+}
+@if (data.isLoading() || branches.isLoading()) {
+  <p role="status">Đang tải cấu hình…</p>
+}
+@if (data.hasValue()) {
+  <fieldset class="form" [disabled]="busy()">
+    <legend>Cấu hình cơ sở</legend>
+    <label class="list-filter">
+      Kiểu máy in
+      <btm-select inputId="printer-mode" [value]="draft().mode" (valueChange)="setMode($event)">
+        <btm-option value="Browser">Trình duyệt</btm-option>
+        <btm-option value="Lan">ESC/POS LAN</btm-option>
+        <btm-option value="Usb">ESC/POS USB (Windows)</btm-option>
+      </btm-select>
+    </label>
+    <label class="list-filter">
+      Khổ giấy
+      <btm-select
+        inputId="printer-width"
+        [value]="draft().width === 58 ? '58' : '80'"
+        (valueChange)="patch({ width: $event === '58' ? 58 : 80 })"
+      >
+        <btm-option value="58">58 mm</btm-option>
+        <btm-option value="80">80 mm</btm-option>
+      </btm-select>
+    </label>
+    <label class="list-filter">
+      Loại phiếu
+      <btm-select inputId="printer-copy" [value]="draft().copy" (valueChange)="setCopy($event)">
+        <btm-option value="Customer">Phiếu khách</btm-option>
+        <btm-option value="Kitchen">Phiếu bếp</btm-option>
+        <btm-option value="Both">Cả hai</btm-option>
+      </btm-select>
+    </label>
+    @if (draft().mode !== 'Browser') {
+      <label class="list-filter">
+        {{ draft().mode === 'Lan' ? 'IPv4 máy in (cổng 9100)' : 'Tên máy in trong Windows' }}
+        <input
+          hlmInput
+          type="text"
+          maxlength="250"
+          #target
+          [value]="draft().target ?? ''"
+          (input)="patch({ target: target.value })"
+        />
+      </label>
+      <label>
+        <input
+          type="checkbox"
+          #auto
+          [checked]="draft().printOnPayment"
+          (change)="patch({ printOnPayment: auto.checked })"
+        />
+        Tự in khi đơn được thanh toán
+      </label>
+    }
+    <button hlmBtn type="button" (click)="save()">Lưu cấu hình</button>
+  </fieldset>
+  @if (draft().mode !== 'Browser') {
+    <div class="head__actions">
+      <button hlmBtn type="button" variant="outline" [disabled]="busy()" (click)="download()">
+        Tải cầu nối Windows
+      </button>
+      <button hlmBtn type="button" variant="outline" [disabled]="busy()" (click)="rotateKey()">
+        {{ hasKey() ? 'Đổi mã thiết bị' : 'Tạo mã thiết bị' }}
+      </button>
+      <button
+        hlmBtn
+        type="button"
+        variant="outline"
+        [disabled]="busy() || !hasKey()"
+        (click)="testPrint()"
+      >
+        In thử
+      </button>
+    </div>
+    @if (deviceKey(); as key) {
+      <p>
+        Mã cơ sở: <code>{{ branchId() }}</code>
+      </p>
+      <p>
+        Mã thiết bị: <code>{{ key }}</code>
+      </p>
+      <p>Sao chép mã vào cầu nối. Sau khi rời trang, mã chỉ xem được bằng cách tạo mã mới.</p>
+    }
+  }
+}
+<p role="status">{{ feedback() }}</p>

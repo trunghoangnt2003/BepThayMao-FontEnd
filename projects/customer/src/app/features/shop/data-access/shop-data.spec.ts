@@ -125,3 +125,20 @@ describe('checkout steps', () => {
     expect(problemsForStep(problems, 0)).toEqual([]);
   });
 });
+
+it('keeps separate variants and charges addons per serving', () => {
+  sessionStorage.clear();
+  const cart = TestBed.inject(CartStore);
+  const main = { id: 'main', name: 'Xôi', price: 25000, category: 'XoiMan' } as const;
+  const egg = { dishId: 'egg', name: 'Trứng', price: 5000, quantity: 2 };
+  const meat = { dishId: 'meat', name: 'Chả', price: 10000, quantity: 1 };
+  cart.set(main, 1);
+  cart.set({ ...main, addons: [egg, meat] }, 2);
+  expect(cart.quantityOf(main.id, [meat, egg])).toBe(2);
+  cart.set({ ...main, addons: [meat, egg] }, 3);
+  expect(cart.lines()).toHaveLength(2);
+  expect(cart.count()).toBe(4);
+  expect(cart.total()).toBe(160000);
+  cart.set({ ...main, addons: [meat, egg] }, 0);
+  expect(cart.total()).toBe(25000);
+});

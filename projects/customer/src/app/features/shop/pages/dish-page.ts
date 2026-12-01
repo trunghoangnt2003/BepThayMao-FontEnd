@@ -4,7 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { MenuDishDetailDto, MenuDishDto } from '@bepthaymao/api-client';
 import { PageMeta } from '../../../shared/seo/page-meta';
 import { cartNotice } from '../data-access/cart-notice';
-import { CartStore, CATEGORY_LABELS, formatVnd, Loaded } from '../data-access/shop-data';
+import { CartAddon, CartStore, CATEGORY_LABELS, formatVnd, Loaded } from '../data-access/shop-data';
 import { DishThumb } from '../ui/shop-ui';
 import { DishCrumb, DishSuggestions } from '../ui/desktop-extras';
 
@@ -78,6 +78,25 @@ import { DishCrumb, DishSuggestions } from '../ui/desktop-extras';
           </ul>
           <p class="muted">Bạn chọn cơ sở ở bước đặt hàng.</p>
         </section>
+        @if (availableAddons().length) {
+          <fieldset class="dish-serving-addons">
+            <legend>Món kèm cho mỗi suất</legend>
+            @for (addon of availableAddons(); track addon.id) {
+              <label>
+                {{ addon.name }} ({{ formatVnd(addon.price) }})
+                <input
+                  #addonCount
+                  type="number"
+                  min="0"
+                  max="99"
+                  inputmode="numeric"
+                  [value]="addonQuantities().get(addon.id) ?? 0"
+                  (input)="setAddon(addon.id, addonCount.valueAsNumber)"
+                />
+              </label>
+            }
+          </fieldset>
+        }
         <div class="add">
           <!-- Bộ chọn số lượng cần JavaScript; không JS thì ẩn và mỗi lần bấm thêm một phần. -->
           <span class="stepper" role="group" [attr.aria-label]="'Số lượng ' + value.name">
@@ -109,7 +128,7 @@ import { DishCrumb, DishSuggestions } from '../ui/desktop-extras';
               class="btn btn--primary"
             >
               {{ added() ? 'Đã thêm vào giỏ' : 'Thêm vào giỏ' }}
-              <span class="num">{{ formatVnd(value.price * qty()) }}</span>
+              <span class="num">{{ formatVnd((value.price + addonPrice()) * qty()) }}</span>
             </button>
           </form>
         </div>
@@ -394,6 +413,37 @@ export class DishPage {
   private readonly location = inject(Location);
   private readonly document = inject(DOCUMENT);
   protected readonly formatVnd = formatVnd;
+  protected readonly addonQuantities = signal<ReadonlyMap<string, number>>(new Map());
+  protected readonly availableAddons = computed(() => {
+    const menu = this.menu();
+    const main = this.dish();
+    if (menu?.kind !== 'loaded' || main.kind !== 'loaded' || main.value.categoryInfo?.isAddon)
+      return [];
+    return menu.value.filter(
+      (dish) => dish.id !== main.value.id && dish.categoryInfo?.isAddon === true,
+    );
+  });
+  private readonly pickedAddons = computed<CartAddon[]>(() =>
+    this.availableAddons().flatMap((dish) => {
+      const quantity = this.addonQuantities().get(dish.id) ?? 0;
+      return quantity > 0
+        ? [{ dishId: dish.id, name: dish.name, price: dish.price, quantity }]
+        : [];
+    }),
+  );
+  protected readonly addonPrice = computed(() =>
+    this.pickedAddons().reduce((sum, addon) => sum + addon.price * addon.quantity, 0),
+  );
+
+  protected setAddon(id: string, quantity: number): void {
+    this.addonQuantities.update((values) => {
+      const next = new Map(values);
+      if (!Number.isFinite(quantity) || quantity < 1) next.delete(id);
+      else if (next.has(id) || next.size < 10) next.set(id, Math.min(99, Math.trunc(quantity)));
+      return next;
+    });
+  }
+
   protected readonly qty = signal(1);
   protected readonly added = signal(false);
   protected readonly notice = computed(() => {
@@ -449,7 +499,9 @@ export class DishPage {
   }
 
   protected add(value: MenuDishDetailDto): void {
-    this.cart.set(value, this.cart.quantityOf(value.id) + this.qty());
+    const addons = this.pickedAddons();
+    this.cart.set({ ...value, addons }, this.cart.quantityOf(value.id, addons) + this.qty());
+    this.addonQuantities.set(new Map());
     this.added.set(true);
     this.qty.set(1);
     setTimeout(() => {

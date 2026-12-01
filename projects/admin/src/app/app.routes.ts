@@ -1,7 +1,13 @@
 import { EnvironmentInjector, inject, runInInjectionContext } from '@angular/core';
 import { CanDeactivateFn, Routes } from '@angular/router';
 import type { HasUnsavedChanges } from './features/branches/pages/branch-edit/unsaved-changes.guard';
-import { authGuard, homeGuard, loginGuard, roleGuard } from './shared/auth/auth.guards';
+import {
+  authGuard,
+  homeGuard,
+  loginGuard,
+  permissionGuard,
+  roleGuard,
+} from './shared/auth/auth.guards';
 /**
  * Guard "rời trang khi chưa lưu" kéo theo dialog của CDK; nạp nó khi rời trang sửa cơ sở,
  * để bundle khởi tạo của admin không chứa dialog và forms.
@@ -41,6 +47,13 @@ export const routes: Routes = [
           import('./features/overview/pages/overview-page').then((m) => m.OverviewPage),
       },
       {
+        path: 'printers',
+        title: 'Máy in phiếu',
+        canActivate: [permissionGuard('branches.read', 'branches.manage')],
+        loadComponent: () =>
+          import('./features/shop-admin/pages/printer-page').then((m) => m.PrinterPage),
+      },
+      {
         path: 'branches/new',
         title: 'Tạo cơ sở mới',
         loadComponent: () =>
@@ -62,6 +75,13 @@ export const routes: Routes = [
         title: 'Đơn hàng',
         loadComponent: () =>
           import('./features/shop-admin/pages/orders-page').then((m) => m.OrdersPage),
+      },
+      {
+        path: 'kitchen',
+        title: 'Màn hình bếp',
+        canActivate: [permissionGuard('orders.read', 'orders.process')],
+        loadComponent: () =>
+          import('./features/shop-admin/pages/kitchen-page').then((m) => m.KitchenPage),
       },
       {
         path: 'stock',
@@ -123,7 +143,7 @@ export const routes: Routes = [
   },
   {
     path: 'manager',
-    canActivate: [authGuard, roleGuard('BranchManager')],
+    canActivate: [authGuard, roleGuard('BranchManager', 'BranchStaff')],
     children: [
       {
         path: 'overview',
@@ -136,6 +156,13 @@ export const routes: Routes = [
         title: 'Đơn hàng',
         loadComponent: () =>
           import('./features/shop-admin/pages/orders-page').then((m) => m.OrdersPage),
+      },
+      {
+        path: 'kitchen',
+        title: 'Màn hình bếp',
+        canActivate: [permissionGuard('orders.read', 'orders.process')],
+        loadComponent: () =>
+          import('./features/shop-admin/pages/kitchen-page').then((m) => m.KitchenPage),
       },
       {
         path: 'stock',

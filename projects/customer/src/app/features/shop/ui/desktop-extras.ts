@@ -1,7 +1,7 @@
 import { Component, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MenuDishDto } from '@bepthaymao/api-client';
-import { CartStore, formatVnd } from '../data-access/shop-data';
+import { cartLineKey, cartLineTotal, CartStore, formatVnd } from '../data-access/shop-data';
 import { FoodCard } from './food-card';
 import { DishThumb, QtyStepper } from './shop-ui';
 
@@ -253,10 +253,13 @@ export class CheckoutUpsell {
     <section class="box" aria-labelledby="side-h">
       <h2 id="side-h">Tổng đơn hàng</h2>
       <ul>
-        @for (line of cart.lines(); track line.dishId) {
+        @for (line of cart.lines(); track keyFor(line.dishId, line.addons)) {
           <li>
             <span>{{ line.name }} × {{ line.quantity }}</span>
-            <span class="num">{{ formatVnd(line.price * line.quantity) }}</span>
+            @for (addon of line.addons ?? []; track addon.dishId) {
+              <small>{{ addon.quantity }} × {{ addon.name }} mỗi suất</small>
+            }
+            <span class="num">{{ formatVnd(totalFor(line)) }}</span>
           </li>
         }
       </ul>
@@ -334,5 +337,7 @@ export class CheckoutUpsell {
 })
 export class CheckoutSummary {
   protected readonly cart = inject(CartStore);
+  protected readonly keyFor = cartLineKey;
+  protected readonly totalFor = cartLineTotal;
   protected readonly formatVnd = formatVnd;
 }

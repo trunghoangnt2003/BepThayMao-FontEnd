@@ -26,6 +26,8 @@ import type {
 import type {
   BranchDishDto,
   BranchSettingsRequest,
+  BulkAvailabilityRequest,
+  BulkAvailabilityResult,
   ChangeOrderStatusRequest,
   DishAvailabilityRequest,
   ListManagerDishesExportParams,
@@ -42,6 +44,9 @@ import type {
   PagedResultOfBranchDishDto,
   PagedResultOfOrderDto,
   PaymentView,
+  QueueReceiptRequest,
+  ReceiptLookupQr,
+  SetOrderInternalNoteRequest,
   Stream
 } from '../../models';
 
@@ -247,6 +252,46 @@ export class ManagerService {
     );
   }
 /**
+ * @summary Lưu ghi chú nội bộ của đơn
+ */
+ setManagerOrderInternalNote<TData = OrderDto>(orderId: string,
+    setOrderInternalNoteRequest: SetOrderInternalNoteRequest, options?: HttpClientBodyOptions): Observable<TData>;
+ setManagerOrderInternalNote<TData = OrderDto>(orderId: string,
+    setOrderInternalNoteRequest: SetOrderInternalNoteRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ setManagerOrderInternalNote<TData = OrderDto>(orderId: string,
+    setOrderInternalNoteRequest: SetOrderInternalNoteRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  setManagerOrderInternalNote<TData = OrderDto>(
+    orderId: string,
+    setOrderInternalNoteRequest: SetOrderInternalNoteRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.put<TData>(
+      `/api/v1/manager/orders/${orderId}/internal-note`,
+      setOrderInternalNoteRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.put<TData>(
+      `/api/v1/manager/orders/${orderId}/internal-note`,
+      setOrderInternalNoteRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.put<TData>(
+      `/api/v1/manager/orders/${orderId}/internal-note`,
+      setOrderInternalNoteRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
  * Như tổng quan của Owner, chỉ cơ sở trong claim.
  * @summary Tổng quan hôm nay của cơ sở mình
  */
@@ -350,6 +395,73 @@ export class ManagerService {
     ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
         params: filteredParams,}
+    );
+  }
+ queueManagerReceipt<TData = void>(orderId: string,
+    queueReceiptRequest: QueueReceiptRequest, options?: HttpClientBodyOptions): Observable<TData>;
+ queueManagerReceipt<TData = void>(orderId: string,
+    queueReceiptRequest: QueueReceiptRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ queueManagerReceipt<TData = void>(orderId: string,
+    queueReceiptRequest: QueueReceiptRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  queueManagerReceipt<TData = void>(
+    orderId: string,
+    queueReceiptRequest: QueueReceiptRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.post<TData>(
+      `/api/v1/manager/orders/${orderId}/print`,
+      queueReceiptRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.post<TData>(
+      `/api/v1/manager/orders/${orderId}/print`,
+      queueReceiptRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.post<TData>(
+      `/api/v1/manager/orders/${orderId}/print`,
+      queueReceiptRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+ getManagerReceiptLookup<TData = ReceiptLookupQr>(orderId: string, options?: HttpClientBodyOptions): Observable<TData>;
+ getManagerReceiptLookup<TData = ReceiptLookupQr>(orderId: string, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ getManagerReceiptLookup<TData = ReceiptLookupQr>(orderId: string, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  getManagerReceiptLookup<TData = ReceiptLookupQr>(
+    orderId: string, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.get<TData>(
+      `/api/v1/manager/orders/${orderId}/receipt-lookup`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get<TData>(
+      `/api/v1/manager/orders/${orderId}/receipt-lookup`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.get<TData>(
+      `/api/v1/manager/orders/${orderId}/receipt-lookup`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
     );
   }
 /**
@@ -648,13 +760,53 @@ export class ManagerService {
         params: filteredParams,}
     ) as Observable<TData>;
   }
+/**
+ * Như route Owner, cơ sở là cơ sở đang làm việc.
+ * @summary Bật/tắt còn món hàng loạt ở cơ sở mình
+ */
+ setManagerDishesAvailability<TData = BulkAvailabilityResult>(bulkAvailabilityRequest: BulkAvailabilityRequest, options?: HttpClientBodyOptions): Observable<TData>;
+ setManagerDishesAvailability<TData = BulkAvailabilityResult>(bulkAvailabilityRequest: BulkAvailabilityRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ setManagerDishesAvailability<TData = BulkAvailabilityResult>(bulkAvailabilityRequest: BulkAvailabilityRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  setManagerDishesAvailability<TData = BulkAvailabilityResult>(
+    bulkAvailabilityRequest: BulkAvailabilityRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.post<TData>(
+      `/api/v1/manager/dishes/availability`,
+      bulkAvailabilityRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.post<TData>(
+      `/api/v1/manager/dishes/availability`,
+      bulkAvailabilityRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.post<TData>(
+      `/api/v1/manager/dishes/availability`,
+      bulkAvailabilityRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
 };
 
 export type ListManagerOrdersClientResult = NonNullable<OrderDto[]>
 export type ChangeOrderStatusClientResult = NonNullable<OrderDto>
+export type SetManagerOrderInternalNoteClientResult = NonNullable<OrderDto>
 export type GetManagerOverviewClientResult = NonNullable<OverviewDto>
 export type ListManagerPaymentsClientResult = NonNullable<PaymentView[]>
 export type ListManagerNotificationsClientResult = NonNullable<NotificationDto[]>
+export type QueueManagerReceiptClientResult = NonNullable<void>
+export type GetManagerReceiptLookupClientResult = NonNullable<ReceiptLookupQr>
 export type GetManagerBranchSettingsClientResult = NonNullable<ManagerBranchView>
 export type UpdateManagerBranchSettingsClientResult = NonNullable<ManagerBranchView>
 export type ListManagerDishesClientResult = NonNullable<BranchDishDto[]>
@@ -663,3 +815,4 @@ export type ListManagerOrdersPageClientResult = NonNullable<PagedResultOfOrderDt
 export type ListManagerOrdersExportClientResult = NonNullable<Stream>
 export type ListManagerDishesPageClientResult = NonNullable<PagedResultOfBranchDishDto>
 export type ListManagerDishesExportClientResult = NonNullable<Stream>
+export type SetManagerDishesAvailabilityClientResult = NonNullable<BulkAvailabilityResult>

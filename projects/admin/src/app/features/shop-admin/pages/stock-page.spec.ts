@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { BranchDishDto } from '@bepthaymao/api-client';
+import { AccessTokenStore } from '@bepthaymao/core';
 import { of } from 'rxjs';
 import { ShopAdminService } from '../data-access/shop-admin.service';
 import { StockPage } from './stock-page';
@@ -24,8 +25,9 @@ function setup(isOwner: boolean) {
         { id: 'b-1', name: 'Cầu Giấy' },
         { id: 'b-2', name: 'Đống Đa' },
       ]),
-    categories: () => of([dish.categoryInfo]),
+    stockCategories: () => of([dish.categoryInfo]),
     stockPage: vi.fn(() => of({ items: [dish], page: 1, pageSize: 20, totalCount: 1 })),
+    setBulkAvailability: vi.fn(() => of({ changed: 1, reenableAt: null })),
     stockExport: vi.fn(() => of(new Blob())),
     setAvailability: vi.fn(() => of({ ...dish, isAvailable: false })),
   };
@@ -34,6 +36,12 @@ function setup(isOwner: boolean) {
       provideRouter([{ path: '**', component: StockPage }]),
       { provide: ShopAdminService, useValue: service },
     ],
+  });
+  TestBed.inject(AccessTokenStore).set({
+    identifier: 'staff',
+    role: isOwner ? 'Owner' : 'BranchManager',
+    accessToken: 't',
+    access: { isAdmin: isOwner, permissions: ['stock.update'] },
   });
   return service;
 }
@@ -56,6 +64,24 @@ describe('StockPage', () => {
       'b-2',
       expect.objectContaining({ isAvailable: false }),
     );
+  });
+
+  it('sends bulk availability to the selected owner branch and reloads the list', async () => {
+    const service = setup(true);
+    const { fixture, html } = await mount();
+    const button = [...html.querySelectorAll('button')].find(
+      (item) => item.textContent.trim() === 'Tắt món',
+    );
+    expect(button).toBeDefined();
+    button?.click();
+    await fixture.whenStable();
+    expect(service.setBulkAvailability).toHaveBeenCalledWith('b-1', {
+      isAvailable: false,
+      categoryId: null,
+      reenable: 'None',
+      reenableAt: null,
+    });
+    expect(service.stockPage).toHaveBeenCalledTimes(2);
   });
 
   it('manager pages own branch stock and toggles a dish in place', async () => {

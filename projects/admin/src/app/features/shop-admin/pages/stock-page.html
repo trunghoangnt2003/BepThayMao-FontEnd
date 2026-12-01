@@ -5,7 +5,51 @@
   </div>
 </div>
 
-<p class="visually-hidden" role="status">{{ message() }}</p>
+@if (canUpdate()) {
+  <fieldset class="form" [disabled]="bulkBusy() || !!busy() || (service.isOwner() && !branchId())">
+    <legend>Cập nhật hàng loạt</legend>
+    <label class="list-filter">
+      Phạm vi
+      <btm-select
+        inputId="bulk-category"
+        [value]="bulkCategory()"
+        (valueChange)="bulkCategory.set($event)"
+      >
+        <btm-option value="">Tất cả món tại cơ sở</btm-option>
+        @for (item of categories(); track item.id) {
+          <btm-option [value]="item.id">{{ item.name }}</btm-option>
+        }
+      </btm-select>
+    </label>
+    <label class="list-filter">
+      Khi tắt món, tự bật lại
+      <btm-select inputId="bulk-schedule" [value]="schedule()" (valueChange)="setSchedule($event)">
+        <btm-option value="None">Không tự bật</btm-option>
+        <btm-option value="NextOpening">Giờ mở cửa kế tiếp</btm-option>
+        <btm-option value="At">Chọn ngày giờ</btm-option>
+      </btm-select>
+    </label>
+    @if (schedule() === 'At') {
+      <label class="list-filter">
+        Ngày giờ bật lại (giờ Việt Nam)
+        <input
+          type="datetime-local"
+          #scheduled
+          [value]="scheduleTime()"
+          (change)="scheduleTime.set(scheduled.value)"
+        />
+      </label>
+    }
+    <div class="head__actions">
+      <button hlmBtn variant="outline" type="button" (click)="updateBulk(true)">Bật món</button>
+      <button hlmBtn type="button" (click)="updateBulk(false)">Tắt món</button>
+    </div>
+    @if (scheduleError()) {
+      <p role="alert">{{ scheduleError() }}</p>
+    }
+  </fieldset>
+}
+<p role="status">{{ message() }}</p>
 
 <adm-data-list
   [list]="list"
@@ -71,12 +115,17 @@
               role="switch"
               [attr.aria-checked]="dish.isAvailable"
               [attr.aria-label]="dish.name + ' còn món'"
-              [disabled]="busy() === dish.dishId"
+              [disabled]="!canUpdate() || !!busy() || bulkBusy()"
               (click)="toggle(dish)"
             >
               <span class="track" aria-hidden="true"></span>
               <span>{{ dish.isAvailable ? 'Còn món' : 'Hết món' }}</span>
             </button>
+            @if (dish.reenableAt) {
+              <span class="meta"
+                >Tự bật {{ dish.reenableAt | date: 'dd/MM/yyyy HH:mm' : '+0700' }}</span
+              >
+            }
           </td>
         </tr>
       }

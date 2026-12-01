@@ -51,4 +51,6 @@ export interface OrderDto {
   cancelReasonCode?: null | CancelReasonCode;
   /** @nullable */
   cancelReason?: string | null;
+  /** @nullable */
+  internalNote?: string | null;
 }

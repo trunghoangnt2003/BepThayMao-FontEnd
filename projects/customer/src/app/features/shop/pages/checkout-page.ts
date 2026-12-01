@@ -29,7 +29,7 @@ import { cartNotice } from '../data-access/cart-notice';
 import { CheckoutFormContext, isCheckoutContext } from '../data-access/checkout-context';
 import { OrderApi, unavailableDishIds } from '../data-access/order-api';
 import { isUuid } from '../data-access/shop-cookies';
-import { CartStore, formatVnd, Loaded } from '../data-access/shop-data';
+import { cartLineKey, CartStore, formatVnd, Loaded } from '../data-access/shop-data';
 import { CheckoutNojsForm } from '../ui/checkout-nojs-form';
 import { StepProgress } from '../ui/step-progress';
 import { KitchenLoader } from '../../../shared/loader/kitchen-loader';
@@ -83,6 +83,7 @@ function isLoadedOptions(value: unknown): value is Loaded<BranchOptionDto[]> {
   styleUrl: './checkout-page.css',
 })
 export class CheckoutPage {
+  protected readonly keyFor = cartLineKey;
   protected readonly cart = inject(CartStore);
   /** Thực đơn chung (resolver `menu`): gợi ý "Ăn thêm cho đủ vị" (nhóm ăn kèm) ở bước giỏ trên máy tính; lỗi thì không gợi ý. */
   readonly menu = input<Loaded<readonly MenuDishDto[]>>();
@@ -153,7 +154,11 @@ export class CheckoutPage {
   protected readonly missingNames = computed(() =>
     this.cart
       .lines()
-      .filter((line) => this.missingIds().has(line.dishId))
+      .filter(
+        (line) =>
+          this.missingIds().has(line.dishId) ||
+          (line.addons ?? []).some((addon) => this.missingIds().has(addon.dishId)),
+      )
       .map((line) => line.name),
   );
 
@@ -175,7 +180,13 @@ export class CheckoutPage {
       this.unavailable.set([]);
     });
     effect((onCleanup) => {
-      const dishIds = this.cart.lines().map((line) => line.dishId);
+      const dishIds = [
+        ...new Set(
+          this.cart
+            .lines()
+            .flatMap((line) => [line.dishId, ...(line.addons ?? []).map((addon) => addon.dishId)]),
+        ),
+      ];
       const location = this.location();
       if (this.browser && dishIds.length > 0) {
         const request = this.loadOptions(dishIds, location);
@@ -307,9 +318,13 @@ export class CheckoutPage {
           deliveryLng: this.location()?.lng ?? null,
           note: value.note.trim() || null,
           nextDayAcknowledged: value.acknowledged,
-          items: this.cart
-            .lines()
-            .map((line) => ({ dishId: line.dishId, quantity: line.quantity })),
+          items: this.cart.lines().map((line) => ({
+            dishId: line.dishId,
+            quantity: line.quantity,
+            ...(line.addons?.length
+              ? { addons: line.addons.map(({ dishId, quantity }) => ({ dishId, quantity })) }
+              : {}),
+          })),
         },
         this.idempotencyKey,
       )
