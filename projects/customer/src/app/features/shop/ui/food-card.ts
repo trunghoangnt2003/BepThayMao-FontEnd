@@ -24,9 +24,6 @@ import { DishThumb } from './shop-ui';
       <h3>
         <a [routerLink]="['/mon', d.id]">{{ d.name }}</a>
       </h3>
-      @if (d.unavailableBranchIds.length > 0) {
-        <span class="pill num">Hết ở {{ d.unavailableBranchIds.length }} cơ sở</span>
-      }
       @if (d.description) {
         <p class="fdesc">{{ d.description }}</p>
       }
@@ -45,6 +42,9 @@ import { DishThumb } from './shop-ui';
           </svg>
         </button>
       </form>
+      @if (d.unavailableBranchIds.length > 0) {
+        <span class="pill num">Hết ở {{ d.unavailableBranchIds.length }} cơ sở</span>
+      }
     </div>
   `,
   styles: `

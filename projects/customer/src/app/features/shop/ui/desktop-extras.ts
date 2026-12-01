@@ -6,7 +6,7 @@ import { FoodCard } from './food-card';
 import { DishThumb, QtyStepper } from './shop-ui';
 
 /**
- * Các khối chỉ có trên máy tính (bản A, từ 64rem). Điện thoại ẩn hẳn (display: none) nên bố cục cũ giữ nguyên.
+ * Các khối gợi ý bổ sung (món khác, ăn thêm cho đủ vị, tóm tắt đơn) đáp ứng cả điện thoại lẫn máy tính.
  * Tách khỏi trang để mỗi trang không vượt ngân sách CSS component.
  */
 
@@ -84,12 +84,14 @@ export class DishCrumb {
   host: { role: 'region', 'aria-labelledby': 'more-h' },
   styles: `
     :host {
-      display: none;
+      display: block;
+      margin-top: var(--space-lg);
+      padding-inline: var(--gutter, 16px);
     }
     @media (min-width: 64rem) {
       :host {
-        display: block;
         margin-top: 56px;
+        padding-inline: 0;
       }
     }
     .head {
@@ -101,7 +103,7 @@ export class DishCrumb {
     h2 {
       margin: 0;
       color: var(--fd-red);
-      font: 700 26px/1.2 var(--font-food-heading);
+      font: 700 clamp(1.25rem, 3vw, 1.625rem) / 1.2 var(--font-food-heading);
       white-space: nowrap;
     }
     .line {
@@ -113,11 +115,23 @@ export class DishCrumb {
     }
     ul {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 18px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
       margin: 0;
       padding: 0;
       list-style: none;
+    }
+    @media (min-width: 40rem) {
+      ul {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+      }
+    }
+    @media (min-width: 64rem) {
+      ul {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 18px;
+      }
     }
     li {
       display: grid;
@@ -155,22 +169,22 @@ export class DishSuggestions {
   host: { role: 'region', 'aria-labelledby': 'upsell-h' },
   styles: `
     :host {
-      display: none;
+      display: block;
+      min-width: 0;
+      padding: var(--space-md);
+      border-radius: var(--radius-panel);
+      background: var(--cocoa);
+      color: var(--on-cocoa);
     }
     @media (min-width: 64rem) {
       :host {
-        display: block;
-        min-width: 0;
         padding: var(--space-lg);
-        border-radius: var(--radius-panel);
-        background: var(--cocoa);
-        color: var(--on-cocoa);
       }
     }
     h2 {
       margin: 0 0 var(--space-md);
       color: var(--gold);
-      font: 700 1.625rem/1.2 var(--font-food-heading);
+      font: 700 clamp(1.25rem, 3vw, 1.625rem) / 1.2 var(--font-food-heading);
     }
     ul {
       display: flex;
@@ -184,10 +198,15 @@ export class DishSuggestions {
     li {
       position: relative;
       flex: none;
-      width: 180px;
+      width: 156px;
       overflow: hidden;
       border-radius: var(--radius-card);
       scroll-snap-align: start;
+    }
+    @media (min-width: 64rem) {
+      li {
+        width: 180px;
+      }
     }
     cus-dish-thumb {
       width: 100%;

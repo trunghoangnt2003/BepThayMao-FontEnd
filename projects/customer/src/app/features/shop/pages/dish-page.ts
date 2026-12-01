@@ -123,7 +123,6 @@ import { DishCrumb, DishSuggestions } from '../ui/desktop-extras';
     :host {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
-      gap: 0;
     }
     /* Nút quay lại cố định dưới header, luôn thấy khi cuộn; dock cao 0 nên không đẩy bố cục. */
     .back-dock {
@@ -140,7 +139,6 @@ import { DishCrumb, DishSuggestions } from '../ui/desktop-extras';
       align-items: center;
       gap: 4px;
       min-height: 44px;
-      font: inherit;
       font-size: var(--text-sm);
       font-weight: var(--weight-strong);
       border-radius: var(--radius-pill);
@@ -172,7 +170,6 @@ import { DishCrumb, DishSuggestions } from '../ui/desktop-extras';
       top: var(--space-sm);
       left: var(--space-sm);
       padding: 0 16px 0 10px;
-      border: 0;
       background: oklch(22% 0.03 50 / 0.6);
       color: var(--on-cocoa);
       backdrop-filter: blur(8px);
@@ -227,7 +224,6 @@ import { DishCrumb, DishSuggestions } from '../ui/desktop-extras';
       font-size: var(--text-sm);
     }
     .branches {
-      margin: 0;
       padding: 0;
       list-style: none;
     }
@@ -262,7 +258,6 @@ import { DishCrumb, DishSuggestions } from '../ui/desktop-extras';
       display: flex;
       flex: 1;
       min-width: 0;
-      margin: 0;
     }
     .add .btn {
       flex: 1;
@@ -295,7 +290,7 @@ import { DishCrumb, DishSuggestions } from '../ui/desktop-extras';
       height: 48px;
       border: 0;
       border-radius: var(--radius-pill);
-      background: transparent;
+      background: none;
       color: var(--color-ink);
       font-size: var(--text-lg);
       cursor: pointer;
@@ -334,7 +329,6 @@ import { DishCrumb, DishSuggestions } from '../ui/desktop-extras';
       .hero {
         grid-column: 1;
         grid-row: 1;
-        position: relative;
         margin-top: 56px;
         max-width: none;
       }
@@ -345,7 +339,7 @@ import { DishCrumb, DishSuggestions } from '../ui/desktop-extras';
         margin-top: 56px;
         padding: 8px 0 0;
         border-radius: 0;
-        background: transparent;
+        background: none;
       }
       .title h1 {
         color: var(--fd-red);

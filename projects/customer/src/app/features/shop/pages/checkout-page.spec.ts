@@ -221,6 +221,19 @@ describe('CheckoutPage idempotency', () => {
   });
 });
 
+const menuDish = (id: string, name: string, extra: Partial<MenuDishDto> = {}): MenuDishDto => ({
+  id,
+  name,
+  description: null,
+  price: 20000,
+  imageUrl: null,
+  category: 'Chay',
+  isFeatured: false,
+  orderCount: 0,
+  unavailableBranchIds: [],
+  ...extra,
+});
+
 describe('CheckoutPage desktop (bản A)', () => {
   beforeEach(setup);
 
@@ -253,28 +266,49 @@ describe('CheckoutPage desktop (bản A)', () => {
     ).toEqual(['d2']);
   });
 
-  it('suggests menu dishes that are not in the cart yet on the cart step', async () => {
+  it('suggests only addon-category dishes that are not in the cart yet on the cart step', async () => {
     const { fixture, html } = await render();
     expect(html.querySelector('cus-checkout-upsell')).toBeNull();
-    const dish = (id: string, name: string): MenuDishDto => ({
-      id,
-      name,
-      description: null,
-      price: 20000,
-      imageUrl: null,
-      category: 'Chay',
-      isFeatured: false,
-      orderCount: 0,
-      unavailableBranchIds: [],
-    });
+    const reg = { id: 'c-reg', name: 'Chay', isAddon: false, sortOrder: 2, isActive: true };
+    const addon = { id: 'c-addon', name: 'Đồ ăn kèm', isAddon: true, sortOrder: 3, isActive: true };
     fixture.componentRef.setInput('menu', {
       kind: 'loaded',
-      value: [dish('d1', 'Xôi xéo'), dish('d9', 'Xôi đỗ đen')],
+      value: [
+        menuDish('d1', 'Xôi xéo', { imageUrl: '/images/mon/xoi-ga-bat.jpg', categoryInfo: reg }),
+        menuDish('d9', 'Xôi đỗ đen', { categoryInfo: reg }),
+        menuDish('d10', 'Trứng ốp', { imageUrl: '/media/mon/trung.webp', categoryInfo: addon }),
+        menuDish('d11', 'Chả lụa', { categoryInfo: addon }),
+      ],
     });
     await fixture.whenStable();
     const names = Array.from(html.querySelectorAll('cus-checkout-upsell strong')).map((item) =>
       item.textContent.trim(),
     );
-    expect(names).toEqual(['Xôi đỗ đen']);
+    expect(names).toEqual(['Trứng ốp', 'Chả lụa']);
+    expect(html.querySelector('cus-checkout-lines img')?.getAttribute('src')).toBe(
+      '/images/mon/xoi-ga-bat.webp',
+    );
+  });
+});
+
+describe('CheckoutPage cart images', () => {
+  beforeEach(setup);
+
+  it('shows dish image stored in CartStore even before menu resolves', async () => {
+    sessionStorage.clear();
+    TestBed.inject(CartStore).set(
+      {
+        id: 'd-img',
+        name: 'Xôi gà xé',
+        price: 40000,
+        category: 'XoiMan',
+        imageUrl: '/images/mon/xoi-ga-bat.jpg',
+      },
+      1,
+    );
+    const { html } = await render();
+    expect(html.querySelector('cus-checkout-lines img')?.getAttribute('src')).toBe(
+      '/images/mon/xoi-ga-bat.webp',
+    );
   });
 });

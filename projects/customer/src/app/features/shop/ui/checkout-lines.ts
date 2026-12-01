@@ -1,5 +1,13 @@
-import { Component, inject } from '@angular/core';
-import { CartStore, formatVnd } from '../data-access/shop-data';
+import { Component, computed, inject, input } from '@angular/core';
+import { MenuDishDto } from '@bepthaymao/api-client';
+import {
+  CartDishInput,
+  CartLine,
+  cartLineDish,
+  CartStore,
+  dishImageIndex,
+  formatVnd,
+} from '../data-access/shop-data';
 import { DishThumb, QtyStepper } from './shop-ui';
 
 /**
@@ -12,8 +20,13 @@ import { DishThumb, QtyStepper } from './shop-ui';
   template: `
     <ul>
       @for (line of cart.lines(); track line.dishId) {
+        @let dish = dishOf(line);
         <li>
-          <cus-dish-thumb [name]="line.name" [category]="line.category" />
+          <cus-dish-thumb
+            [name]="dish.name"
+            [category]="dish.category"
+            [imageUrl]="dish.imageUrl"
+          />
           <div class="text">
             <span class="name">{{ line.name }}</span>
             <span class="price num">{{ formatVnd(line.price * line.quantity) }}</span>
@@ -26,14 +39,7 @@ import { DishThumb, QtyStepper } from './shop-ui';
               Xóa
             </button>
           </div>
-          <cus-qty-stepper
-            [dish]="{
-              id: line.dishId,
-              name: line.name,
-              price: line.price,
-              category: line.category,
-            }"
-          />
+          <cus-qty-stepper [dish]="dish" />
         </li>
       }
     </ul>
@@ -119,5 +125,11 @@ import { DishThumb, QtyStepper } from './shop-ui';
 })
 export class CheckoutLines {
   protected readonly cart = inject(CartStore);
+  readonly dishes = input<readonly MenuDishDto[]>([]);
+  private readonly images = computed(() => dishImageIndex(this.dishes()));
   protected readonly formatVnd = formatVnd;
+
+  protected dishOf(line: CartLine): CartDishInput {
+    return cartLineDish(line, this.images());
+  }
 }

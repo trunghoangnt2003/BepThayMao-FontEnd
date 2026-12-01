@@ -77,7 +77,32 @@ export interface CartLine {
   readonly name: string;
   readonly price: number;
   readonly category: DishCategory;
+  readonly imageUrl?: string | null;
   readonly quantity: number;
+}
+
+export type CartDishInput = Pick<MenuDishDto, 'id' | 'name' | 'price' | 'category'> & {
+  readonly imageUrl?: string | null;
+};
+
+export function dishImageIndex(dishes: readonly MenuDishDto[]): ReadonlyMap<string, string | null> {
+  return new Map(dishes.map((dish) => [dish.id, dish.imageUrl]));
+}
+
+export function cartLineDish(
+  line: CartLine,
+  images: ReadonlyMap<string, string | null>,
+): CartDishInput {
+  const imageUrl = images.has(line.dishId)
+    ? (images.get(line.dishId) ?? null)
+    : (line.imageUrl ?? null);
+  return {
+    id: line.dishId,
+    name: line.name,
+    price: line.price,
+    category: line.category,
+    imageUrl,
+  };
 }
 
 const CART_KEY = 'btm.cart';
@@ -101,8 +126,10 @@ export class CartStore {
     return this.state().find((line) => line.dishId === dishId)?.quantity ?? 0;
   }
 
-  set(dish: Pick<MenuDishDto, 'id' | 'name' | 'price' | 'category'>, quantity: number): void {
+  set(dish: CartDishInput, quantity: number): void {
     const clamped = Math.max(0, Math.min(99, Math.trunc(quantity)));
+    const existing = this.state().find((line) => line.dishId === dish.id);
+    const imageUrl = dish.imageUrl !== undefined ? dish.imageUrl : (existing?.imageUrl ?? null);
     const others = this.state().filter((line) => line.dishId !== dish.id);
     const next =
       clamped === 0
@@ -114,6 +141,7 @@ export class CartStore {
               name: dish.name,
               price: dish.price,
               category: dish.category,
+              imageUrl,
               quantity: clamped,
             },
           ];

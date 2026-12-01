@@ -45,6 +45,22 @@ describe('CartStore', () => {
     expect(cart.phoneFor('BTM7K3F2P')).toBe('0901234567');
     expect(cart.phoneFor('BTMNOPE00')).toBeNull();
   });
+
+  it('stores dish imageUrl and preserves it when updating quantity without imageUrl', () => {
+    const cart = TestBed.inject(CartStore);
+    cart.set(
+      {
+        id: 'd1',
+        name: 'Xôi gà xé',
+        price: 40000,
+        category: 'XoiMan',
+        imageUrl: '/images/mon/xoi-ga-bat.jpg',
+      },
+      1,
+    );
+    cart.set({ id: 'd1', name: 'Xôi gà xé', price: 40000, category: 'XoiMan' }, 2);
+    expect(cart.lines()[0]?.imageUrl).toBe('/images/mon/xoi-ga-bat.jpg');
+  });
 });
 
 describe('checkoutProblems', () => {
