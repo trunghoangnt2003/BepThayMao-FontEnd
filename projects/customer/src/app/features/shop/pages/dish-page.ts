@@ -129,9 +129,6 @@ import { DishCrumb, DishSuggestions } from '../ui/desktop-extras';
       position: sticky;
       z-index: 45;
       top: var(--header-h, 70px);
-      justify-self: center;
-      width: 100%;
-      max-width: 28rem;
       height: 0;
     }
     .back {
@@ -143,7 +140,6 @@ import { DishCrumb, DishSuggestions } from '../ui/desktop-extras';
       font-weight: var(--weight-strong);
       border-radius: var(--radius-pill);
       text-decoration: none;
-      cursor: pointer;
     }
     .back:focus-visible {
       outline: 3px solid var(--color-focus);
@@ -158,6 +154,9 @@ import { DishCrumb, DishSuggestions } from '../ui/desktop-extras';
     }
     .hero {
       position: relative;
+    }
+    .hero,
+    .back-dock {
       max-width: 28rem;
       width: 100%;
       justify-self: center;
@@ -256,12 +255,13 @@ import { DishCrumb, DishSuggestions } from '../ui/desktop-extras';
     }
     .add-form {
       display: flex;
+    }
+    .add-form,
+    .add .btn {
       flex: 1;
       min-width: 0;
     }
     .add .btn {
-      flex: 1;
-      min-width: 0;
       padding-inline: var(--space-md);
       font-size: 0.9375rem;
     }
@@ -299,6 +299,17 @@ import { DishCrumb, DishSuggestions } from '../ui/desktop-extras';
       opacity: 0.4;
       cursor: not-allowed;
     }
+    @media (max-width: 63.999rem) {
+      :host {
+        padding-bottom: 7rem;
+      }
+      .add {
+        position: fixed;
+        inset-inline: var(--gutter);
+        bottom: calc(max(var(--bnav-h), env(safe-area-inset-bottom, 0px)) + var(--space-sm));
+        z-index: var(--z-sticky);
+      }
+    }
     /* Bản A máy tính: đường dẫn, ảnh lớn trái, thông tin và nút thêm phải, "Món khác" bên dưới. */
     @media (min-width: 64rem) {
       :host {
@@ -317,40 +328,35 @@ import { DishCrumb, DishSuggestions } from '../ui/desktop-extras';
         height: 0;
         margin: 0;
       }
-      cus-dish-crumb nav {
-        width: fit-content;
-        max-width: 100%;
-        padding: 12px 16px 12px 0;
-        background: var(--color-paper);
-      }
       .back-dock {
         display: none;
       }
-      .hero {
-        grid-column: 1;
+      .hero,
+      .body {
         grid-row: 1;
         margin-top: 56px;
         max-width: none;
       }
+      .hero {
+        grid-column: 1;
+      }
       .body {
         grid-column: 2;
-        grid-row: 1;
-        max-width: none;
-        margin-top: 56px;
         padding: 8px 0 0;
         border-radius: 0;
         background: none;
       }
-      .title h1 {
+      .title h1,
+      .price {
         color: var(--fd-red);
+      }
+      .title h1 {
         font: 700 2.75rem/1.1 var(--font-food-heading);
       }
       .price {
-        color: var(--fd-red);
         font: 700 2rem/1 var(--font-food-heading);
       }
       .add {
-        position: static;
         padding: var(--space-md);
         border-radius: var(--radius-panel);
         box-shadow: var(--fd-shadow);
