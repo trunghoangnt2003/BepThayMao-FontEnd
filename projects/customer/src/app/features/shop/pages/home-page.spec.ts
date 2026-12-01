@@ -32,7 +32,7 @@ const menu = [
 const banners: ShopContentDto['banners'] = [
   {
     id: 'n1',
-    title: 'Bếp Thầy Mão',
+    title: 'Bếp Thầy Mao',
     body: 'Xôi nóng',
     imageUrl: '/images/mon/xoi-ga-hop.jpg',
     linkDishId: null,

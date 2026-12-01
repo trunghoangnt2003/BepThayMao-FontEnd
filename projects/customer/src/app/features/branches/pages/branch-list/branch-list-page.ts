@@ -16,7 +16,7 @@ export class BranchListPage {
   constructor() {
     inject(PageMeta).set({
       title: 'Các cơ sở',
-      description: 'Danh sách cơ sở của Bếp Thầy Mão: địa chỉ, số điện thoại và giờ nhận đơn.',
+      description: 'Danh sách cơ sở của Bếp Thầy Mao: địa chỉ, số điện thoại và giờ nhận đơn.',
       path: '/co-so',
     });
   }

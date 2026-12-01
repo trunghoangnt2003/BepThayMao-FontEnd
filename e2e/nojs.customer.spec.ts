@@ -8,7 +8,7 @@ test('directory contains real HTML without JavaScript', async ({ page }) => {
   if (!Array.isArray(branches)) throw new Error('API branches kh?ng tr? danh s?ch');
   await expect(page.locator('article')).toHaveCount(branches.length);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/co-so$/);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Các cơ sở của Bếp Thầy Mão');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Các cơ sở của Bếp Thầy Mao');
   await expect(page.locator('a[href="tel:+842800000001"]')).toBeVisible();
 });
 test('404 and skip link work without JavaScript', async ({ page }) => {

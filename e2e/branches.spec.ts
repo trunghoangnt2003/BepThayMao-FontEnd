@@ -18,7 +18,7 @@ test('branch data and accessibility @a11y', async ({ page }, info) => {
     const branches: unknown = await response.json();
     if (!Array.isArray(branches)) throw new Error('API branches kh?ng tr? danh s?ch');
     await expect(page.locator('article')).toHaveCount(branches.length);
-    await expect(page).toHaveTitle('Bếp Thầy Mão | Các cơ sở');
+    await expect(page).toHaveTitle('Bếp Thầy Mao | Các cơ sở');
     await expect(page.locator('a[href="tel:+842800000001"]')).toBeVisible();
     expect(browserRequests).toEqual([]);
   } else {
@@ -28,7 +28,7 @@ test('branch data and accessibility @a11y', async ({ page }, info) => {
     await expect(page.getByRole('link', { name: 'Cơ sở Mẫu 1', exact: true })).toBeVisible();
     await expect(page.getByText('Đang nhận đơn').first()).toBeVisible();
     await expect(page.getByText('Đã tắt').first()).toBeVisible();
-    await expect(page).toHaveTitle('Quản trị Bếp Thầy Mão | Danh sách cơ sở');
+    await expect(page).toHaveTitle('Quản trị Bếp Thầy Mao | Danh sách cơ sở');
   }
   await expectNoA11yViolations(page);
 });

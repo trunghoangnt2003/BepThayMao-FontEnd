@@ -28,6 +28,16 @@ describe('KitchenLoader', () => {
     fixture.destroy();
     vi.useRealTimers();
   });
+
+  it('draws the cloud as decoration hidden from screen readers', () => {
+    const fixture = TestBed.createComponent(KitchenLoader);
+    fixture.detectChanges();
+    const svg = (fixture.nativeElement as HTMLElement).querySelector('svg');
+    expect(svg?.getAttribute('aria-hidden')).toBe('true');
+    expect(svg?.querySelectorAll('.curls path')).toHaveLength(6);
+    expect(svg?.querySelector('.tail')).not.toBeNull();
+    fixture.destroy();
+  });
 });
 
 describe('RouteLoader', () => {

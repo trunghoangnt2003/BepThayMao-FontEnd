@@ -74,7 +74,7 @@ export class PolicyPage {
     effect(() => {
       const state = this.policy();
       const title = state?.kind === 'loaded' ? state.value.title : 'Chính sách';
-      this.meta.set({ title, description: `${title} của Bếp Thầy Mão.`, path: '/chinh-sach' });
+      this.meta.set({ title, description: `${title} của Bếp Thầy Mao.`, path: '/chinh-sach' });
     });
   }
 }
