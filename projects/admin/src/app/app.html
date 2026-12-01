@@ -20,8 +20,13 @@
   @if (staffSession(); as session) {
     <aside id="side" class="side" aria-label="Thanh điều hướng quản trị">
       <span class="brand"
-        ><span class="brand__mark" aria-hidden="true">BTM</span
-        ><span class="brand__text"
+        ><img
+          class="brand__logo"
+          src="images/logo-bep-thay-mao.webp"
+          alt=""
+          width="44"
+          height="33"
+        /><span class="brand__text"
           ><b class="brand__name">Bếp Thầy Mão</b><small>{{ roleLabel(session.role) }}</small></span
         ></span
       >
@@ -74,6 +79,17 @@
           }
         </nav>
         <div class="top__right">
+          <button
+            class="iconbtn theme-toggle"
+            type="button"
+            [attr.aria-label]="
+              theme.dark() ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'
+            "
+            [attr.aria-pressed]="theme.dark()"
+            (click)="theme.toggle()"
+          >
+            <adm-line-icon [name]="theme.dark() ? 'sun' : 'moon'" />
+          </button>
           <!-- Chuông kéo theo popover và overlay của CDK: nạp chậm để giữ bundle khởi tạo trong ngân sách. -->
           @defer (on idle) {
             <adm-alerts-bell />
@@ -106,8 +122,13 @@
     >
       <div class="sheet__head">
         <span class="brand"
-          ><span class="brand__mark" aria-hidden="true">BTM</span
-          ><b class="brand__name">Bếp Thầy Mão</b></span
+          ><img
+            class="brand__logo"
+            src="images/logo-bep-thay-mao.webp"
+            alt=""
+            width="44"
+            height="33"
+          /><b class="brand__name">Bếp Thầy Mão</b></span
         >
         <button class="iconbtn" type="button" aria-label="Đóng điều hướng" (click)="closeSheet()">
           <adm-line-icon name="close" />

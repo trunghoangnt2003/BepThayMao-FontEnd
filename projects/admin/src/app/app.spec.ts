@@ -153,9 +153,13 @@ describe('App toaster', () => {
       providers: appProviders(),
     }).compileComponents();
     const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
     const html = fixture.nativeElement as HTMLElement;
-    expect(html.querySelectorAll('hlm-toaster [aria-live="polite"]')).toHaveLength(1);
+    // Toaster nằm trong @defer (on idle): chờ tới khi khối nạp chậm hiện ra.
+    await vi.waitFor(async () => {
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(html.querySelectorAll('hlm-toaster [aria-live="polite"]')).toHaveLength(1);
+    });
   });
 });
 

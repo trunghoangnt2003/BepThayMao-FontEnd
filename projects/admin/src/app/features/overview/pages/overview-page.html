@@ -7,17 +7,12 @@
   <div actions class="tools">
     @if (admin.isOwner()) {
       <label class="visually-hidden" for="ov-branch">Cơ sở</label>
-      <select
-        id="ov-branch"
-        class="field__input select"
-        [value]="branchId()"
-        (change)="selectBranch($any($event.target).value)"
-      >
-        <option value="">Tất cả cơ sở</option>
+      <btm-select inputId="ov-branch" [value]="branchId()" (valueChange)="selectBranch($event)">
+        <btm-option value="">Tất cả cơ sở</btm-option>
         @for (branch of branches(); track branch.id) {
-          <option [value]="branch.id">{{ branch.name }}</option>
+          <btm-option [value]="branch.id">{{ branch.name }}</btm-option>
         }
-      </select>
+      </btm-select>
     }
     <button hlmBtn variant="outline" type="button" (click)="load()">Tải lại</button>
   </div>
@@ -52,10 +47,16 @@
 @if (data(); as data) {
   <div class="grid" [attr.aria-busy]="state() === 'loading'">
     <section class="stats" aria-label="Chỉ số hôm nay">
-      <btm-stat-card label="Đơn hôm nay" [value]="'' + data.ordersToday" [hint]="orderHint()">
+      <btm-stat-card
+        btmSpotlight
+        label="Đơn hôm nay"
+        [value]="'' + data.ordersToday"
+        [hint]="orderHint()"
+      >
         <adm-sparkline class="spark" [values]="orderTrend()" />
       </btm-stat-card>
       <btm-stat-card
+        btmSpotlight
         label="Tiền món đã thanh toán"
         [value]="formatVnd(data.paidAmountToday)"
         hint="Chỉ tiền món; phí ship khách trả riêng"
@@ -63,6 +64,7 @@
         <adm-sparkline class="spark" [values]="paidTrend()" />
       </btm-stat-card>
       <btm-stat-card
+        btmSpotlight
         label="Đơn chờ thanh toán"
         [value]="'' + data.pendingPayment"
         hint="Đơn hôm nay khách chưa chuyển khoản"
@@ -70,6 +72,7 @@
         <a class="link" [routerLink]="base + '/orders'">Xem đơn hàng</a>
       </btm-stat-card>
       <btm-stat-card
+        btmSpotlight
         label="Món đang hết"
         [value]="'' + data.soldOut.length"
         [hint]="soldOutNote(data)"

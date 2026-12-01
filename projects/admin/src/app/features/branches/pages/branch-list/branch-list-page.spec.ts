@@ -49,7 +49,7 @@ it('shows rows, the shared pagination footer and the export button', async () =>
   const { html } = await render([branchFixture({ name: 'Mẫu' })], 35);
   expect(html.querySelectorAll('tbody tr')).toHaveLength(1);
   expect(html.textContent).toContain('1–20 trên 35');
-  expect(html.querySelector('btm-pagination select')).not.toBeNull();
+  expect(html.querySelector('btm-pagination btm-select')).not.toBeNull();
   expect(html.textContent).toContain('Xuất Excel');
 });
 

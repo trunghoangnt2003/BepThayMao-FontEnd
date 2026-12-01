@@ -126,15 +126,14 @@
     <h2 id="branch-bank-title">Tài khoản nhận tiền</h2>
     <div class="field">
       <label hlmLabel for="branch-qr-provider">Kiểu QR thanh toán</label>
-      <select
-        id="branch-qr-provider"
-        class="field__input"
+      <btm-select
+        inputId="branch-qr-provider"
         formControlName="qrProvider"
         [attr.aria-describedby]="describedBy('qrProvider')"
       >
-        <option value="VietQR">VietQR (tạo tại quán)</option>
-        <option value="SePay">SePay</option>
-      </select>
+        <btm-option value="VietQR">VietQR (tạo tại quán)</btm-option>
+        <btm-option value="SePay">SePay</btm-option>
+      </btm-select>
       <adm-field-note noteId="branch-qr-provider-note" [error]="errors().qrProvider" />
     </div>
     <div class="field">

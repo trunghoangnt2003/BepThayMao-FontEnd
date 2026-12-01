@@ -4,7 +4,15 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { AccessBranchDto, StaffAccountDto, StaffRoleDto } from '@bepthaymao/api-client';
 import { toApiError } from '@bepthaymao/core';
-import { ActiveFilter, HlmBadge, HlmButton, HlmTable, ToastService } from '@bepthaymao/ui';
+import {
+  ActiveFilter,
+  BtmOption,
+  BtmSelect,
+  HlmBadge,
+  HlmButton,
+  HlmTable,
+  ToastService,
+} from '@bepthaymao/ui';
 import { forkJoin, map, Observable } from 'rxjs';
 import { LineIconComponent } from '../../../shared/icon/line-icon';
 import { adminList } from '../../../shared/list/admin-list';
@@ -24,6 +32,8 @@ type Mode =
 @Component({
   selector: 'adm-staff-page',
   imports: [
+    BtmSelect,
+    BtmOption,
     ReactiveFormsModule,
     HlmButton,
     HlmBadge,

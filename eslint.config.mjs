@@ -110,5 +110,12 @@ export default tseslint.config(
   {
     files: ['**/*.html'],
     extends: [...angular.configs.templateRecommended, ...angular.configs.templateAccessibility],
+    rules: {
+      // btm-select (ui) là một control có nút bên trong: <label> bọc nó vẫn đặt tên đúng cho nút.
+      '@angular-eslint/template/label-has-associated-control': [
+        'error',
+        { controlComponents: ['btm-select'] },
+      ],
+    },
   },
 );

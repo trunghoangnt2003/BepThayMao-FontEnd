@@ -9,6 +9,7 @@ import { of, throwError } from 'rxjs';
 import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
 import { TelegramAdminService } from '../data-access/telegram-admin.service';
 import { TelegramConnectionsPage } from './telegram-connections-page';
+import { choose as pick, selectHost } from '../../../shared/testing/select';
 
 const free: TelegramConnectionDto = {
   branchId: 'b-1',
@@ -105,8 +106,8 @@ function card(fixture: ComponentFixture<TelegramConnectionsPage>, name: string):
   return found;
 }
 
-function picker(scope: HTMLElement): HTMLSelectElement {
-  const found = scope.querySelector('select');
+function picker(scope: HTMLElement): HTMLButtonElement {
+  const found = scope.querySelector<HTMLButtonElement>('btm-select button');
   if (!found) throw new Error('Không thấy ô chọn group');
   return found;
 }
@@ -114,12 +115,9 @@ function picker(scope: HTMLElement): HTMLSelectElement {
 async function choose(
   fixture: ComponentFixture<TelegramConnectionsPage>,
   scope: HTMLElement,
-  value: string,
+  label: string,
 ): Promise<void> {
-  const select = picker(scope);
-  select.value = value;
-  select.dispatchEvent(new Event('change'));
-  await fixture.whenStable();
+  await pick(selectHost(picker(scope)), label, () => fixture.whenStable());
 }
 
 function press(scope: HTMLElement, label: string): void {
@@ -146,9 +144,12 @@ describe('TelegramConnectionsPage', () => {
     const fixture = await mount();
     const scope = card(fixture, 'Cơ sở A');
     expect(picker(scope).labels[0].textContent.trim()).toBe('Chọn group');
-    expect(scope.querySelector<HTMLButtonElement>('button')?.disabled).toBe(true);
+    const link = [...scope.querySelectorAll('button')].find(
+      (b) => b.textContent.trim() === 'Liên kết',
+    );
+    expect(link?.disabled).toBe(true);
 
-    await choose(fixture, scope, '-2001');
+    await choose(fixture, scope, 'Bếp mới');
     press(scope, 'Liên kết');
     await fixture.whenStable();
 
@@ -159,7 +160,7 @@ describe('TelegramConnectionsPage', () => {
   it('explains when there is no waiting group and disables the picker', async () => {
     discoveredChats.mockReturnValue(of([]));
     const fixture = await mount();
-    expect(card(fixture, 'Cơ sở A').querySelector('select')?.disabled).toBe(true);
+    expect(picker(card(fixture, 'Cơ sở A')).disabled).toBe(true);
     expect(root(fixture).textContent).toContain('Chưa thấy group nào');
   });
 
@@ -197,7 +198,7 @@ describe('TelegramConnectionsPage staff and failures', () => {
     linkBranch.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
     const fixture = await mount();
     const scope = card(fixture, 'Cơ sở A');
-    await choose(fixture, scope, '-2001');
+    await choose(fixture, scope, 'Bếp mới');
     press(scope, 'Liên kết');
     await fixture.whenStable();
     expect(root(fixture).querySelector('[role="alert"]')?.textContent).toContain(

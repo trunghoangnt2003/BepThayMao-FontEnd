@@ -13,7 +13,8 @@ function withoutComments(text) {
 
 function maskBlocks(text) {
   const chars = text.split('');
-  for (const match of text.matchAll(/:root\s*\{/g)) {
+  // Khối token: :root và khối theme khai báo :root[data-theme=…] (Hallmark Floor 1).
+  for (const match of text.matchAll(/:root(?:\[data-theme=[^\]]*\])?\s*\{/g)) {
     let depth = 1;
     let end = match.index + match[0].length;
     while (end < text.length && depth > 0) {

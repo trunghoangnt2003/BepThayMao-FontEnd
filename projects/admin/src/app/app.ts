@@ -19,6 +19,7 @@ import { filter } from 'rxjs';
 import { AlertsBell } from './features/shop-admin/ui/alerts-bell/alerts-bell';
 import { LineIconComponent, LineIconName } from './shared/icon/line-icon';
 import { AccountMenu } from './shared/shell/account-menu';
+import { ThemeService } from './shared/theme/theme.service';
 
 interface NavItem {
   readonly path: string;
@@ -98,6 +99,7 @@ const MANAGER_NAV: readonly NavGroup[] = [
 })
 export class App {
   protected readonly store = inject(AccessTokenStore);
+  protected readonly theme = inject(ThemeService);
   protected readonly staffSession = this.store.session;
   protected readonly nav = computed(() =>
     this.staffSession()?.role === 'Owner' ? OWNER_NAV : MANAGER_NAV,

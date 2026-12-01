@@ -18,38 +18,35 @@
   @if (service.isOwner()) {
     <label filters class="list-filter">
       Cơ sở
-      <select
-        [value]="branchId() ?? ''"
-        (change)="list.query.set({ branchId: $any($event.target).value })"
-      >
+      <btm-select [value]="branchId() ?? ''" (valueChange)="list.query.set({ branchId: $event })">
         @for (branch of branches(); track branch.id) {
-          <option [value]="branch.id">{{ branch.name }}</option>
+          <btm-option [value]="branch.id">{{ branch.name }}</btm-option>
         }
-      </select>
+      </btm-select>
     </label>
   }
   <label filters class="list-filter">
     Nhóm món
-    <select
+    <btm-select
       [value]="list.query.value('categoryId')"
-      (change)="list.query.set({ categoryId: $any($event.target).value })"
+      (valueChange)="list.query.set({ categoryId: $event })"
     >
-      <option value="">Tất cả</option>
+      <btm-option value="">Tất cả</btm-option>
       @for (item of categories(); track item.id) {
-        <option [value]="item.id">{{ item.name }}</option>
+        <btm-option [value]="item.id">{{ item.name }}</btm-option>
       }
-    </select>
+    </btm-select>
   </label>
   <label filters class="list-filter">
     Tình trạng
-    <select
+    <btm-select
       [value]="list.query.value('isAvailable')"
-      (change)="list.query.set({ isAvailable: $any($event.target).value })"
+      (valueChange)="list.query.set({ isAvailable: $event })"
     >
-      <option value="">Tất cả</option>
-      <option value="true">Còn món</option>
-      <option value="false">Hết món</option>
-    </select>
+      <btm-option value="">Tất cả</btm-option>
+      <btm-option value="true">Còn món</btm-option>
+      <btm-option value="false">Hết món</btm-option>
+    </btm-select>
   </label>
   <table hlmTable [stack]="true">
     <thead>

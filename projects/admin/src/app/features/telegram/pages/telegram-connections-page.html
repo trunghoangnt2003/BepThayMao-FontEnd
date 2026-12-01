@@ -79,24 +79,21 @@
           } @else {
             <div class="field">
               <label hlmLabel [for]="'group-' + connection.branchId">Chọn group</label>
-              <select
-                class="select"
-                [id]="'group-' + connection.branchId"
+              <btm-select
+                [inputId]="'group-' + connection.branchId"
+                [value]="selection()[connection.branchId] ?? ''"
                 [disabled]="!hasWaitingGroups() || busyBranch() === connection.branchId"
-                (change)="select(connection.branchId, $event)"
+                (valueChange)="select(connection.branchId, $event)"
               >
-                <option value="">
+                <btm-option value="">
                   {{ hasWaitingGroups() ? 'Chọn một group' : 'Chưa có group chờ liên kết' }}
-                </option>
+                </btm-option>
                 @for (chat of discovered(); track chat.chatId) {
-                  <option
-                    [value]="chat.chatId"
-                    [selected]="selection()[connection.branchId] === '' + chat.chatId"
-                  >
+                  <btm-option [value]="chat.chatId">
                     {{ chat.title || 'Group không tên' }}
-                  </option>
+                  </btm-option>
                 }
-              </select>
+              </btm-select>
             </div>
             <button
               hlmBtn

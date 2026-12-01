@@ -10,6 +10,7 @@ import {
   StaffRealtimeService,
 } from '../data-access/staff-realtime.service';
 import { OrdersPage } from './orders-page';
+import { choose, optionLabels, selectHost } from '../../../shared/testing/select';
 
 /** Bọc kết quả mảng của mock cũ thành một trang như endpoint /page. */
 function pageOf(source: unknown) {
@@ -323,15 +324,13 @@ it('passes payment filters and shows late paid orders as paid without a confirm 
   const { fixture, html } = await render();
   expect(html.textContent).not.toContain('Đã ghi nhận thanh toán muộn');
   expect(html.textContent).not.toContain('Xác nhận đã thanh toán');
-  const select = [...html.querySelectorAll('.list-filter')]
-    .find((label) => label.textContent.trim().startsWith('Thanh toán'))
-    ?.querySelector('select');
-  if (!select) throw new Error('Missing payment filter');
-  const labels = Array.from(select.options).map((option) => option.text.trim());
-  expect(labels).toEqual(['Mọi thanh toán', 'Chưa thanh toán', 'Đã thanh toán']);
-  select.value = 'Paid';
-  select.dispatchEvent(new Event('change'));
-  await fixture.whenStable();
+  const filter = selectHost(
+    [...html.querySelectorAll('.list-filter')].find((label) =>
+      label.textContent.trim().startsWith('Thanh toán'),
+    ),
+  );
+  expect(optionLabels(filter)).toEqual(['Mọi thanh toán', 'Chưa thanh toán', 'Đã thanh toán']);
+  await choose(filter, 'Đã thanh toán', () => fixture.whenStable());
   expect(orders).toHaveBeenLastCalledWith(null, null, 'Paid');
 });
 
@@ -403,11 +402,8 @@ it('validates Other cancel reason and handles realtime abandoned alert', async (
   orders.mockReturnValue(of([accepted]));
 
   const { fixture, html } = await render();
-  const select = html.querySelector<HTMLSelectElement>('#cancel-code');
-  if (select) {
-    select.value = 'Other';
-    select.dispatchEvent(new Event('change'));
-  }
+  const cancelCode = html.querySelector('#cancel-code');
+  if (cancelCode) await choose(selectHost(cancelCode), 'Lý do khác', () => fixture.whenStable());
   fixture.detectChanges();
   const cancelBtn = Array.from(html.querySelectorAll('button')).find((b) =>
     b.textContent.includes('Hủy đơn'),

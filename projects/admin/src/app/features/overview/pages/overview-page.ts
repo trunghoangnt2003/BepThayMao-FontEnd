@@ -4,8 +4,11 @@ import { RouterLink } from '@angular/router';
 import { BranchResponse, OrderDto, OverviewDto } from '@bepthaymao/api-client';
 import {
   BtmAlert,
+  BtmOption,
   BtmPageHeader,
+  BtmSelect,
   BtmSkeleton,
+  BtmSpotlight,
   BtmStatCard,
   HlmButton,
   HlmCard,
@@ -25,6 +28,9 @@ import { TrendChartComponent } from '../ui/trend-chart';
 @Component({
   selector: 'adm-overview-page',
   imports: [
+    BtmSpotlight,
+    BtmSelect,
+    BtmOption,
     RouterLink,
     HlmButton,
     HlmCard,

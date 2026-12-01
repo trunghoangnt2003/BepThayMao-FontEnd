@@ -17,37 +17,37 @@
 >
   <label filters class="list-filter">
     Nhóm món
-    <select
+    <btm-select
       [value]="list.query.value('categoryId')"
-      (change)="list.query.set({ categoryId: $any($event.target).value })"
+      (valueChange)="list.query.set({ categoryId: $event })"
     >
-      <option value="">Tất cả</option>
+      <btm-option value="">Tất cả</btm-option>
       @for (item of categories(); track item.id) {
-        <option [value]="item.id">{{ item.name }}</option>
+        <btm-option [value]="item.id">{{ item.name }}</btm-option>
       }
-    </select>
+    </btm-select>
   </label>
   <label filters class="list-filter">
     Quán giới thiệu
-    <select
+    <btm-select
       [value]="list.query.value('isFeatured')"
-      (change)="list.query.set({ isFeatured: $any($event.target).value })"
+      (valueChange)="list.query.set({ isFeatured: $event })"
     >
-      <option value="">Tất cả</option>
-      <option value="true">Có</option>
-      <option value="false">Không</option>
-    </select>
+      <btm-option value="">Tất cả</btm-option>
+      <btm-option value="true">Có</btm-option>
+      <btm-option value="false">Không</btm-option>
+    </btm-select>
   </label>
   <label filters class="list-filter">
     Còn món
-    <select
+    <btm-select
       [value]="list.query.value('soldOutSomewhere')"
-      (change)="list.query.set({ soldOutSomewhere: $any($event.target).value })"
+      (valueChange)="list.query.set({ soldOutSomewhere: $event })"
     >
-      <option value="">Tất cả</option>
-      <option value="true">Đang hết ở cơ sở nào đó</option>
-      <option value="false">Còn ở mọi cơ sở</option>
-    </select>
+      <btm-option value="">Tất cả</btm-option>
+      <btm-option value="true">Đang hết ở cơ sở nào đó</btm-option>
+      <btm-option value="false">Còn ở mọi cơ sở</btm-option>
+    </btm-select>
   </label>
   <button empty-action hlmBtn type="button" (click)="open(null)">
     <adm-line-icon name="plus" />Thêm món
@@ -208,13 +208,13 @@
           </div>
           <div class="field">
             <label class="field__label" for="d-cat">Nhóm món</label>
-            <select id="d-cat" class="field__input" formControlName="categoryId">
+            <btm-select inputId="d-cat" formControlName="categoryId">
               @for (item of categories(); track item.id) {
-                <option [value]="item.id">
+                <btm-option [value]="item.id">
                   {{ item.isActive ? item.name : item.name + ' (đang ẩn)' }}
-                </option>
+                </btm-option>
               }
-            </select>
+            </btm-select>
           </div>
         </div>
         <div class="field">

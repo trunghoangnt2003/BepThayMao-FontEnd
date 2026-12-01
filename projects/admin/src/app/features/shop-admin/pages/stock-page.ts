@@ -1,7 +1,7 @@
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BranchDishDto, BranchResponse, MenuCategoryDto } from '@bepthaymao/api-client';
-import { ActiveFilter, HlmTable } from '@bepthaymao/ui';
+import { ActiveFilter, BtmOption, BtmSelect, HlmTable } from '@bepthaymao/ui';
 import { adminList } from '../../../shared/list/admin-list';
 import { DataList } from '../../../shared/list/data-list';
 import { boolParam, ListQuery } from '../../../shared/list/list-query';
@@ -10,7 +10,7 @@ import { CATEGORY_LABELS, formatVnd, ShopAdminService } from '../data-access/sho
 /** Còn món theo cơ sở: Owner chọn cơ sở (mặc định cơ sở đầu tiên), Quản lý luôn là cơ sở của mình. */
 @Component({
   selector: 'adm-stock-page',
-  imports: [HlmTable, DataList],
+  imports: [BtmSelect, BtmOption, HlmTable, DataList],
   providers: [ListQuery],
   templateUrl: './stock-page.html',
   styleUrl: './shop-admin.css',

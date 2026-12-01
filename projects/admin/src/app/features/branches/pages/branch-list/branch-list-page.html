@@ -12,11 +12,11 @@
 >
   <label filters class="list-filter">
     Nhận đơn
-    <select [value]="list.query.value('isActive')" (change)="setActive($any($event.target).value)">
-      <option value="">Tất cả</option>
-      <option value="true">{{ activeLabels['true'] }}</option>
-      <option value="false">{{ activeLabels['false'] }}</option>
-    </select>
+    <btm-select [value]="list.query.value('isActive')" (valueChange)="setActive($event)">
+      <btm-option value="">Tất cả</btm-option>
+      <btm-option value="true">{{ activeLabels['true'] }}</btm-option>
+      <btm-option value="false">{{ activeLabels['false'] }}</btm-option>
+    </btm-select>
   </label>
   <table hlmTable [stack]="true">
     <thead>

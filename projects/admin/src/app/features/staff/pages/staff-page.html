@@ -18,38 +18,38 @@
 >
   <label filters class="list-filter">
     Vai trò
-    <select
+    <btm-select
       [value]="list.query.value('roleId')"
-      (change)="list.query.set({ roleId: $any($event.target).value })"
+      (valueChange)="list.query.set({ roleId: $event })"
     >
-      <option value="">Tất cả</option>
+      <btm-option value="">Tất cả</btm-option>
       @for (role of roles(); track role.id) {
-        <option [value]="role.id">{{ role.name }}</option>
+        <btm-option [value]="role.id">{{ role.name }}</btm-option>
       }
-    </select>
+    </btm-select>
   </label>
   <label filters class="list-filter">
     Cơ sở
-    <select
+    <btm-select
       [value]="list.query.value('branchId')"
-      (change)="list.query.set({ branchId: $any($event.target).value })"
+      (valueChange)="list.query.set({ branchId: $event })"
     >
-      <option value="">Tất cả</option>
+      <btm-option value="">Tất cả</btm-option>
       @for (branch of branches(); track branch.id) {
-        <option [value]="branch.id">{{ branch.name }}</option>
+        <btm-option [value]="branch.id">{{ branch.name }}</btm-option>
       }
-    </select>
+    </btm-select>
   </label>
   <label filters class="list-filter">
     Trạng thái
-    <select
+    <btm-select
       [value]="list.query.value('isActive')"
-      (change)="list.query.set({ isActive: $any($event.target).value })"
+      (valueChange)="list.query.set({ isActive: $event })"
     >
-      <option value="">Tất cả</option>
-      <option value="true">Đang hoạt động</option>
-      <option value="false">Đã khoá</option>
-    </select>
+      <btm-option value="">Tất cả</btm-option>
+      <btm-option value="true">Đang hoạt động</btm-option>
+      <btm-option value="false">Đã khoá</btm-option>
+    </btm-select>
   </label>
   <table hlmTable [stack]="true">
     <thead>
@@ -185,11 +185,11 @@
           }
           <div class="field">
             <label class="field__label" for="s-role">Vai trò</label>
-            <select id="s-role" class="field__input" formControlName="roleId">
+            <btm-select inputId="s-role" formControlName="roleId">
               @for (role of assignableRoles(); track role.id) {
-                <option [value]="role.id">{{ role.name }}</option>
+                <btm-option [value]="role.id">{{ role.name }}</btm-option>
               }
-            </select>
+            </btm-select>
           </div>
           <fieldset class="perm-group">
             <legend class="field__label">Cơ sở được giao</legend>

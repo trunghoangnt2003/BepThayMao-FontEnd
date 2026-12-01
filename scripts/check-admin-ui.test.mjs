@@ -82,3 +82,12 @@ test('allows current shell, component selectors, anchors and comments', () => {
     [],
   );
 });
+
+test('allows the declared dark theme token block in the admin token stylesheet only', () => {
+  const text = ":root[data-theme='dark'] { --color-paper: #141417; }\n.x { color: #000; }";
+  assert.deepEqual(
+    check(text, 'projects/admin/src/styles.css').map((v) => v.line),
+    [2],
+  );
+  assert.equal(check(text, 'page.css').length, 2);
+});

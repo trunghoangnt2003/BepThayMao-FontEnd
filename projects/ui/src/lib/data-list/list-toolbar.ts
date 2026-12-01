@@ -20,15 +20,20 @@ let nextId = 0;
   template: `
     <div class="tb__row">
       <label class="visually-hidden" [for]="searchId">{{ searchLabel() }}</label>
-      <input
-        hlmInput
-        class="tb__search"
-        type="search"
-        [id]="searchId"
-        [placeholder]="searchLabel()"
-        [value]="query()"
-        (input)="queryChange.emit($any($event.target).value)"
-      />
+      <span class="tb__searchwrap">
+        <svg class="tb__icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4" />
+        </svg>
+        <input
+          hlmInput
+          class="tb__search"
+          type="search"
+          [id]="searchId"
+          [placeholder]="searchLabel()"
+          [value]="query()"
+          (input)="queryChange.emit($any($event.target).value)"
+        />
+      </span>
       @if (hasFilters()) {
         <button
           hlmBtn
@@ -100,9 +105,28 @@ let nextId = 0;
       flex-wrap: wrap;
       gap: var(--space-sm);
     }
-    .tb__search {
+    .tb__searchwrap {
+      position: relative;
+      display: flex;
       flex: 1 1 16rem;
       min-width: 0;
+    }
+    .tb__search {
+      width: 100%;
+      padding-left: 34px;
+    }
+    .tb__icon {
+      position: absolute;
+      top: 50%;
+      left: 11px;
+      width: 16px;
+      height: 16px;
+      fill: none;
+      stroke: var(--color-muted);
+      stroke-width: 2;
+      stroke-linecap: round;
+      transform: translateY(-50%);
+      pointer-events: none;
     }
     .tb__export {
       margin-left: auto;
@@ -124,7 +148,14 @@ let nextId = 0;
       padding: var(--space-md);
       border: var(--rule-hair) solid var(--color-rule);
       border-radius: var(--radius-control);
-      background: var(--color-tint);
+      background: var(--color-paper-3);
+      animation: tb-open var(--dur-short) var(--ease-out);
+    }
+    @keyframes tb-open {
+      from {
+        opacity: 0;
+        transform: translateY(-4px);
+      }
     }
     .tb__panel[hidden] {
       display: none;
@@ -165,8 +196,22 @@ let nextId = 0;
       outline-offset: 1px;
     }
     @media (max-width: 640px) {
+      :host {
+        padding: var(--space-sm);
+      }
+      .tb__searchwrap {
+        flex-basis: 100%;
+      }
+      .tb__row > button {
+        flex: 1 1 0;
+      }
       .tb__export {
         margin-left: 0;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .tb__panel {
+        animation: none;
       }
     }
   `,

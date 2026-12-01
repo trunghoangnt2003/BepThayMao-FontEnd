@@ -72,20 +72,22 @@ describe('btm-pagination', () => {
     expect(button('Sau')?.disabled).toBe(true);
   });
 
-  it('offers 10, 20, 50 and 100 rows per page', async () => {
-    const { el, probe } = await render();
-    const select = el.querySelector<HTMLSelectElement>('btm-pagination select');
-    expect(Array.from(select?.options ?? []).map((o) => o.value)).toEqual([
-      '10',
-      '20',
-      '50',
-      '100',
-    ]);
-    if (select) {
-      select.value = '50';
-      select.dispatchEvent(new Event('change'));
-    }
+  it('offers 10, 20, 50 and 100 rows per page through the shared select', async () => {
+    const { fixture, el, probe } = await render();
+    document.body.appendChild(el);
+    const host = el.querySelector('btm-pagination btm-select');
+    const labels = [...(host?.querySelectorAll('btm-option') ?? [])].map((o) =>
+      o.textContent.trim(),
+    );
+    expect(labels).toEqual(['10', '20', '50', '100']);
+    host?.querySelector('button')?.click();
+    await fixture.whenStable();
+    [...document.querySelectorAll<HTMLElement>('.sel__option')]
+      .find((o) => o.textContent.trim() === '50')
+      ?.click();
+    await fixture.whenStable();
     expect(probe.size()).toBe(50);
+    el.remove();
   });
 
   it('says 0 results instead of a range when empty', async () => {
