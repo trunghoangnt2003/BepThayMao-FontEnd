@@ -1,7 +1,15 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BranchResponse } from '@bepthaymao/api-client';
-import { ActiveFilter, formatOpeningHours, HlmBadge, HlmButton, HlmTable } from '@bepthaymao/ui';
+import {
+  ActiveFilter,
+  BtmOption,
+  BtmSelect,
+  formatOpeningHours,
+  HlmBadge,
+  HlmButton,
+  HlmTable,
+} from '@bepthaymao/ui';
 import { IconComponent } from '../../../../shared/icon/icon';
 import { adminList } from '../../../../shared/list/admin-list';
 import { DataList } from '../../../../shared/list/data-list';
@@ -15,7 +23,16 @@ const ACTIVE_LABELS: Readonly<Record<string, string>> = {
 
 @Component({
   selector: 'adm-branch-list-page',
-  imports: [HlmButton, HlmBadge, HlmTable, RouterLink, IconComponent, DataList],
+  imports: [
+    BtmSelect,
+    BtmOption,
+    HlmButton,
+    HlmBadge,
+    HlmTable,
+    RouterLink,
+    IconComponent,
+    DataList,
+  ],
   providers: [ListQuery],
   templateUrl: './branch-list-page.html',
   styleUrl: './branch-list-page.css',

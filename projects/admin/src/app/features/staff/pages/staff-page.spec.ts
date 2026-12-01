@@ -5,6 +5,7 @@ import { BranchResponse, StaffAccountDto, StaffRoleDto } from '@bepthaymao/api-c
 import { of, throwError } from 'rxjs';
 import { StaffAdminService } from '../data-access/staff-admin.service';
 import { StaffPage } from './staff-page';
+import { optionLabels, selectHost } from '../../../shared/testing/select';
 
 const roles: StaffRoleDto[] = [
   { id: 'admin', name: 'Admin', permissions: [], isProtected: true, assignedAccounts: 1 },
@@ -115,8 +116,7 @@ describe('StaffPage', () => {
     const root = await mount();
     field(root, '.head button').click();
     await settle();
-    const roleOptions = [...root.querySelectorAll<HTMLOptionElement>('#s-role option')];
-    expect(roleOptions.map((o) => o.value)).toEqual(['r-1']);
+    expect(optionLabels(selectHost(root.querySelector('#s-role')))).toEqual(['Nhân viên']);
     type(root, '#s-identifier', ' minh ');
     type(root, '#s-name', ' Anh Minh ');
     type(root, '#s-password', 'mat-khau-dai-10');

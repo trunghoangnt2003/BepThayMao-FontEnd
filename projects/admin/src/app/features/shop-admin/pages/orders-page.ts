@@ -25,6 +25,8 @@ import {
 import { isApiError } from '@bepthaymao/core';
 import {
   ActiveFilter,
+  BtmOption,
+  BtmSelect,
   HlmBadge,
   HlmBadgeVariant,
   HlmButton,
@@ -69,6 +71,8 @@ const FLOW: readonly OrderStatus[] = ['Paid', 'Accepted', 'Preparing', 'Deliveri
 @Component({
   selector: 'adm-orders-page',
   imports: [
+    BtmSelect,
+    BtmOption,
     FormsModule,
     A11yModule,
     CdkMenu,
@@ -163,7 +167,9 @@ export class OrdersPage {
     return this.list.query.value('status') as OrderStatus | '';
   }
   private readonly injector = inject(Injector);
-  private readonly cancelSelect = viewChild<ElementRef<HTMLSelectElement>>('cancelSelect');
+  private readonly cancelSelect = viewChild<string, ElementRef<HTMLElement>>('cancelSelect', {
+    read: ElementRef,
+  });
   protected readonly visibleOrders = this.list.rows;
   /** Chọn nhiều đơn để chuyển bước hàng loạt; chỉ đơn còn bước tiếp mới chọn được. */
   protected readonly selectedIds = signal<ReadonlySet<string>>(new Set());
@@ -289,7 +295,7 @@ export class OrdersPage {
     this.selectOrder(order);
     afterNextRender(
       () => {
-        this.cancelSelect()?.nativeElement.focus();
+        this.cancelSelect()?.nativeElement.querySelector('button')?.focus();
       },
       { injector: this.injector },
     );

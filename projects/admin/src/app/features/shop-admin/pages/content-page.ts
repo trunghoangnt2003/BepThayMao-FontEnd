@@ -3,7 +3,14 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { BannerDto, BannerInputRequest } from '@bepthaymao/api-client';
 import { toApiError } from '@bepthaymao/core';
-import { ActiveFilter, ToastService, HlmButton, HlmTable } from '@bepthaymao/ui';
+import {
+  ActiveFilter,
+  BtmOption,
+  BtmSelect,
+  HlmButton,
+  HlmTable,
+  ToastService,
+} from '@bepthaymao/ui';
 import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
 import { adminList } from '../../../shared/list/admin-list';
 import { DataList } from '../../../shared/list/data-list';
@@ -25,7 +32,7 @@ function toInput(banner: BannerDto, changes: Partial<BannerInputRequest> = {}): 
 
 @Component({
   selector: 'adm-content-page',
-  imports: [ReactiveFormsModule, HlmButton, HlmTable, ImagePicker, DataList],
+  imports: [BtmSelect, BtmOption, ReactiveFormsModule, HlmButton, HlmTable, ImagePicker, DataList],
   providers: [ListQuery],
   templateUrl: './content-page.html',
   styleUrl: './shop-admin.css',

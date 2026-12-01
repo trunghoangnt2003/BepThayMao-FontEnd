@@ -78,42 +78,42 @@
   @if (service.isOwner()) {
     <label filters class="list-filter">
       Cơ sở
-      <select
+      <btm-select
         [value]="list.query.value('branchId')"
         [disabled]="busy()"
-        (change)="list.query.set({ branchId: $any($event.target).value })"
+        (valueChange)="list.query.set({ branchId: $event })"
       >
-        <option value="">Tất cả cơ sở</option>
+        <btm-option value="">Tất cả cơ sở</btm-option>
         @for (branch of branches(); track branch.id) {
-          <option [value]="branch.id">{{ branch.name }}</option>
+          <btm-option [value]="branch.id">{{ branch.name }}</btm-option>
         }
-      </select>
+      </btm-select>
     </label>
   }
   <label filters class="list-filter">
     Trạng thái
-    <select
+    <btm-select
       [value]="list.query.value('status')"
       [disabled]="busy()"
-      (change)="list.query.set({ status: $any($event.target).value })"
+      (valueChange)="list.query.set({ status: $event })"
     >
-      <option value="">Mọi trạng thái</option>
+      <btm-option value="">Mọi trạng thái</btm-option>
       @for (item of statuses; track item) {
-        <option [value]="item">{{ labels[item] }}</option>
+        <btm-option [value]="item">{{ labels[item] }}</btm-option>
       }
-    </select>
+    </btm-select>
   </label>
   <label filters class="list-filter">
     Thanh toán
-    <select
+    <btm-select
       [value]="list.query.value('paymentStatus')"
       [disabled]="busy()"
-      (change)="list.query.set({ paymentStatus: $any($event.target).value })"
+      (valueChange)="list.query.set({ paymentStatus: $event })"
     >
-      <option value="">Mọi thanh toán</option>
-      <option value="Unpaid">Chưa thanh toán</option>
-      <option value="Paid">Đã thanh toán</option>
-    </select>
+      <btm-option value="">Mọi thanh toán</btm-option>
+      <btm-option value="Unpaid">Chưa thanh toán</btm-option>
+      <btm-option value="Paid">Đã thanh toán</btm-option>
+    </btm-select>
   </label>
   <label filters class="list-filter">
     Đặt từ ngày
@@ -390,17 +390,16 @@
       @if (canCancel(order)) {
         <div class="form sheet-cancel">
           <label class="field__label" for="cancel-code">Lý do hủy đơn</label>
-          <select
+          <btm-select
             #cancelSelect
-            id="cancel-code"
-            class="field__input"
+            inputId="cancel-code"
             [disabled]="busy()"
             [(ngModel)]="cancelCode"
           >
             @for (code of cancelCodes; track code) {
-              <option [value]="code">{{ cancelLabels[code] }}</option>
+              <btm-option [value]="code">{{ cancelLabels[code] }}</btm-option>
             }
-          </select>
+          </btm-select>
           <label class="field__label" for="cancel-reason"
             >Ghi chú hủy (bắt buộc nếu chọn Lý do khác)</label
           >

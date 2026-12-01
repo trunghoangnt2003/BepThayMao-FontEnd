@@ -4,7 +4,15 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MenuCategoryDto } from '@bepthaymao/api-client';
 import { toApiError } from '@bepthaymao/core';
-import { ActiveFilter, HlmBadge, HlmButton, HlmTable, ToastService } from '@bepthaymao/ui';
+import {
+  ActiveFilter,
+  BtmOption,
+  BtmSelect,
+  HlmBadge,
+  HlmButton,
+  HlmTable,
+  ToastService,
+} from '@bepthaymao/ui';
 import { LineIconComponent } from '../../../shared/icon/line-icon';
 import { adminList } from '../../../shared/list/admin-list';
 import { DataList } from '../../../shared/list/data-list';
@@ -15,6 +23,8 @@ import { ShopAdminService } from '../data-access/shop-admin.service';
 @Component({
   selector: 'adm-categories-page',
   imports: [
+    BtmSelect,
+    BtmOption,
     ReactiveFormsModule,
     HlmButton,
     HlmBadge,

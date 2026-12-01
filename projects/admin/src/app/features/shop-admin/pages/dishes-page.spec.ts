@@ -6,6 +6,7 @@ import { of, Subject, throwError } from 'rxjs';
 import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
 import { ShopAdminService } from '../data-access/shop-admin.service';
 import { DishesPage } from './dishes-page';
+import { choose, optionLabels, selectHost } from '../../../shared/testing/select';
 
 function paged(items: DishDto[]) {
   return of({ items, page: 1, pageSize: 20, totalCount: items.length });
@@ -243,13 +244,10 @@ describe('DishesPage category tabs', () => {
     expect(root.querySelectorAll('button.rowlink')).toHaveLength(1);
 
     service.dishesPage.mockReturnValueOnce(paged([]));
-    const select = [...root.querySelectorAll('.list-filter')]
-      .find((l) => l.textContent.includes('Nhóm món'))
-      ?.querySelector('select');
-    if (!select) throw new Error('Thiếu bộ lọc nhóm món');
-    select.value = 'cat-ngot';
-    select.dispatchEvent(new Event('change'));
-    await fixture.whenStable();
+    const filter = [...root.querySelectorAll('.list-filter')].find((l) =>
+      l.textContent.includes('Nhóm món'),
+    );
+    await choose(selectHost(filter), 'Xôi ngọt', () => fixture.whenStable());
     expect(service.dishesPage).toHaveBeenLastCalledWith(
       expect.objectContaining({ categoryId: 'cat-ngot', page: 1 }),
     );
@@ -263,26 +261,22 @@ describe('DishesPage dynamic categories', () => {
     const filter = [...root.querySelectorAll('.list-filter')].find((l) =>
       l.textContent.includes('Nhóm món'),
     );
-    const tabs = [...(filter?.querySelectorAll('option') ?? [])].map((o) => o.textContent.trim());
-    expect(tabs).toEqual(['Tất cả', 'Xôi mặn', 'Xôi ngọt', 'Đồ ăn kèm']);
-    const options = [...root.querySelectorAll<HTMLOptionElement>('#d-cat option')].map((o) => [
-      o.value,
-      o.textContent.trim(),
+    expect(optionLabels(selectHost(filter))).toEqual([
+      'Tất cả',
+      'Xôi mặn',
+      'Xôi ngọt',
+      'Đồ ăn kèm',
     ]);
-    expect(options).toEqual([
-      ['cat-man', 'Xôi mặn'],
-      ['cat-ngot', 'Xôi ngọt'],
-      ['cat-kem', 'Đồ ăn kèm'],
+    expect(optionLabels(selectHost(root.querySelector('#d-cat')))).toEqual([
+      'Xôi mặn',
+      'Xôi ngọt',
+      'Đồ ăn kèm',
     ]);
   });
 
   it('saves the picked category id and keeps the legacy group of the dish', async () => {
     const { fixture, root } = await mountEditing();
-    const select = root.querySelector<HTMLSelectElement>('#d-cat');
-    if (!select) throw new Error('Thiếu ô nhóm món');
-    select.value = 'cat-kem';
-    select.dispatchEvent(new Event('change'));
-    await fixture.whenStable();
+    await choose(selectHost(root.querySelector('#d-cat')), 'Đồ ăn kèm', () => fixture.whenStable());
     submit(root);
     expect(saveDish.mock.calls[0][1]).toMatchObject({ categoryId: 'cat-kem', category: 'XoiMan' });
   });

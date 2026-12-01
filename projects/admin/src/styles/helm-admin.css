@@ -93,7 +93,8 @@
 .hlm-card {
   border-color: var(--color-rule);
   border-radius: var(--radius-card);
-  box-shadow: none;
+  background: var(--color-paper);
+  box-shadow: var(--shadow-card);
 }
 .hlm-table {
   font-variant-numeric: tabular-nums;
@@ -103,9 +104,55 @@
   font-size: 0.8125rem;
   font-weight: 500;
 }
+.hlm-table thead th {
+  background: color-mix(in oklab, var(--color-paper-3) 55%, var(--color-paper));
+}
 @media (hover: hover) {
   .hlm-table tbody tr:hover {
-    background: var(--color-sidebar);
+    background: color-mix(in oklab, var(--color-paper-3) 70%, var(--color-paper));
+  }
+}
+/* Dòng hiện lần lượt rất nhẹ khi trang dữ liệu đổi (chỉ opacity, 8 dòng đầu). */
+.hlm-table tbody tr {
+  animation: row-in var(--dur-short) var(--ease-out) both;
+}
+.hlm-table tbody tr:nth-child(2) {
+  animation-delay: 20ms;
+}
+.hlm-table tbody tr:nth-child(3) {
+  animation-delay: 40ms;
+}
+.hlm-table tbody tr:nth-child(4) {
+  animation-delay: 60ms;
+}
+.hlm-table tbody tr:nth-child(5) {
+  animation-delay: 80ms;
+}
+.hlm-table tbody tr:nth-child(n + 6) {
+  animation-delay: 100ms;
+}
+@keyframes row-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hlm-table tbody tr {
+    animation: none;
+  }
+}
+/* Điện thoại: mỗi dòng của bảng xếp chồng là một thẻ có khoảng thở. */
+@media (max-width: 47.99rem) {
+  .hlm-table--stack tbody {
+    display: grid;
+    gap: var(--space-xs);
+    padding: var(--space-xs);
+  }
+  .hlm-table--stack tbody tr,
+  .hlm-table--stack tbody tr:last-child {
+    border: var(--rule-hair) solid var(--color-rule);
+    border-radius: var(--radius-control);
+    background: var(--color-paper);
   }
 }
 
@@ -186,4 +233,43 @@
 .hlm-dialog__actions {
   gap: 8px;
   margin-top: 12px;
+}
+
+/* Hiệu ứng thẻ số liệu: vệt sáng theo chuột rất nhạt và nhấc nhẹ khi rê (chuột, không chuyển động khi giảm chuyển động). */
+.fx-spotlight::before {
+  background: radial-gradient(
+    260px circle at var(--mx, 50%) var(--my, -40%),
+    var(--color-spot),
+    transparent 70%
+  );
+}
+btm-stat-card {
+  transition:
+    transform var(--dur-short) var(--ease-out),
+    box-shadow var(--dur-short) var(--ease-out);
+}
+@media (hover: hover) {
+  btm-stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-hover);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  btm-stat-card {
+    transition: none;
+  }
+  btm-stat-card:hover {
+    transform: none;
+  }
+}
+/* Điện thoại: bỏ khung ngoài của bảng để mỗi dòng là thẻ độc lập (không thẻ trong thẻ). */
+@media (max-width: 47.99rem) {
+  adm-data-list > .hlm-card {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  adm-data-list .hlm-table--stack tbody {
+    padding: var(--space-xs) 0;
+  }
 }

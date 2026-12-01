@@ -4,24 +4,29 @@
 @import './styles/shell.css';
 @import './styles/forms.css';
 :root {
+  color-scheme: light;
   --color-login-glow: rgb(23 23 23 / 0.12);
   --color-login-shine: rgb(255 255 255 / 0.16);
   --shadow-login: 0 24px 64px rgb(0 0 0 / 0.07), 0 4px 16px rgb(0 0 0 / 0.03);
 
+  /* Nền trang hơi ngả xám để thẻ trắng nổi khối; đỏ đô thương hiệu chỉ làm điểm nhấn. */
+  --color-canvas: #f6f6f7;
   --color-paper: #ffffff;
   --color-paper-2: #ffffff;
-  --color-paper-3: #f5f5f5;
-  --color-sidebar: #fafafa;
-  --color-rule: #e5e5e5;
-  --color-rule-2: #e5e5e5;
-  --color-ink: #0a0a0a;
-  --color-ink-2: #404040;
-  --color-muted: #737373;
-  --color-accent: #171717;
+  --color-paper-3: #f3f3f4;
+  --color-sidebar: #fbfbfb;
+  --color-rule: #e7e7e9;
+  --color-rule-2: #d9d9dc;
+  --color-ink: #0a0a0b;
+  --color-ink-2: #3f3f46;
+  --color-muted: #6b6b73;
+  --color-accent: #18181b;
   --color-accent-ink: #fafafa;
-  --color-accent-hover: #262626;
-  --color-focus: #171717;
-  --color-main: #171717;
+  --color-accent-hover: #27272a;
+  --color-brand: #8f1d2c;
+  --color-brand-soft: rgb(143 29 44 / 0.08);
+  --color-focus: #18181b;
+  --color-main: #18181b;
   --color-chart-1: #2563eb;
   --color-chart-2: #93c5fd;
   --color-error: #b91c1c;
@@ -35,9 +40,11 @@
   --color-info: #1d4ed8;
   --color-info-bg: #eff6ff;
   --color-scrim: rgb(0 0 0 / 0.4);
-  --shadow-color: rgb(0 0 0 / 0.05);
-  --shadow-card: 0 1px 2px var(--shadow-color);
-  --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.08);
+  --color-spot: rgb(143 29 44 / 0.06);
+  --shadow-color: rgb(16 16 24 / 0.05);
+  --shadow-card: 0 1px 2px var(--shadow-color), 0 1px 1px rgb(16 16 24 / 0.02);
+  --shadow-hover: 0 6px 20px rgb(16 16 24 / 0.07);
+  --shadow-pop: 0 10px 30px rgb(16 16 24 / 0.1), 0 2px 6px rgb(16 16 24 / 0.05);
   --shadow-dialog: 0 16px 40px rgb(0 0 0 / 0.12);
   --shadow-panel: 0 16px 40px rgb(0 0 0 / 0.12);
   --font-display: 'Inter', ui-sans-serif, system-ui, sans-serif;
@@ -46,11 +53,55 @@
   --display-weight: 600;
   --text-display: 1.5rem;
   --tracking-display: -0.01em;
-  --radius-card: 12px;
-  --radius-control: 8px;
-  --radius-item: 6px;
+  --radius-card: 14px;
+  --radius-control: 9px;
+  --radius-item: 7px;
   --control-h: 36px;
   --side-w: 248px;
+}
+/* Chế độ tối: cùng tên token, đổi giá trị. Bật bằng data-theme="dark" trên <html> (ThemeService). */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-login-glow: rgb(255 255 255 / 0.06);
+  --color-login-shine: rgb(255 255 255 / 0.05);
+  --shadow-login: 0 24px 64px rgb(0 0 0 / 0.5);
+  --color-canvas: #0b0b0d;
+  --color-paper: #141417;
+  --color-paper-2: #141417;
+  --color-paper-3: #1d1d21;
+  --color-sidebar: #0f0f12;
+  --color-rule: #26262b;
+  --color-rule-2: #34343a;
+  --color-ink: #f4f4f5;
+  --color-ink-2: #c4c4cc;
+  --color-muted: #9a9aa3;
+  --color-accent: #f4f4f5;
+  --color-accent-ink: #0b0b0d;
+  --color-accent-hover: #dcdce0;
+  --color-brand: #f0838f;
+  --color-brand-soft: rgb(240 131 143 / 0.12);
+  --color-focus: #f4f4f5;
+  --color-main: #f4f4f5;
+  --color-chart-1: #60a5fa;
+  --color-chart-2: #1e3a8a;
+  --color-error: #f87171;
+  --color-err-bg: rgb(248 113 113 / 0.12);
+  --color-danger-solid: #ef4444;
+  --color-on-danger: #ffffff;
+  --color-success: #34d399;
+  --color-ok-bg: rgb(52 211 153 / 0.12);
+  --color-warn: #fbbf24;
+  --color-warn-bg: rgb(251 191 36 / 0.12);
+  --color-info: #93c5fd;
+  --color-info-bg: rgb(147 197 253 / 0.12);
+  --color-scrim: rgb(0 0 0 / 0.6);
+  --color-spot: rgb(255 255 255 / 0.06);
+  --shadow-color: rgb(0 0 0 / 0.4);
+  --shadow-card: 0 1px 2px var(--shadow-color);
+  --shadow-hover: 0 8px 24px rgb(0 0 0 / 0.45);
+  --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.55);
+  --shadow-dialog: 0 16px 40px rgb(0 0 0 / 0.6);
+  --shadow-panel: 0 16px 40px rgb(0 0 0 / 0.6);
 }
 @media (hover: hover) {
   .btn--primary:hover:not(:disabled):not([aria-disabled='true']) {

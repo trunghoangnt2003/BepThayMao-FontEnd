@@ -5,7 +5,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { DishDto, DishInputRequest, MenuCategoryDto } from '@bepthaymao/api-client';
 import { toApiError } from '@bepthaymao/core';
-import { ActiveFilter, HlmBadge, HlmButton, HlmTable } from '@bepthaymao/ui';
+import { ActiveFilter, BtmOption, BtmSelect, HlmBadge, HlmButton, HlmTable } from '@bepthaymao/ui';
 import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
 import { LineIconComponent } from '../../../shared/icon/line-icon';
 import { adminList } from '../../../shared/list/admin-list';
@@ -39,6 +39,8 @@ function formValue(dish: DishDto | null): typeof EMPTY_DISH {
 @Component({
   selector: 'adm-dishes-page',
   imports: [
+    BtmSelect,
+    BtmOption,
     ReactiveFormsModule,
     HlmButton,
     HlmBadge,

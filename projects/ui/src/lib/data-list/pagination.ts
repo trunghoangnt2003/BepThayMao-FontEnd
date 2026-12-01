@@ -1,12 +1,13 @@
 import { Component, computed, input, output } from '@angular/core';
 import { HlmButton } from '../button/hlm-button';
+import { BtmOption, BtmSelect } from '../select/select';
 
 export const PAGE_SIZES = [10, 20, 50, 100] as const;
 
 /** Chân bảng chuẩn: khoảng dòng đang xem, chọn số dòng mỗi trang, trang trước/sau. */
 @Component({
   selector: 'btm-pagination',
-  imports: [HlmButton],
+  imports: [HlmButton, BtmSelect, BtmOption],
   template: `
     <p class="pg__range" aria-live="polite">
       @if (total() > 0) {
@@ -16,16 +17,12 @@ export const PAGE_SIZES = [10, 20, 50, 100] as const;
       }
     </p>
     <label class="pg__size">
-      Số dòng mỗi trang
-      <select
-        class="pg__select"
-        [value]="pageSize()"
-        (change)="pageSizeChange.emit(+$any($event.target).value)"
-      >
+      <span class="pg__label">Số dòng mỗi trang</span>
+      <btm-select [value]="'' + pageSize()" (valueChange)="pageSizeChange.emit(+$event)">
         @for (size of sizes; track size) {
-          <option [value]="size" [selected]="size === pageSize()">{{ size }}</option>
+          <btm-option [value]="size">{{ size }}</btm-option>
         }
-      </select>
+      </btm-select>
     </label>
     <nav class="pg__nav" aria-label="Phân trang">
       <button
@@ -66,23 +63,30 @@ export const PAGE_SIZES = [10, 20, 50, 100] as const;
       margin: 0;
       margin-right: auto;
     }
+    @media (max-width: 640px) {
+      :host {
+        justify-content: space-between;
+        padding: var(--space-sm);
+      }
+      .pg__range {
+        flex-basis: 100%;
+      }
+      .pg__label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+    }
     .pg__size {
       display: inline-flex;
       align-items: center;
       gap: var(--space-xs);
     }
-    .pg__select {
-      min-height: 44px;
-      padding: 0 var(--space-xs);
-      border: var(--rule-hair) solid var(--color-rule);
-      border-radius: var(--radius-control);
-      background: var(--color-paper);
-      color: var(--color-ink);
-      font: inherit;
-    }
-    .pg__select:focus-visible {
-      outline: 2px solid var(--color-focus);
-      outline-offset: 2px;
+    .pg__size btm-select {
+      width: 5.5rem;
     }
     .pg__nav {
       display: inline-flex;

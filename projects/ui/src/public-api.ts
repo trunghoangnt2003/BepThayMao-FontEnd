@@ -35,3 +35,4 @@ export { HlmToaster, ToastService, type Toast } from './lib/toast/toast';
 export { BtmPagination, PAGE_SIZES } from './lib/data-list/pagination';
 export { BtmListToolbar, type ActiveFilter } from './lib/data-list/list-toolbar';
 export { BtmListEmpty } from './lib/data-list/list-empty';
+export { BtmOption, BtmSelect, type SelectOption } from './lib/select/select';

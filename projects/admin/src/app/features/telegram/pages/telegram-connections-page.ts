@@ -6,7 +6,15 @@ import {
   TelegramLinkedUserDto,
 } from '@bepthaymao/api-client';
 import { ApiError, toApiError } from '@bepthaymao/core';
-import { HlmBadge, HlmBadgeVariant, HlmButton, HlmCard, HlmLabel } from '@bepthaymao/ui';
+import {
+  BtmOption,
+  BtmSelect,
+  HlmBadge,
+  HlmBadgeVariant,
+  HlmButton,
+  HlmCard,
+  HlmLabel,
+} from '@bepthaymao/ui';
 import { finalize, forkJoin, Observable, switchMap, timer } from 'rxjs';
 import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
 import { failureText } from '../../../shared/forms/api-failure';
@@ -19,7 +27,16 @@ export const DISCOVERY_POLL_MS = 5000;
 /** Owner screen: pair each branch with a Telegram group the bot has been added to, test it, and manage linked staff. */
 @Component({
   selector: 'adm-telegram-connections-page',
-  imports: [HlmButton, HlmBadge, HlmCard, HlmLabel, Banner, TelegramAccountLink],
+  imports: [
+    BtmSelect,
+    BtmOption,
+    HlmButton,
+    HlmBadge,
+    HlmCard,
+    HlmLabel,
+    Banner,
+    TelegramAccountLink,
+  ],
   templateUrl: './telegram-connections-page.html',
   styleUrl: './telegram-connections-page.css',
 })
@@ -98,8 +115,7 @@ export class TelegramConnectionsPage {
     return connection.status === 'Error' ? 'danger' : 'success';
   }
 
-  select(branchId: string, event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
+  select(branchId: string, value: string): void {
     this.selection.update((current) => ({ ...current, [branchId]: value }));
   }
 

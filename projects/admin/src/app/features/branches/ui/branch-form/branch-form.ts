@@ -1,6 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
-import { HlmInput, HlmLabel } from '@bepthaymao/ui';
+import { BtmOption, BtmSelect, HlmInput, HlmLabel } from '@bepthaymao/ui';
 import { FieldNote } from '../../../../shared/forms/field-note';
 import { trackForm } from '../../../../shared/forms/track-form';
 import {
@@ -15,7 +15,7 @@ const FIELDS_WITH_HELP: ReadonlySet<BranchFieldKey> = new Set(['threshold']);
 
 @Component({
   selector: 'adm-branch-form',
-  imports: [ReactiveFormsModule, HlmInput, HlmLabel, FieldNote],
+  imports: [BtmSelect, BtmOption, ReactiveFormsModule, HlmInput, HlmLabel, FieldNote],
   templateUrl: './branch-form.html',
   styleUrl: './branch-form.css',
 })
