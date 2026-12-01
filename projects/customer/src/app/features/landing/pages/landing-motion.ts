@@ -332,9 +332,14 @@ function featuredTrack(s: Scope): void {
     { stagger: 0.08, duration: 0.5, scrollTrigger: { trigger: menu, start: 'top 75%' } },
   );
   if (!s.desk) return;
+  const overflow = (): number =>
+    Math.max(0, track.scrollWidth - (track.parentElement?.clientWidth ?? 0) + 32);
+  // Track vừa khung thì không có gì để trượt: ghim cũng chỉ giữ khối lại 300px giữa chừng và dễ đè lên
+  // khung kể chuyện đang ghim phía trên nếu vị trí đo lệch. Chỉ ghim khi thật sự có phần tràn.
+  if (overflow() === 0) return;
   s.root.classList.add('lp--hs');
   s.gsap.to(track, {
-    x: () => -Math.max(0, track.scrollWidth - (track.parentElement?.clientWidth ?? 0) + 32),
+    x: () => -overflow(),
     ease: 'none',
     scrollTrigger: {
       trigger: menu,

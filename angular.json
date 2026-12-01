@@ -17,6 +17,7 @@
         "build": {
           "builder": "@angular/build:application",
           "options": {
+            "outputPath": { "base": "dist/customer", "media": "static-fonts" },
             "browser": "projects/customer/src/main.ts",
             "tsConfig": "projects/customer/tsconfig.app.json",
             "assets": [
