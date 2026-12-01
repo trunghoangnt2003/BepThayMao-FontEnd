@@ -179,7 +179,7 @@
         <h2 id="h-latest">Đơn mới nhất</h2>
         <a class="link" [routerLink]="base + '/orders'">Xem tất cả</a>
       </div>
-      <adm-latest-orders [orders]="latest()" />
+      <adm-latest-orders [orders]="latest()" [basePath]="base" />
     </section>
   </div>
 }

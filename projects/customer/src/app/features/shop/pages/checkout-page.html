@@ -118,6 +118,13 @@
               />
               <span class="field__help" id="f-note-help">Ví dụ: ít hành, gọi trước khi tới.</span>
             </div>
+            @if (hasSavedRecipient()) {
+              <div>
+                <button type="button" class="btn" (click)="clearSavedRecipient()">
+                  Xóa thông tin đã lưu
+                </button>
+              </div>
+            }
           </section>
         }
         @case (2) {

@@ -20,6 +20,21 @@
     }
   </nav>
 
+  <div class="search-bar">
+    <label class="visually-hidden" for="menu-search">Tìm món trong thực đơn</label>
+    <input
+      id="menu-search"
+      type="search"
+      class="search-bar__input"
+      placeholder="Tìm món ăn (ví dụ: xôi xéo, gà xé…)"
+      [value]="search()"
+      (input)="search.set($any($event.target).value)"
+    />
+    @if (search().trim()) {
+      <button type="button" class="search-bar__clear" (click)="search.set('')">Xóa</button>
+    }
+  </div>
+
   <div class="menu-a">
     <nav class="rail" aria-label="Nhóm món">
       <h2>Thực đơn</h2>
@@ -28,7 +43,7 @@
           Món được yêu thích<span class="num">{{ featured().length }}</span>
         </button>
       }
-      @for (group of groups(); track group.value) {
+      @for (group of visibleGroups(); track group.value) {
         <button type="button" (click)="scrollTo('g-' + group.value)">
           {{ group.label }}<span class="num">{{ group.dishes.length }}</span>
         </button>
@@ -54,7 +69,7 @@
         </section>
       }
 
-      @for (group of groups(); track group.value) {
+      @for (group of visibleGroups(); track group.value) {
         <section
           class="fsec"
           [id]="'g-' + group.value"

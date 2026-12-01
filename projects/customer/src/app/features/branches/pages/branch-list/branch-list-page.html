@@ -7,7 +7,12 @@
     @if (result.kind === 'loaded') {
       @for (branch of result.branches; track branch.id) {
         <article>
-          <h2>{{ branch.name }}</h2>
+          <div class="branch-head">
+            <h2>{{ branch.name }}</h2>
+            <span class="branch-state" [class.branch-state--open]="isOpenNow(branch)">
+              {{ isOpenNow(branch) ? 'Đang mở cửa' : 'Đã đóng cửa' }}
+            </span>
+          </div>
           <dl>
             <div>
               <dt>Địa chỉ</dt>
@@ -24,6 +29,16 @@
               <dd class="num">{{ formatOpeningHours(branch.openTime, branch.closeTime) }}</dd>
             </div>
           </dl>
+          <div class="branch-actions">
+            <a class="branch-btn" [href]="toTelHref(branch.phone)">Gọi ngay</a>
+            <a
+              class="branch-btn branch-btn--outline"
+              [href]="directionsHref(branch)"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Chỉ đường</a
+            >
+          </div>
         </article>
       } @empty {
         <h2>Chưa có cơ sở nào đang hoạt động</h2>

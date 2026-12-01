@@ -90,6 +90,9 @@
             height="256"
             [alt]="'Mã QR chuyển khoản ' + formatVnd(payment.amount) + ' cho đơn ' + order.code"
           />
+          <button type="button" class="btn" (click)="downloadQr(payment.qrUrl, order.code)">
+            Tải mã QR
+          </button>
           <p class="small">
             Đang dùng điện thoại này? Chụp màn hình rồi chọn ảnh trong mục quét mã của ứng dụng ngân
             hàng.
@@ -209,7 +212,11 @@
             </form>
           </div>
         </section>
-      } @else if (order.status === 'Cancelled' || order.status === 'PendingPayment') {
+      } @else if (
+        order.status === 'Cancelled' ||
+        order.status === 'PendingPayment' ||
+        order.status === 'Completed'
+      ) {
         <a class="btn btn--primary" routerLink="/dat-mon">Đặt đơn mới</a>
       }
     }

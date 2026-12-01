@@ -46,6 +46,27 @@ const STEPS: readonly { title: string; hint: string; label: string }[] = [
 ];
 
 const FIELD_ORDER = ['f-name', 'f-phone', 'f-address', 'branch-first', 'drop-missing', 'f-ack'];
+const RECIPIENT_KEY = 'btm_recipient_v1';
+
+function readStringField(obj: object, key: string): string {
+  const val: unknown = Reflect.get(obj, key);
+  return typeof val === 'string' ? val : '';
+}
+
+function readSavedRecipient(): { name: string; phone: string; address: string } | null {
+  try {
+    const raw = globalThis.localStorage.getItem(RECIPIENT_KEY);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== 'object' || parsed === null) return null;
+    const name = readStringField(parsed, 'name');
+    const phone = readStringField(parsed, 'phone');
+    const address = readStringField(parsed, 'address');
+    return name || phone || address ? { name, phone, address } : null;
+  } catch {
+    return null;
+  }
+}
 
 function serverMessage(error: unknown): string {
   const apiError = toApiError(error);
@@ -115,6 +136,7 @@ export class CheckoutPage {
   protected readonly stepLabels = STEPS.map((item) => item.label);
   protected readonly step = signal<CheckoutStep>(0);
   protected readonly reached = signal<CheckoutStep>(0);
+  protected readonly hasSavedRecipient = signal(false);
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     address: [''],
@@ -165,6 +187,7 @@ export class CheckoutPage {
   constructor() {
     // Chỉ trình duyệt có JS mới chuyển sang wizard; máy chủ giữ form HTML thuần.
     if (this.browser) {
+      this.restoreRecipient();
       afterNextRender(() => {
         this.enhanced.set(true);
       });
@@ -251,6 +274,43 @@ export class CheckoutPage {
     this.unavailable.set([]);
   }
 
+  protected clearSavedRecipient(): void {
+    if (!this.browser) return;
+    try {
+      globalThis.localStorage.removeItem(RECIPIENT_KEY);
+    } catch {
+      // Bỏ qua nếu trình duyệt chặn storage.
+    }
+    this.form.patchValue({ name: '', phone: '', address: '' });
+    this.hasSavedRecipient.set(false);
+  }
+
+  private restoreRecipient(): void {
+    const saved = readSavedRecipient();
+    if (!saved) return;
+    const current = this.form.getRawValue();
+    this.form.patchValue({
+      name: current.name || saved.name,
+      phone: current.phone || saved.phone,
+      address: current.address || saved.address,
+    });
+    this.hasSavedRecipient.set(true);
+  }
+
+  private saveRecipient(): void {
+    if (!this.browser) return;
+    const { name, phone, address } = this.form.getRawValue();
+    try {
+      globalThis.localStorage.setItem(
+        RECIPIENT_KEY,
+        JSON.stringify({ name: name.trim(), phone: phone.trim(), address: address.trim() }),
+      );
+      this.hasSavedRecipient.set(true);
+    } catch {
+      // Bỏ qua nếu trình duyệt chặn storage.
+    }
+  }
+
   private allProblems(): CheckoutProblem[] {
     const value = this.form.getRawValue();
     const phone = value.phone.replace(/[\s.-]/g, '');
@@ -268,6 +328,7 @@ export class CheckoutPage {
         this.focusFirstError(problems);
         return;
       }
+      if (step === 1) this.saveRecipient();
       this.goTo((step + 1) as CheckoutStep, true);
       return;
     }

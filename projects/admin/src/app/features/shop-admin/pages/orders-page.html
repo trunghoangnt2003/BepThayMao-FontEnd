@@ -94,6 +94,12 @@
         (click)="setStatusChip(item)"
       >
         {{ labels[item] }}
+        @if (statusCounts()[item]; as count) {
+          ({{ count }})
+        }
+        @if (statusCounts()[item]; as count) {
+          ({{ count }})
+        }
       </button>
     }
   </div>

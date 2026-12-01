@@ -309,6 +309,24 @@
         <label class="check"
           ><input type="checkbox" formControlName="isFeatured" /> Đưa vào mục Quán giới thiệu</label
         >
+        <section class="dish-preview-box" aria-label="Xem trước thẻ món">
+          <span class="field__label">Xem trước hiển thị</span>
+          @let draft = form.getRawValue();
+          <div class="dish-card dish-card--preview">
+            <div class="dish-card__meta">
+              @if (draft.isFeatured) {
+                <span hlmBadge variant="info">Quán giới thiệu</span>
+              } @else {
+                <span hlmBadge variant="outline">Món thường</span>
+              }
+              <span class="dish-card__price">{{ formatVnd(draft.price || 0) }}</span>
+            </div>
+            <strong class="dish-card__title">{{ draft.name.trim() || 'Tên món' }}</strong>
+            @if (draft.description.trim(); as desc) {
+              <span class="meta">{{ desc }}</span>
+            }
+          </div>
+        </section>
       </form>
     </div>
     <div class="hlm-sheet__footer">

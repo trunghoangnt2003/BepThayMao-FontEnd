@@ -251,6 +251,16 @@ export class OrderPage implements OnInit {
     }
   }
 
+  protected downloadQr(url: string, code: string): void {
+    if (!this.browser) return;
+    const link = globalThis.document.createElement('a');
+    link.href = url;
+    link.download = `qr-${code}.png`;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.click();
+  }
+
   protected cancel(): void {
     const code = this.tracking()?.order.code;
     if (!code) return;

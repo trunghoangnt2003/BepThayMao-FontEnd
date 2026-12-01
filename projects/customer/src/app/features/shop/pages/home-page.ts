@@ -25,6 +25,7 @@ export class HomePage {
   readonly gio = input<string>();
   readonly mon = input<string>();
   protected readonly status = signal('');
+  protected readonly search = signal('');
   private readonly document = inject(DOCUMENT);
   private readonly motion = inject(MotionPreference);
 
@@ -43,15 +44,23 @@ export class HomePage {
     const notice = this.notice();
     return notice?.warning ? notice.text : null;
   });
-  protected readonly featured = computed(
-    () => this.home()?.menu.filter((dish) => dish.isFeatured) ?? [],
-  );
+  protected readonly featured = computed(() => {
+    if (this.search().trim()) return [];
+    return this.home()?.menu.filter((dish) => dish.isFeatured) ?? [];
+  });
   protected readonly banners = computed(() => this.home()?.content.banners ?? []);
   /** Mọi nhóm món theo thứ tự cố định; nút nhóm chỉ là chữ, không ảnh. */
   protected readonly groups = computed(() => {
     const menu = this.home()?.menu ?? [];
+    const term = this.search().trim().toLocaleLowerCase('vi');
     return CATEGORY_ORDER.map((value) => {
-      const dishes = menu.filter((dish) => dish.category === value);
+      const dishes = menu.filter(
+        (dish) =>
+          dish.category === value &&
+          (!term ||
+            dish.name.toLocaleLowerCase('vi').includes(term) ||
+            (dish.description?.toLocaleLowerCase('vi').includes(term) ?? false)),
+      );
       return {
         value,
         label: CATEGORY_LABELS[value],
@@ -59,6 +68,11 @@ export class HomePage {
         dishes,
       };
     });
+  });
+  protected readonly visibleGroups = computed(() => {
+    const term = this.search().trim();
+    const groups = this.groups();
+    return term ? groups.filter((g) => g.dishes.length > 0) : groups;
   });
 
   constructor() {

@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { OrderDto } from '@bepthaymao/api-client';
 import { LatestOrdersComponent } from './latest-orders';
 
@@ -13,6 +14,7 @@ const order = (id: string, status: OrderDto['status']): OrderDto =>
   }) as OrderDto;
 
 async function render(orders: OrderDto[]) {
+  TestBed.configureTestingModule({ providers: [provideRouter([])] });
   const fixture = TestBed.createComponent(LatestOrdersComponent);
   fixture.componentRef.setInput('orders', orders);
   await fixture.whenStable();

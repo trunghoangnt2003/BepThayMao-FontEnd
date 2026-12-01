@@ -77,6 +77,20 @@ td small {
   font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
 }
+.code-link {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--color-rule-2);
+  text-underline-offset: 3px;
+}
+.code-link:hover {
+  color: var(--color-brand);
+  text-decoration-color: currentColor;
+}
+.code-link:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
 
 .empty {
   margin: 0;

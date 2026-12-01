@@ -209,6 +209,13 @@ export class OrdersPage {
       amount: rows.reduce((sum, o) => sum + o.itemsTotal, 0),
     };
   });
+  protected readonly statusCounts = computed<Partial<Record<OrderStatus, number>>>(() => {
+    const counts: Partial<Record<OrderStatus, number>> = {};
+    for (const order of this.visibleOrders()) {
+      counts[order.status] = (counts[order.status] ?? 0) + 1;
+    }
+    return counts;
+  });
   protected readonly datePreset = computed<'all' | 'today' | 'yesterday' | '7days'>(() => {
     const from = this.list.query.value('from');
     const to = this.list.query.value('to');
