@@ -1,7 +1,8 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MenuDishDto } from '@bepthaymao/api-client';
 import {
+  addonsForDish,
   cartLineKey,
   cartLineTotal,
   CartDishInput,
@@ -36,6 +37,11 @@ import { DishThumb, QtyStepper } from './shop-ui';
               <span class="name">{{ line.name }}</span>
               @for (addon of line.addons ?? []; track addon.dishId) {
                 <small>{{ addon.quantity }} × {{ addon.name }} mỗi suất</small>
+              }
+              @if (hasAddons(line)) {
+                <button type="button" class="edit-addons" (click)="editAddons.emit(line)">
+                  {{ (line.addons?.length ?? 0) > 0 ? 'Sửa ăn kèm' : '+ Thêm ăn kèm' }}
+                </button>
               }
               <div class="row">
                 <cus-qty-stepper [dish]="dish" />
@@ -122,11 +128,24 @@ import { DishThumb, QtyStepper } from './shop-ui';
     .btn {
       width: 100%;
     }
+    .edit-addons {
+      margin-top: 2px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--fd-red);
+      font: inherit;
+      font-size: var(--text-xs);
+      font-weight: 600;
+      text-decoration: underline;
+      cursor: pointer;
+    }
   `,
 })
 export class CartPanel {
   protected readonly cart = inject(CartStore);
   readonly dishes = input<readonly MenuDishDto[]>([]);
+  readonly editAddons = output<CartLine>();
   private readonly images = computed(() => dishImageIndex(this.dishes()));
   protected readonly keyFor = cartLineKey;
   protected readonly totalFor = cartLineTotal;
@@ -134,5 +153,11 @@ export class CartPanel {
 
   protected dishOf(line: CartLine): CartDishInput {
     return cartLineDish(line, this.images());
+  }
+
+  protected hasAddons(line: CartLine): boolean {
+    const menu = this.dishes();
+    const dish = menu.find((d) => d.id === line.dishId);
+    return dish ? addonsForDish(dish, menu).length > 0 : false;
   }
 }

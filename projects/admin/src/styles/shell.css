@@ -512,7 +512,8 @@
   cursor: pointer;
 }
 .palette__item:hover,
-.palette__item:focus-visible {
+.palette__item:focus-visible,
+.palette__item--active {
   background: var(--color-brand-soft);
   color: var(--color-brand);
   outline: none;

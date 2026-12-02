@@ -103,9 +103,19 @@
               @if (addressSuggestions().length > 0) {
                 <div class="addr-chips" aria-label="Địa chỉ đã đặt gần đây">
                   @for (addr of addressSuggestions(); track addr) {
-                    <button type="button" class="addr-chip" (click)="pickAddress(addr)">
-                      {{ addr }}
-                    </button>
+                    <span class="addr-chip-wrap">
+                      <button type="button" class="addr-chip" (click)="pickAddress(addr)">
+                        {{ addr }}
+                      </button>
+                      <button
+                        type="button"
+                        class="addr-chip__del"
+                        [attr.aria-label]="'Xóa địa chỉ ' + addr"
+                        (click)="removeAddress(addr)"
+                      >
+                        ×
+                      </button>
+                    </span>
                   }
                 </div>
               }

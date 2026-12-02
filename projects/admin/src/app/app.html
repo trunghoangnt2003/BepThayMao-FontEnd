@@ -209,18 +209,21 @@
           cdkFocusInitial
           placeholder="Gõ tên màn hình (Đơn hàng, Bếp, Thực đơn…)"
           [value]="paletteQuery()"
-          (input)="paletteQuery.set($any($event.target).value)"
+          (input)="onPaletteInput($any($event.target).value)"
+          (keydown)="onPaletteKey($event)"
         />
         <button class="iconbtn" type="button" aria-label="Đóng" (click)="paletteOpen.set(false)">
           <adm-line-icon name="close" />
         </button>
       </div>
       <div class="palette__list" role="menu">
-        @for (item of filteredNav(); track item.path) {
+        @for (item of filteredNav(); track item.path; let i = $index) {
           <button
             type="button"
             role="menuitem"
             class="palette__item"
+            [class.palette__item--active]="i === paletteIndex()"
+            (mouseenter)="paletteIndex.set(i)"
             (click)="goPalette(item.path)"
           >
             <adm-line-icon [name]="item.icon" />

@@ -112,11 +112,27 @@ export class CategoriesPage {
     );
   }
 
+  private dragFrom: number | null = null;
+
+  protected onDragStart(index: number): void {
+    this.dragFrom = index;
+  }
+
+  protected onDrop(target: number): void {
+    const from = this.dragFrom;
+    this.dragFrom = null;
+    if (from !== null) this.moveTo(from, target);
+  }
+
   protected move(index: number, delta: -1 | 1): void {
+    this.moveTo(index, index + delta);
+  }
+
+  private moveTo(from: number, target: number): void {
     const rows = [...this.list.rows()];
-    const target = index + delta;
-    if (target < 0 || target >= rows.length || this.reordering()) return;
-    [rows[index], rows[target]] = [rows[target], rows[index]];
+    if (from === target || target < 0 || target >= rows.length || this.reordering()) return;
+    const [moved] = rows.splice(from, 1);
+    rows.splice(target, 0, moved);
     this.reordering.set(true);
     this.service
       .reorderCategories(rows.map((r) => r.id))

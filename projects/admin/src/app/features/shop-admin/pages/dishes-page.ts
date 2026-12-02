@@ -195,11 +195,71 @@ export class DishesPage {
     );
   }
 
+  protected readonly inlinePriceId = signal<string | null>(null);
+  protected readonly inlinePriceValue = signal(0);
+  private dragFrom: number | null = null;
+
+  protected onDragStart(index: number): void {
+    this.dragFrom = index;
+  }
+
+  protected onDrop(target: number): void {
+    const from = this.dragFrom;
+    this.dragFrom = null;
+    if (from !== null) this.moveTo(from, target);
+  }
+
+  protected startInlinePrice(dish: DishDto): void {
+    this.inlinePriceId.set(dish.id);
+    this.inlinePriceValue.set(dish.price);
+  }
+
+  protected cancelInlinePrice(): void {
+    this.inlinePriceId.set(null);
+  }
+
+  protected saveInlinePrice(dish: DishDto): void {
+    const price = Math.round(this.inlinePriceValue());
+    if (!Number.isFinite(price) || price <= 0 || this.saving()) return;
+    const input: DishInputRequest = {
+      name: dish.name,
+      description: dish.description ?? null,
+      price,
+      category: dish.category,
+      categoryId: dish.categoryInfo?.id ?? null,
+      imageUrl: dish.imageUrl ?? null,
+      imageUploadKey: null,
+      isFeatured: dish.isFeatured,
+      sortOrder: dish.sortOrder,
+      addonIds: dish.addonIds ?? null,
+    };
+    this.saving.set(true);
+    this.service
+      .saveDish(dish.id, input)
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: (saved) => {
+          this.saving.set(false);
+          this.inlinePriceId.set(null);
+          this.message.set(`Đã cập nhật giá ${saved.name}.`);
+          this.load();
+        },
+        error: () => {
+          this.saving.set(false);
+          this.message.set('Không cập nhật được giá.');
+        },
+      });
+  }
+
   protected move(index: number, delta: -1 | 1): void {
+    this.moveTo(index, index + delta);
+  }
+
+  private moveTo(from: number, target: number): void {
     const rows = [...this.list.rows()];
-    const target = index + delta;
-    if (target < 0 || target >= rows.length || this.reordering()) return;
-    [rows[index], rows[target]] = [rows[target], rows[index]];
+    if (from === target || target < 0 || target >= rows.length || this.reordering()) return;
+    const [moved] = rows.splice(from, 1);
+    rows.splice(target, 0, moved);
     this.reordering.set(true);
     this.service
       .reorderDishes(rows.map((r) => r.id))

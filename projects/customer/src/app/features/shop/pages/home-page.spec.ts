@@ -249,6 +249,23 @@ describe('HomePage desktop (bản A)', () => {
     await fixture.whenStable();
     expect(html.querySelector('.search-empty')).toBeNull();
   });
+
+  it('reorders last order from localStorage with one click', async () => {
+    localStorage.setItem(
+      'btm_last_order_v1',
+      JSON.stringify([{ dishId: 'd1', name: 'Xôi gà xé', price: 40000, quantity: 1, addons: [] }]),
+    );
+    try {
+      const { fixture, html } = await render();
+      const btn = html.querySelector<HTMLButtonElement>('.reorder-bar button');
+      expect(btn).not.toBeNull();
+      btn?.click();
+      await fixture.whenStable();
+      expect(html.querySelectorAll('cus-cart-panel li')).toHaveLength(1);
+    } finally {
+      localStorage.removeItem('btm_last_order_v1');
+    }
+  });
 });
 
 describe('HomePage addon filtering', () => {

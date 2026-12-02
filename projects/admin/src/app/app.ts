@@ -167,6 +167,7 @@ export class App {
   protected readonly staffSession = this.store.session;
   protected readonly paletteOpen = signal(false);
   protected readonly paletteQuery = signal('');
+  protected readonly paletteIndex = signal(0);
   protected readonly nav = computed(() => {
     const access = this.store.access();
     if (!access) return [];
@@ -317,6 +318,7 @@ export class App {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
       event.preventDefault();
       this.paletteQuery.set('');
+      this.paletteIndex.set(0);
       this.paletteOpen.update((v) => !v);
       return;
     }
@@ -333,7 +335,29 @@ export class App {
 
   protected openPalette(): void {
     this.paletteQuery.set('');
+    this.paletteIndex.set(0);
     this.paletteOpen.set(true);
+  }
+
+  protected onPaletteInput(value: string): void {
+    this.paletteQuery.set(value);
+    this.paletteIndex.set(0);
+  }
+
+  protected onPaletteKey(event: KeyboardEvent): void {
+    const items = this.filteredNav();
+    if (items.length === 0) return;
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      this.paletteIndex.update((i) => (i + 1) % items.length);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      this.paletteIndex.update((i) => (i - 1 + items.length) % items.length);
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      const target = items[this.paletteIndex()] ?? items[0];
+      this.goPalette(target.path);
+    }
   }
 
   protected goPalette(path: string): void {

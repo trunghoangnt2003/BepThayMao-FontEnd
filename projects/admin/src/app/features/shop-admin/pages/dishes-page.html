@@ -133,7 +133,13 @@
       </thead>
       <tbody>
         @for (dish of list.rows(); track dish.id; let idx = $index) {
-          <tr [attr.data-state]="isEditing(dish) ? 'selected' : null">
+          <tr
+            [attr.data-state]="isEditing(dish) ? 'selected' : null"
+            draggable="true"
+            (dragstart)="onDragStart(idx)"
+            (dragover)="$event.preventDefault()"
+            (drop)="onDrop(idx)"
+          >
             <th scope="row" data-span="full" class="dishes__main">
               <span class="dish">
                 @if (thumb(dish); as src) {
@@ -154,7 +160,50 @@
             <td data-label="Nhóm">
               <span hlmBadge variant="outline">{{ categoryName(dish) }}</span>
             </td>
-            <td class="right num strong" data-label="Giá">{{ formatVnd(dish.price) }}</td>
+            <td class="right num strong" data-label="Giá">
+              @if (inlinePriceId() === dish.id) {
+                <span class="inline-price">
+                  <input
+                    hlmInput
+                    type="number"
+                    min="1000"
+                    step="1000"
+                    aria-label="Giá mới"
+                    [value]="inlinePriceValue()"
+                    (input)="inlinePriceValue.set(+$any($event.target).value)"
+                    (keydown.enter)="saveInlinePrice(dish)"
+                    (keydown.escape)="cancelInlinePrice()"
+                  />
+                  <button
+                    hlmBtn
+                    type="button"
+                    size="sm"
+                    [disabled]="saving()"
+                    (click)="saveInlinePrice(dish)"
+                  >
+                    Lưu
+                  </button>
+                  <button
+                    hlmBtn
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    (click)="cancelInlinePrice()"
+                  >
+                    Hủy
+                  </button>
+                </span>
+              } @else {
+                <button
+                  type="button"
+                  class="price-edit num"
+                  [attr.aria-label]="'Sửa giá nhanh ' + dish.name"
+                  (click)="startInlinePrice(dish)"
+                >
+                  {{ formatVnd(dish.price) }}
+                </button>
+              }
+            </td>
             <td data-label="Quán giới thiệu">
               <button
                 type="button"

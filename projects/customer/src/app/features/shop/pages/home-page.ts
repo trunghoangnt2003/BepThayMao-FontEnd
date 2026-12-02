@@ -74,6 +74,7 @@ export class HomePage {
     return (dish.price + addonsPrice) * this.addonPickerServings();
   });
 
+  private readonly editingCartLine = signal<CartLine | null>(null);
   protected readonly home = computed(() => {
     const data = this.data();
     return data.kind === 'loaded' ? data.value : null;
@@ -173,12 +174,25 @@ export class HomePage {
   }
 
   protected openAddonPicker(dish: MenuDishDto): void {
+    this.editingCartLine.set(null);
     this.addonPickerDish.set(dish);
     this.addonPickerQty.set(new Map());
     this.addonPickerServings.set(1);
   }
 
+  protected editLineAddons(line: CartLine): void {
+    const dish = this.home()?.menu.find((d) => d.id === line.dishId);
+    if (!dish) return;
+    this.editingCartLine.set(line);
+    this.addonPickerDish.set(dish);
+    const map = new Map<string, number>();
+    for (const addon of line.addons ?? []) map.set(addon.dishId, addon.quantity);
+    this.addonPickerQty.set(map);
+    this.addonPickerServings.set(line.quantity);
+  }
+
   protected closeAddonPicker(): void {
+    this.editingCartLine.set(null);
     this.addonPickerDish.set(null);
   }
 
@@ -201,11 +215,19 @@ export class HomePage {
         ? [{ dishId: addon.id, name: addon.name, price: addon.price, quantity }]
         : [];
     });
-    this.cart.set(
-      { ...dish, addons },
-      this.cart.quantityOf(dish.id, addons) + this.addonPickerServings(),
-    );
-    this.announce(dish.name);
+    const editing = this.editingCartLine();
+    if (editing) {
+      this.cart.set({ ...dish, addons: editing.addons ?? [] }, 0);
+      this.cart.set({ ...dish, addons }, this.addonPickerServings());
+      this.status.set(`Đã cập nhật món ăn kèm cho ${dish.name}.`);
+      this.editingCartLine.set(null);
+    } else {
+      this.cart.set(
+        { ...dish, addons },
+        this.cart.quantityOf(dish.id, addons) + this.addonPickerServings(),
+      );
+      this.announce(dish.name);
+    }
     this.addonPickerDish.set(null);
   }
 
@@ -213,15 +235,25 @@ export class HomePage {
     const lines = this.lastOrder();
     const menu = this.home()?.menu ?? [];
     if (lines.length === 0) return;
+    let added = 0;
+    let skipped = 0;
     for (const line of lines) {
       const dish = menu.find((d) => d.id === line.dishId);
-      if (!dish) continue;
+      if (!dish) {
+        skipped++;
+        continue;
+      }
       this.cart.set(
         { ...dish, addons: line.addons ?? [] },
         this.cart.quantityOf(dish.id, line.addons) + line.quantity,
       );
+      added++;
     }
-    this.status.set('Đã nạp lại món từ đơn gần nhất vào giỏ.');
+    this.status.set(
+      skipped > 0
+        ? `Đã nạp ${String(added)} món từ đơn gần nhất; ${String(skipped)} món không còn bán nên đã bỏ qua.`
+        : 'Đã nạp lại món từ đơn gần nhất vào giỏ.',
+    );
   }
 
   private loadLastOrder(): void {

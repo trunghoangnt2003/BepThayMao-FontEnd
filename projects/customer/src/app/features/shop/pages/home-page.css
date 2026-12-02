@@ -2,6 +2,7 @@
 /* Hallmark · critique: màu qua token --fd-*, giá và ảnh là dữ liệu thật, mọi nút ≥ 44px, focus rõ trên nền sáng */
 :host {
   display: block;
+  padding-top: 12px;
 }
 @media (max-width: 63.999rem) {
   :host:has(cus-cart-bar .bar) {
@@ -78,6 +79,9 @@
 .rail button.is-active {
   background: var(--fd-red);
   color: var(--color-paper-2);
+}
+.rail button.is-empty {
+  opacity: 0.45;
 }
 .search-empty {
   display: grid;
@@ -170,7 +174,7 @@
 }
 @media (min-width: 68.75rem) {
   .fgrid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
   }
 }
 
@@ -190,7 +194,10 @@
     align-items: start;
     margin-top: 24px;
   }
-  .menu-main .fsec:first-child {
+  .menu-main .search-bar {
+    margin: 0 0 16px;
+  }
+  .menu-main .fsec:first-of-type {
     margin-top: 0;
   }
   .rail {
@@ -245,7 +252,7 @@
     display: flex;
   }
   .fgrid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
     gap: 18px;
   }
   cus-cart-bar {

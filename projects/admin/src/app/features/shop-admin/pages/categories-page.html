@@ -37,7 +37,13 @@
     </thead>
     <tbody>
       @for (category of list.rows(); track category.id; let idx = $index) {
-        <tr [attr.data-state]="isEditing(category) ? 'selected' : null">
+        <tr
+          [attr.data-state]="isEditing(category) ? 'selected' : null"
+          draggable="true"
+          (dragstart)="onDragStart(idx)"
+          (dragover)="$event.preventDefault()"
+          (drop)="onDrop(idx)"
+        >
           <th scope="row" data-span="full">
             <button type="button" class="rowlink" (click)="open(category)">
               {{ category.name }}

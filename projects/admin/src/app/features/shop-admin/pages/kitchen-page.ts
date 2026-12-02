@@ -11,11 +11,17 @@ import {
   StaffRealtimeService,
 } from '../data-access/staff-realtime.service';
 
+function isTypingTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
+}
+
 @Component({
   selector: 'adm-kitchen-page',
   imports: [BtmOption, BtmSelect, HlmBadge, HlmButton],
   templateUrl: './kitchen-page.html',
   styleUrl: './kitchen-page.css',
+  host: { '(document:keydown)': 'onKey($event)' },
 })
 export class KitchenPage {
   private readonly service = inject(ShopAdminService);
@@ -31,6 +37,7 @@ export class KitchenPage {
   protected readonly busy = signal<string | null>(null);
   protected readonly error = signal('');
   protected readonly fullscreen = signal(false);
+  protected readonly oldestFirst = signal(true);
   protected readonly now = signal(Date.now());
   protected readonly board = rxResource({
     params: () => {
@@ -47,17 +54,20 @@ export class KitchenPage {
   protected readonly columns = computed(() => {
     const value = this.board.value();
     if (!value) return [];
+    const dir = this.oldestFirst() ? 1 : -1;
+    const sortByAge = (list: readonly OrderDto[]) =>
+      [...list].sort((a, b) => (Date.parse(a.createdAt) - Date.parse(b.createdAt)) * dir);
     return [
       {
         key: 'accepted' as const,
         label: 'Đã nhận',
-        orders: value.accepted,
+        orders: sortByAge(value.accepted),
         badge: 'info' as const,
       },
       {
         key: 'preparing' as const,
         label: 'Đang làm',
-        orders: value.preparing,
+        orders: sortByAge(value.preparing),
         badge: 'warning' as const,
       },
     ];
@@ -138,5 +148,20 @@ export class KitchenPage {
     } catch {
       this.error.set('Thiết bị không hỗ trợ chế độ toàn màn hình.');
     }
+  }
+
+  protected async exitFullscreen(element: HTMLElement): Promise<void> {
+    try {
+      if (element.ownerDocument.fullscreenElement) await element.ownerDocument.exitFullscreen();
+    } catch {
+      // Bỏ qua nếu trình duyệt không hỗ trợ thoát.
+    }
+  }
+
+  protected onKey(event: KeyboardEvent): void {
+    if (isTypingTarget(event.target) || event.ctrlKey || event.metaKey || event.altKey) return;
+    const colIdx = event.key === '1' ? 0 : event.key === '2' ? 1 : -1;
+    const first = colIdx >= 0 ? this.columns().at(colIdx)?.orders.at(0) : undefined;
+    if (first) this.advance(first);
   }
 }

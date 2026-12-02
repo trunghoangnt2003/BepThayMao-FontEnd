@@ -191,6 +191,11 @@ describe('CategoriesPage delete', () => {
     );
     downBtn?.click();
     await settle();
+    const rows = root.querySelectorAll('tbody tr');
+    rows[0].dispatchEvent(new Event('dragstart'));
+    rows[1].dispatchEvent(new Event('dragover'));
+    rows[1].dispatchEvent(new Event('drop'));
+    await settle();
   });
 });
 

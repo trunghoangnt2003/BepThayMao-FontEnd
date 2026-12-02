@@ -376,4 +376,37 @@ describe('DishesPage reorder', () => {
     await fixture.whenStable();
     expect(svc.reorderDishes).toHaveBeenCalled();
   });
+
+  it('updates price inline and handles drag-drop reorder', async () => {
+    const second: DishDto = { ...dish, id: 'd-2', name: 'Xôi xéo', sortOrder: 2 };
+    const svc = TestBed.inject(ShopAdminService) as unknown as {
+      dishesPage: ReturnType<typeof vi.fn>;
+      reorderDishes: ReturnType<typeof vi.fn>;
+    };
+    svc.dishesPage.mockReturnValue(paged([dish, second]));
+    const fixture = TestBed.createComponent(DishesPage);
+    const root = fixture.nativeElement as HTMLElement;
+    await fixture.whenStable();
+    root.querySelector<HTMLButtonElement>('button.price-edit')?.click();
+    await fixture.whenStable();
+    const input = root.querySelector<HTMLInputElement>('.inline-price input');
+    if (input) {
+      input.value = '45000';
+      input.dispatchEvent(new Event('input'));
+    }
+    await fixture.whenStable();
+    root.querySelector<HTMLButtonElement>('.inline-price button[hlmBtn]')?.click();
+    await fixture.whenStable();
+    expect(saveDish).toHaveBeenCalled();
+    root.querySelector<HTMLButtonElement>('button.price-edit')?.click();
+    await fixture.whenStable();
+    root.querySelector<HTMLButtonElement>('.inline-price button[variant="ghost"]')?.click();
+    await fixture.whenStable();
+    const rows = root.querySelectorAll('tbody tr');
+    rows[0].dispatchEvent(new Event('dragstart'));
+    rows[1].dispatchEvent(new Event('dragover'));
+    rows[1].dispatchEvent(new Event('drop'));
+    await fixture.whenStable();
+    expect(svc.reorderDishes).toHaveBeenCalled();
+  });
 });

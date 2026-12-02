@@ -58,7 +58,17 @@
         <p class="card error" role="alert">{{ problem }}</p>
       }
       <section class="status">
-        <span class="small">Đơn {{ order.code }}, {{ order.branchName }}</span>
+        <div class="order-head-row">
+          <span class="small">Đơn {{ order.code }}, {{ order.branchName }}</span>
+          <button
+            type="button"
+            class="copy-code-btn"
+            [attr.aria-label]="'Sao chép mã đơn ' + order.code"
+            (click)="copyOrderCode(order.code)"
+          >
+            {{ codeCopied() ? 'Đã chép' : 'Sao chép mã' }}
+          </button>
+        </div>
         <strong class="big" role="status">{{
           expired() ? 'Đơn đã hết hạn' : labels[order.status]
         }}</strong>

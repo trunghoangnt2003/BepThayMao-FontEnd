@@ -315,6 +315,17 @@ export class CheckoutPage {
     this.form.patchValue({ address });
   }
 
+  protected removeAddress(address: string): void {
+    const next = this.addressSuggestions().filter((a) => a !== address);
+    this.addressSuggestions.set(next);
+    if (!this.browser) return;
+    try {
+      globalThis.localStorage.setItem(ADDRESSES_KEY, JSON.stringify(next));
+    } catch {
+      // Bỏ qua nếu trình duyệt chặn storage.
+    }
+  }
+
   private saveRecipient(): void {
     if (!this.browser) return;
     const { name, phone, address } = this.form.getRawValue();

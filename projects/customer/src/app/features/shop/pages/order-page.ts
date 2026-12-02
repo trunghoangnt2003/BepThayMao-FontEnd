@@ -132,6 +132,20 @@ export class OrderPage implements OnInit {
     return status ? STEPS.indexOf(status) : -1;
   });
   protected readonly steps = STEPS;
+  protected readonly codeCopied = signal(false);
+
+  protected async copyOrderCode(code: string): Promise<void> {
+    if (!this.browser) return;
+    try {
+      await globalThis.navigator.clipboard.writeText(code);
+      this.codeCopied.set(true);
+      setTimeout(() => {
+        this.codeCopied.set(false);
+      }, 2000);
+    } catch {
+      // Bỏ qua nếu trình duyệt không hỗ trợ clipboard.
+    }
+  }
 
   constructor() {
     inject(PageMeta).set({

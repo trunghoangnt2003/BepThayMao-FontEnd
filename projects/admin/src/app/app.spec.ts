@@ -478,6 +478,7 @@ it('closes command palette via close button and focuses search on /', async () =
     accessToken: 't',
     access: { isAdmin: true, permissions: ['orders.read', 'menu.manage'] },
   });
+  const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
   const fixture = TestBed.createComponent(App);
   await fixture.whenStable();
   const page = fixture.nativeElement as HTMLElement;
@@ -496,8 +497,12 @@ it('closes command palette via close button and focuses search on /', async () =
     expect(page.querySelector('#palette-q')).toBeNull();
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }));
     await fixture.whenStable();
-    page.querySelector<HTMLButtonElement>('.palette button[aria-label="Đóng"]')?.click();
+    const input = page.querySelector<HTMLInputElement>('#palette-q');
+    input?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+    input?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
+    input?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
     await fixture.whenStable();
+    expect(navigate).toHaveBeenCalled();
     expect(page.querySelector('#palette-q')).toBeNull();
   } finally {
     page.remove();

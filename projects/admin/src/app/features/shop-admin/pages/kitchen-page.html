@@ -32,10 +32,23 @@
       >
         {{ sound.enabled() ? 'Tắt âm báo' : 'Bật âm báo' }}
       </button>
+      <button
+        hlmBtn
+        variant="outline"
+        type="button"
+        [attr.aria-pressed]="oldestFirst()"
+        (click)="oldestFirst.set(!oldestFirst())"
+      >
+        {{ oldestFirst() ? 'Ưu tiên chờ lâu' : 'Mới nhất trước' }}
+      </button>
       <button hlmBtn variant="outline" type="button" (click)="board.reload()">Tải lại</button>
       @if (!fullscreen()) {
         <button hlmBtn variant="outline" type="button" (click)="enterFullscreen(screen)">
           Toàn màn hình
+        </button>
+      } @else {
+        <button hlmBtn variant="outline" type="button" (click)="exitFullscreen(screen)">
+          Thoát toàn màn hình
         </button>
       }
     </div>

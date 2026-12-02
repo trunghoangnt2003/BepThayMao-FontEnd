@@ -96,3 +96,18 @@ it('toggles alert sound and shows aggregated dish totals per column', async () =
   soundBtn?.click();
   await fixture.whenStable();
 });
+
+it('toggles oldest-first sort and advances first ticket on key 1', async () => {
+  const { fixture, service } = setup(true);
+  await fixture.whenStable();
+  const page = fixture.nativeElement as HTMLElement;
+  const sortBtn = [...page.querySelectorAll('button')].find((b) =>
+    b.textContent.includes('Ưu tiên chờ lâu'),
+  );
+  sortBtn?.click();
+  await fixture.whenStable();
+  expect(sortBtn?.textContent).toContain('Mới nhất trước');
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: '1' }));
+  await fixture.whenStable();
+  expect(service.changeOrderStatus).toHaveBeenCalledWith('one', { to: 'Preparing' });
+});

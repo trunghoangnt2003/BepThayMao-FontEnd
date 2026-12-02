@@ -25,30 +25,6 @@
     }
   </nav>
 
-  @if (lastOrder().length > 0) {
-    <div class="reorder-bar">
-      <span>Bạn có đơn gần đây ({{ lastOrder().length }} món).</span>
-      <button type="button" class="search-bar__clear" (click)="reorderLast()">
-        Đặt lại đơn trước
-      </button>
-    </div>
-  }
-
-  <div class="search-bar">
-    <label class="visually-hidden" for="menu-search">Tìm món trong thực đơn</label>
-    <input
-      id="menu-search"
-      type="search"
-      class="search-bar__input"
-      placeholder="Tìm món ăn (ví dụ: xôi xéo, gà xé…)"
-      [value]="search()"
-      (input)="search.set($any($event.target).value)"
-    />
-    @if (search().trim()) {
-      <button type="button" class="search-bar__clear" (click)="search.set('')">Xóa</button>
-    }
-  </div>
-
   <div class="menu-a">
     <nav class="rail" aria-label="Nhóm món">
       <h2>Thực đơn</h2>
@@ -65,6 +41,7 @@
         <button
           type="button"
           [class.is-active]="activeId() === 'g-' + group.value"
+          [class.is-empty]="group.dishes.length === 0"
           (click)="scrollTo('g-' + group.value)"
         >
           {{ group.label }}<span class="num">{{ group.dishes.length }}</span>
@@ -72,6 +49,29 @@
       }
     </nav>
     <div class="menu-main">
+      @if (lastOrder().length > 0) {
+        <div class="reorder-bar">
+          <span>Bạn có đơn gần đây ({{ lastOrder().length }} món).</span>
+          <button type="button" class="search-bar__clear" (click)="reorderLast()">
+            Đặt lại đơn trước
+          </button>
+        </div>
+      }
+
+      <div class="search-bar">
+        <label class="visually-hidden" for="menu-search">Tìm món trong thực đơn</label>
+        <input
+          id="menu-search"
+          type="search"
+          class="search-bar__input"
+          placeholder="Tìm món ăn (ví dụ: xôi xéo, gà xé…)"
+          [value]="search()"
+          (input)="search.set($any($event.target).value)"
+        />
+        @if (search().trim()) {
+          <button type="button" class="search-bar__clear" (click)="search.set('')">Xóa</button>
+        }
+      </div>
       @if (featured().length > 0) {
         <section class="fsec" id="mon-yeu-thich" aria-labelledby="fav-h">
           <div class="fhead">
@@ -134,7 +134,11 @@
         </div>
       }
     </div>
-    <cus-cart-panel class="side" [dishes]="home()?.menu ?? []" />
+    <cus-cart-panel
+      class="side"
+      [dishes]="home()?.menu ?? []"
+      (editAddons)="editLineAddons($event)"
+    />
   </div>
 
   <p class="visually-hidden" role="status">{{ statusText() }}</p>
