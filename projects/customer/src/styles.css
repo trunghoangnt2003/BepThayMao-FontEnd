@@ -363,3 +363,13 @@
   font-weight: 600;
   cursor: pointer;
 }
+
+.search-empty {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  margin-top: 24px;
+}
+.search-empty p {
+  margin: 0;
+}

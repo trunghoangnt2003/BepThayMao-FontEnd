@@ -19,14 +19,25 @@ const filled = {
   policies: [{ kind: 'Privacy', title: 'Chính sách bảo mật thông tin' }],
 };
 
-async function renderFooter(body: object) {
+const sampleBranches = [
+  {
+    id: 'b1',
+    name: 'Cơ sở Cầu Giấy',
+    address: '123 Cầu Giấy, Hà Nội',
+    phone: '0901 234 567',
+    openTime: '06:00',
+    closeTime: '21:30',
+  },
+];
+
+async function renderFooter(body: object, branches: object[] = sampleBranches) {
   TestBed.configureTestingModule({
     providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
   });
   const fixture = TestBed.createComponent(SiteFooter);
-  TestBed.inject(HttpTestingController)
-    .expectOne((request) => request.url.endsWith('/shop/legal'))
-    .flush(body);
+  const http = TestBed.inject(HttpTestingController);
+  http.expectOne((request) => request.url.endsWith('/shop/legal')).flush(body);
+  http.expectOne((request) => request.url.endsWith('/branches')).flush(branches);
   await fixture.whenStable();
   return fixture.nativeElement as HTMLElement;
 }
@@ -42,22 +53,31 @@ describe('SiteFooter', () => {
     expect(html.querySelector('a[href="/chinh-sach/bao-mat"]')?.textContent).toContain(
       'Chính sách bảo mật thông tin',
     );
+    expect(html.textContent).toContain('Cơ sở Cầu Giấy');
+    expect(html.querySelector('a[href*="google.com/maps/search"]')?.textContent).toContain(
+      'Google Maps',
+    );
+    html.querySelector<HTMLButtonElement>('.top-btn')?.click();
   });
 
   it('hides sections the owner has not filled in', async () => {
-    const html = await renderFooter({
-      businessName: null,
-      registrationNumber: null,
-      registrationIssuedOn: null,
-      registrationIssuedBy: null,
-      address: null,
-      phone: null,
-      email: null,
-      moitNoticeUrl: null,
-      policies: [],
-    });
+    const html = await renderFooter(
+      {
+        businessName: null,
+        registrationNumber: null,
+        registrationIssuedOn: null,
+        registrationIssuedBy: null,
+        address: null,
+        phone: null,
+        email: null,
+        moitNoticeUrl: null,
+        policies: [],
+      },
+      [],
+    );
     expect(html.querySelector('#ft-seller')).toBeNull();
     expect(html.querySelector('#ft-policy')).toBeNull();
+    expect(html.querySelector('#ft-branches')).toBeNull();
     expect(html.querySelector('a.moit')).toBeNull();
     expect(html.textContent).toContain('Bếp Thầy Mao');
   });
@@ -67,8 +87,12 @@ describe('SiteFooter', () => {
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
     const fixture = TestBed.createComponent(SiteFooter);
-    TestBed.inject(HttpTestingController)
+    const http = TestBed.inject(HttpTestingController);
+    http
       .expectOne((request) => request.url.endsWith('/shop/legal'))
+      .flush(null, { status: 500, statusText: 'Error' });
+    http
+      .expectOne((request) => request.url.endsWith('/branches'))
       .flush(null, { status: 500, statusText: 'Error' });
     await fixture.whenStable();
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Tra cứu đơn');

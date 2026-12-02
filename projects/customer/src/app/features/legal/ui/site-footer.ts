@@ -1,6 +1,9 @@
-import { Component, computed, inject } from '@angular/core';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { Component, computed, inject, PLATFORM_ID } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { PublicBranchesService } from '../../branches/data-access/public-branches.service';
+import { MotionPreference } from '../../../shared/motion/motion-preference';
 import { LegalService, slugOf } from '../data-access/legal.service';
 
 function viDate(value: string): string {
@@ -21,6 +24,11 @@ function viDate(value: string): string {
       <div class="brand">
         <b>Bếp Thầy Mao</b>
         <span>Xôi nóng giao tận nơi</span>
+        <ul class="pay-badges" aria-label="Phương thức thanh toán hỗ trợ">
+          <li>VietQR</li>
+          <li>Chuyển khoản</li>
+          <li>Tiền mặt</li>
+        </ul>
         @if (info?.moitNoticeUrl; as url) {
           <a class="moit" [href]="url" target="_blank" rel="noopener">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
@@ -28,23 +36,33 @@ function viDate(value: string): string {
           </a>
         }
       </div>
-      @if (seller(); as rows) {
-        <section aria-labelledby="ft-seller">
-          <h2 id="ft-seller">Thông tin người bán</h2>
-          <dl>
-            @for (row of rows; track row.label) {
-              <div>
-                <dt>{{ row.label }}</dt>
-                <dd>
-                  @if (row.href) {
-                    <a [href]="row.href">{{ row.value }}</a>
-                  } @else {
-                    {{ row.value }}
-                  }
-                </dd>
-              </div>
+      @if (branches().length > 0) {
+        <section class="branches" aria-labelledby="ft-branches">
+          <h2 id="ft-branches">Hệ thống cơ sở</h2>
+          <ul class="branch-list">
+            @for (branch of branches().slice(0, 4); track branch.id) {
+              <li>
+                <div class="branch-head">
+                  <strong>{{ branch.name }}</strong>
+                  <span class="branch-hours num">{{ branch.openTime }}–{{ branch.closeTime }}</span>
+                </div>
+                <p class="branch-addr">{{ branch.address }}</p>
+                <div class="branch-actions">
+                  <a
+                    [href]="mapsUrl(branch.name, branch.address)"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Google Maps ↗
+                  </a>
+                  <a [href]="'tel:' + branch.phone.replace(/s/g, '')">{{ branch.phone }}</a>
+                </div>
+              </li>
             }
-          </dl>
+          </ul>
+          @if (branches().length > 4) {
+            <a class="branch-all" routerLink="/co-so">Xem tất cả cơ sở →</a>
+          }
         </section>
       }
       <nav aria-labelledby="ft-links">
@@ -52,17 +70,44 @@ function viDate(value: string): string {
         <a routerLink="/dat-mon">Đặt món</a>
         <a routerLink="/tra-don">Tra cứu đơn</a>
         <a routerLink="/co-so">Các cơ sở</a>
+        <a routerLink="/">Giới thiệu</a>
       </nav>
-      @if (info && info.policies.length > 0) {
-        <nav aria-labelledby="ft-policy">
-          <h2 id="ft-policy">Chính sách</h2>
-          @for (policy of info.policies; track policy.kind) {
-            <a [routerLink]="['/chinh-sach', slugOf(policy.kind)]">{{ policy.title }}</a>
+      @if (seller() || (info && info.policies.length > 0)) {
+        <div class="legal-col">
+          @if (info && info.policies.length > 0) {
+            <nav aria-labelledby="ft-policy">
+              <h2 id="ft-policy">Chính sách</h2>
+              @for (policy of info.policies; track policy.kind) {
+                <a [routerLink]="['/chinh-sach', slugOf(policy.kind)]">{{ policy.title }}</a>
+              }
+            </nav>
           }
-        </nav>
+          @if (seller(); as rows) {
+            <section aria-labelledby="ft-seller">
+              <h2 id="ft-seller">Thông tin người bán</h2>
+              <dl>
+                @for (row of rows; track row.label) {
+                  <div>
+                    <dt>{{ row.label }}</dt>
+                    <dd>
+                      @if (row.href) {
+                        <a [href]="row.href">{{ row.value }}</a>
+                      } @else {
+                        {{ row.value }}
+                      }
+                    </dd>
+                  </div>
+                }
+              </dl>
+            </section>
+          }
+        </div>
       }
     </div>
-    <p class="container copy">© {{ year }} {{ info?.businessName || 'Bếp Thầy Mao' }}</p>
+    <div class="container copy-bar">
+      <p class="copy">© {{ year }} {{ info?.businessName || 'Bếp Thầy Mao' }}</p>
+      <button type="button" class="top-btn" (click)="scrollToTop()">↑ Lên đầu trang</button>
+    </div>
   `,
   styles: `
     :host {
@@ -148,22 +193,128 @@ function viDate(value: string): string {
       stroke: var(--la);
       stroke-width: 2.4;
     }
-    .copy {
+    .pay-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: var(--space-xs) 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    .pay-badges li {
+      padding: 2px 10px;
+      border: 1px solid oklch(97% 0.015 80 / 0.16);
+      border-radius: var(--radius-pill);
+      font-size: 0.75rem;
+      color: var(--on-cocoa);
+    }
+    .branch-list {
+      display: grid;
+      gap: var(--space-sm);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .branch-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .branch-head strong {
+      color: var(--on-cocoa);
+    }
+    .branch-hours {
+      font-size: 0.75rem;
+      color: var(--on-cocoa-2);
+    }
+    .branch-addr {
+      margin: 2px 0 4px;
+      color: var(--on-cocoa-2);
+      line-height: 1.4;
+    }
+    .branch-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .branch-actions a,
+    .branch-all {
+      color: var(--gold);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .branch-actions a:hover,
+    .branch-all:hover {
+      text-decoration: underline;
+    }
+    .legal-col {
+      display: grid;
+      gap: var(--space-md);
+      align-content: start;
+    }
+    .copy-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
       margin-top: var(--space-xl);
       padding-top: var(--space-md);
       border-top: 1px solid oklch(97% 0.015 80 / 0.12);
     }
+    .copy {
+      margin: 0;
+    }
+    .top-btn {
+      min-height: 36px;
+      padding: 4px 12px;
+      border: 1px solid oklch(97% 0.015 80 / 0.2);
+      border-radius: var(--radius-pill);
+      background: transparent;
+      color: var(--on-cocoa);
+      font: inherit;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+    .top-btn:focus-visible {
+      outline: 3px solid var(--on-cocoa);
+      outline-offset: 2px;
+    }
     @media (min-width: 56rem) {
       .grid {
-        grid-template-columns: 1.1fr 1.4fr 0.8fr 1fr;
+        grid-template-columns: 1fr 1.4fr 0.75fr 1.15fr;
       }
     }
   `,
 })
 export class SiteFooter {
+  private readonly document = inject(DOCUMENT);
+  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly motion = inject(MotionPreference);
   protected readonly legal = toSignal(inject(LegalService).footer(), { initialValue: null });
+  private readonly branchList = toSignal(inject(PublicBranchesService).list(), {
+    initialValue: null,
+  });
+  protected readonly branches = computed(() => {
+    const res = this.branchList();
+    return res?.kind === 'loaded' ? res.branches : [];
+  });
   protected readonly slugOf = slugOf;
   protected readonly year = new Date().getFullYear();
+
+  protected mapsUrl(name: string, address: string): string {
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name} ${address}`)}`;
+  }
+
+  protected scrollToTop(): void {
+    if (!this.browser) return;
+    this.document.defaultView?.scrollTo({
+      top: 0,
+      behavior: this.motion.enabled() ? 'smooth' : 'auto',
+    });
+  }
 
   /** Chỉ những dòng chủ quán đã nhập; không có dòng nào thì ẩn cả mục. */
   protected readonly seller = computed(() => {
