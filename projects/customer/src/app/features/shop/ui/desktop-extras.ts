@@ -81,6 +81,7 @@ export class DishCrumb {
         <li>
           <cus-food-card
             [dish]="dish"
+            [quantityControls]="true"
             [selectedQuantity]="selectedQuantity(dish.id)"
             [addDisabled]="addonDisabled(dish.id)"
             (quantityChange)="addonChanged.emit({ id: dish.id, quantity: $event })"

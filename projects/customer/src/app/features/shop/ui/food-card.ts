@@ -1,4 +1,4 @@
-import { Component, inject, input, output } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MenuDishDto } from '@bepthaymao/api-client';
 import { CartStore, formatVnd } from '../data-access/shop-data';
@@ -35,7 +35,13 @@ import { DishThumb } from './shop-ui';
       @if (d.unavailableBranchIds.length > 0) {
         <span class="pill num">Hết ở {{ d.unavailableBranchIds.length }} cơ sở</span>
       }
-      <form class="fft" method="post" action="/gio-hang" (submit)="onAdd($event)">
+      <form
+        class="fft"
+        [class.fft--quantity]="quantityControls()"
+        method="post"
+        action="/gio-hang"
+        (submit)="onAdd($event)"
+      >
         <div class="fprice-wrap">
           <span class="fprice num">{{ formatVnd(d.price) }}</span>
           @if (hasAddons()) {
@@ -45,20 +51,34 @@ import { DishThumb } from './shop-ui';
           }
         </div>
         <input type="hidden" name="returnTo" [attr.value]="returnTo" />
-        <button
-          class="fadd"
-          type="submit"
-          name="op"
-          [attr.value]="'inc:' + d.id"
-          [disabled]="addDisabled()"
-          [attr.aria-label]="
-            'Thêm ' + d.name + (selectedQuantity() === undefined ? ' vào giỏ' : ' ăn kèm')
-          "
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-        </button>
+        <span class="fstep" role="group" [attr.aria-label]="'Số lượng ' + d.name">
+          @if (quantityControls() && quantity() > 0) {
+            <button
+              class="fadd fremove"
+              type="button"
+              [attr.aria-label]="'Bớt một ' + d.name"
+              (click)="remove(inc)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>
+            </button>
+            <span class="fqty num" aria-live="polite">{{ quantity() }}</span>
+          }
+          <button
+            #inc
+            class="fadd"
+            type="submit"
+            name="op"
+            [attr.value]="'inc:' + d.id"
+            [disabled]="addDisabled() || (quantityControls() && quantity() >= 99)"
+            [attr.aria-label]="
+              'Thêm ' + d.name + (selectedQuantity() === undefined ? ' vào giỏ' : ' ăn kèm')
+            "
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
+        </span>
       </form>
     </div>
   `,
@@ -177,6 +197,35 @@ import { DishThumb } from './shop-ui';
         Georgia,
         serif;
     }
+    .fft--quantity {
+      flex-wrap: wrap;
+    }
+    .fstep {
+      display: flex;
+      flex: none;
+      align-items: center;
+      gap: 4px;
+      margin-left: auto;
+    }
+    .fqty {
+      min-width: 2ch;
+      text-align: center;
+      font-weight: var(--weight-strong);
+    }
+    .fadd:focus-visible {
+      outline: 3px solid var(--color-focus);
+      outline-offset: 2px;
+    }
+    .fadd:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    @media (scripting: none) {
+      .fremove,
+      .fqty {
+        display: none;
+      }
+    }
     .fadd {
       display: grid;
       flex: none;
@@ -265,6 +314,7 @@ export class FoodCard {
   readonly hasAddons = input(false);
   /** Có giá trị khi thẻ chọn món kèm cho món chính, thay vì thêm riêng vào giỏ. */
   readonly selectedQuantity = input<number>();
+  readonly quantityControls = input(false);
   readonly addDisabled = input(false);
   readonly quantityChange = output<number>();
   /** Báo tên món vừa thêm để trang đọc thông báo qua vùng role="status". */
@@ -272,6 +322,9 @@ export class FoodCard {
   readonly pickAddons = output<MenuDishDto>();
   protected readonly formatVnd = formatVnd;
   private readonly cart = inject(CartStore);
+  protected readonly quantity = computed(
+    () => this.selectedQuantity() ?? this.cart.quantityOf(this.dish().id),
+  );
   /** Trang hiện tại không kèm query/fragment; BFF kiểm lại bằng danh sách cho phép trước khi chuyển về. */
   protected readonly returnTo = inject(Router).url.split(/[?#]/)[0];
 
@@ -290,6 +343,13 @@ export class FoodCard {
     const dish = this.dish();
     this.cart.set(dish, this.cart.quantityOf(dish.id) + 1);
     this.added.emit(dish.name);
+  }
+
+  protected remove(inc: HTMLButtonElement): void {
+    const quantity = Math.max(0, this.quantity() - 1);
+    if (this.selectedQuantity() !== undefined) this.quantityChange.emit(quantity);
+    else this.cart.set(this.dish(), quantity);
+    if (quantity === 0) inc.focus();
   }
 
   protected inCartCount(dishId: string): number {
