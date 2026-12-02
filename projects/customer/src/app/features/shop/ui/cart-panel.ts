@@ -11,6 +11,7 @@ import {
   CartStore,
   dishImageIndex,
   formatVnd,
+  isMainDish,
 } from '../data-access/shop-data';
 import { DishThumb, QtyStepper } from './shop-ui';
 
@@ -64,6 +65,29 @@ import { DishThumb, QtyStepper } from './shop-ui';
       <div class="total">
         <span>Tiền món</span><span class="num">{{ formatVnd(cart.total()) }}</span>
       </div>
+      @if (upsellDishes().length > 0) {
+        <section class="upsell" aria-label="Thường được đặt kèm">
+          <h3 class="upsell__h">Thường được đặt kèm</h3>
+          <ul class="upsell__list">
+            @for (item of upsellDishes(); track item.id) {
+              <li class="upsell__row">
+                <div class="upsell__info">
+                  <span class="upsell__name">{{ item.name }}</span>
+                  <span class="upsell__price num">{{ formatVnd(item.price) }}</span>
+                </div>
+                <button
+                  type="button"
+                  class="upsell__add"
+                  [attr.aria-label]="'Thêm ' + item.name + ' vào giỏ'"
+                  (click)="addUpsell(item)"
+                >
+                  +
+                </button>
+              </li>
+            }
+          </ul>
+        </section>
+      }
       <p class="note">Phí ship trả riêng khi nhận hàng.</p>
       <a class="btn btn--primary" routerLink="/dat-hang">Xem giỏ hàng</a>
     } @else {
@@ -174,6 +198,72 @@ import { DishThumb, QtyStepper } from './shop-ui';
       text-decoration: underline;
       cursor: pointer;
     }
+    .edit-addons:hover {
+      opacity: 0.85;
+    }
+    .upsell {
+      display: grid;
+      gap: 8px;
+      padding: 10px 12px;
+      border: 1px solid var(--fd-line);
+      border-radius: 12px;
+      background: var(--fd-tile);
+    }
+    .upsell__h {
+      margin: 0;
+      font-size: var(--text-xs);
+      font-weight: 700;
+      color: var(--fd-red);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .upsell__list {
+      display: grid;
+      gap: 6px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .upsell__row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .upsell__info {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .upsell__name {
+      font-size: var(--text-xs);
+      font-weight: 600;
+      color: var(--fd-ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .upsell__price {
+      font-size: 0.72rem;
+      color: var(--fd-ink-2);
+    }
+    .upsell__add {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      border: 1px solid var(--fd-red);
+      border-radius: 50%;
+      background: var(--color-paper-2);
+      color: var(--fd-red);
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .upsell__add:hover {
+      background: var(--fd-red);
+      color: var(--on-cocoa);
+    }
   `,
 })
 export class CartPanel {
@@ -181,9 +271,30 @@ export class CartPanel {
   readonly dishes = input<readonly MenuDishDto[]>([]);
   readonly editAddons = output<CartLine>();
   private readonly images = computed(() => dishImageIndex(this.dishes()));
+  protected readonly upsellDishes = computed(() => {
+    const menu = this.dishes();
+    if (menu.length === 0) return [];
+    const inCart = new Set(this.cart.lines().map((l) => l.dishId));
+    return menu
+      .filter((d) => !isMainDish(d) && d.unavailableBranchIds.length === 0 && !inCart.has(d.id))
+      .slice(0, 3);
+  });
   protected readonly keyFor = cartLineKey;
   protected readonly totalFor = cartLineTotal;
   protected readonly formatVnd = formatVnd;
+
+  protected addUpsell(dish: MenuDishDto): void {
+    this.cart.set(
+      {
+        id: dish.id,
+        name: dish.name,
+        price: dish.price,
+        category: dish.category,
+        imageUrl: dish.imageUrl,
+      },
+      1,
+    );
+  }
 
   protected dishOf(line: CartLine): CartDishInput {
     return cartLineDish(line, this.images());

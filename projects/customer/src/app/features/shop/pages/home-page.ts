@@ -34,6 +34,36 @@ import { CartPanel } from '../ui/cart-panel';
  * Màn Đặt món theo bản thử: banner ảnh lớn, ô nhóm món (bấm để cuộn tới nhóm), "Món được yêu thích"
  * rồi từng nhóm món dạng lưới thẻ. Tìm món nằm ở trang Thực đơn.
  */
+function matchesSearchTerm(dish: MenuDishDto, term: string): boolean {
+  if (!term) return true;
+  if (dish.name.toLocaleLowerCase('vi').includes(term)) return true;
+  return dish.description?.toLocaleLowerCase('vi').includes(term) ?? false;
+}
+
+function matchesDishFilter(
+  dish: MenuDishDto,
+  term: string,
+  featuredOnly: boolean,
+  inStockOnly: boolean,
+  budgetOnly: boolean,
+): boolean {
+  if (!isMainDish(dish)) return false;
+  if (featuredOnly && !dish.isFeatured) return false;
+  if (inStockOnly && dish.unavailableBranchIds.length > 0) return false;
+  if (budgetOnly && dish.price > 35000) return false;
+  return matchesSearchTerm(dish, term);
+}
+
+function sortDishes(
+  dishes: readonly MenuDishDto[],
+  sort: 'default' | 'popular' | 'price-asc' | 'price-desc',
+): readonly MenuDishDto[] {
+  if (sort === 'price-asc') return [...dishes].sort((a, b) => a.price - b.price);
+  if (sort === 'price-desc') return [...dishes].sort((a, b) => b.price - a.price);
+  if (sort === 'popular') return [...dishes].sort((a, b) => b.orderCount - a.orderCount);
+  return dishes;
+}
+
 @Component({
   selector: 'cus-home-page',
   imports: [BannerStrip, FoodCard, CartBar, CartPanel],
@@ -48,6 +78,10 @@ export class HomePage {
   readonly mon = input<string>();
   protected readonly status = signal('');
   protected readonly search = signal('');
+  protected readonly onlyFeatured = signal(false);
+  protected readonly onlyInStock = signal(false);
+  protected readonly under35k = signal(false);
+  protected readonly sortBy = signal<'default' | 'popular' | 'price-asc' | 'price-desc'>('default');
   protected readonly activeId = signal<string | null>(null);
   protected readonly formatVnd = formatVnd;
   private readonly cart = inject(CartStore);
@@ -91,8 +125,16 @@ export class HomePage {
     const notice = this.notice();
     return notice?.warning ? notice.text : null;
   });
+  protected readonly hasActiveFilter = computed(
+    () =>
+      !!this.search().trim() ||
+      this.onlyFeatured() ||
+      this.onlyInStock() ||
+      this.under35k() ||
+      this.sortBy() !== 'default',
+  );
   protected readonly featured = computed(() => {
-    if (this.search().trim()) return [];
+    if (this.hasActiveFilter()) return [];
     return this.home()?.menu.filter((dish) => dish.isFeatured && isMainDish(dish)) ?? [];
   });
   protected readonly banners = computed(() => this.home()?.content.banners ?? []);
@@ -100,28 +142,32 @@ export class HomePage {
   protected readonly groups = computed(() => {
     const menu = this.home()?.menu ?? [];
     const term = this.search().trim().toLocaleLowerCase('vi');
+    const featuredOnly = this.onlyFeatured();
+    const inStockOnly = this.onlyInStock();
+    const budgetOnly = this.under35k();
+    const sort = this.sortBy();
+
     return CATEGORY_ORDER.map((value) => {
-      const dishes = menu.filter(
+      const filtered = menu.filter(
         (dish) =>
-          isMainDish(dish) &&
           dish.category === value &&
-          (!term ||
-            dish.name.toLocaleLowerCase('vi').includes(term) ||
-            (dish.description?.toLocaleLowerCase('vi').includes(term) ?? false)),
+          matchesDishFilter(dish, term, featuredOnly, inStockOnly, budgetOnly),
       );
       return {
         value,
         label: CATEGORY_LABELS[value],
         lower: CATEGORY_LABELS[value].toLocaleLowerCase('vi'),
-        dishes,
+        dishes: sortDishes(filtered, sort),
       };
     });
   });
   protected readonly visibleGroups = computed(() => {
-    const term = this.search().trim();
     const groups = this.groups();
-    return term ? groups.filter((g) => g.dishes.length > 0) : groups;
+    return this.hasActiveFilter() ? groups.filter((g) => g.dishes.length > 0) : groups;
   });
+  protected readonly filteredDishCount = computed(() =>
+    this.visibleGroups().reduce((sum, g) => sum + g.dishes.length, 0),
+  );
 
   constructor() {
     inject(PageMeta).set({
@@ -162,6 +208,22 @@ export class HomePage {
   /** Nút "Đặt món ngay" của banner không gắn món: tới món được yêu thích, không có thì tới nhóm đầu. */
   protected browse(): void {
     this.scrollTo(this.featured().length > 0 ? 'mon-yeu-thich' : `g-${CATEGORY_ORDER[0]}`);
+  }
+
+  protected setSort(value: string): void {
+    if (value === 'popular' || value === 'price-asc' || value === 'price-desc') {
+      this.sortBy.set(value);
+      return;
+    }
+    this.sortBy.set('default');
+  }
+
+  protected resetFilters(): void {
+    this.search.set('');
+    this.onlyFeatured.set(false);
+    this.onlyInStock.set(false);
+    this.under35k.set(false);
+    this.sortBy.set('default');
   }
 
   protected scrollTo(id: string): void {

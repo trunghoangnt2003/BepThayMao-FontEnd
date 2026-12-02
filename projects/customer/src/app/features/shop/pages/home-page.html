@@ -86,6 +86,55 @@
           <button type="button" class="search-bar__clear" (click)="search.set('')">Xóa</button>
         }
       </div>
+
+      <div class="filter-bar" role="region" aria-label="Bộ lọc thực đơn">
+        <button
+          type="button"
+          class="filter-chip"
+          [class.is-active]="onlyFeatured()"
+          [attr.aria-pressed]="onlyFeatured()"
+          (click)="onlyFeatured.set(!onlyFeatured())"
+        >
+          Món tủ
+        </button>
+        <button
+          type="button"
+          class="filter-chip"
+          [class.is-active]="onlyInStock()"
+          [attr.aria-pressed]="onlyInStock()"
+          (click)="onlyInStock.set(!onlyInStock())"
+        >
+          Còn món
+        </button>
+        <button
+          type="button"
+          class="filter-chip"
+          [class.is-active]="under35k()"
+          [attr.aria-pressed]="under35k()"
+          (click)="under35k.set(!under35k())"
+        >
+          Dưới 35.000₫
+        </button>
+        <label class="filter-sort">
+          <span class="visually-hidden">Sắp xếp món</span>
+          <select
+            class="filter-select"
+            aria-label="Sắp xếp món"
+            [value]="sortBy()"
+            (change)="setSort($any($event.target).value)"
+          >
+            <option value="default">Sắp xếp: Mặc định</option>
+            <option value="popular">Bán chạy nhất</option>
+            <option value="price-asc">Giá: Thấp → Cao</option>
+            <option value="price-desc">Giá: Cao → Thấp</option>
+          </select>
+        </label>
+        @if (hasActiveFilter()) {
+          <button type="button" class="filter-reset" (click)="resetFilters()">
+            Xóa bộ lọc ({{ filteredDishCount() }})
+          </button>
+        }
+      </div>
       @if (featured().length > 0) {
         <section class="fsec" id="mon-yeu-thich" aria-labelledby="fav-h">
           <div class="fhead">
@@ -141,8 +190,14 @@
         </section>
       } @empty {
         <div class="fempty search-empty">
-          <p>Không tìm thấy món phù hợp với "{{ search().trim() }}".</p>
-          <button type="button" class="search-bar__clear" (click)="search.set('')">
+          <p>
+            @if (search().trim()) {
+              Không tìm thấy món phù hợp với "{{ search().trim() }}".
+            } @else {
+              Không có món nào khớp bộ lọc đang chọn.
+            }
+          </p>
+          <button type="button" class="search-bar__clear" (click)="resetFilters()">
             Xem tất cả món
           </button>
         </div>

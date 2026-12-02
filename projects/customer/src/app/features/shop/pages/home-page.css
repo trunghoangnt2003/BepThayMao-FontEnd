@@ -268,3 +268,42 @@
     transition: none;
   }
 }
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: -4px 0 18px;
+}
+
+.filter-chip,
+.filter-select,
+.filter-reset {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--fd-line-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-paper-2);
+  color: var(--fd-ink);
+  font: 600 var(--text-xs) / 1 inherit;
+  cursor: pointer;
+}
+
+.filter-chip:hover,
+.filter-select:hover,
+.filter-reset {
+  border-color: var(--fd-red);
+  color: var(--fd-red);
+}
+
+.filter-chip.is-active {
+  border-color: var(--fd-red);
+  background: var(--fd-red);
+  color: var(--on-cocoa);
+}
+
+.filter-reset {
+  border-style: dashed;
+  background: transparent;
+}

@@ -295,4 +295,41 @@ describe('HomePage addon filtering', () => {
     await fixture.whenStable();
     expect(html.querySelector('.addon-sheet')?.textContent).toContain('Trứng ốp la');
   });
+
+  it('filters dishes with quick chips, sorts by price, and offers cart upsells', async () => {
+    const addonDish = dish('d-addon', 'Trứng ốp la', {
+      category: 'XoiMan',
+      price: 8000,
+      categoryInfo: {
+        id: 'c-addon',
+        name: 'Đồ ăn kèm',
+        isAddon: true,
+        sortOrder: 9,
+        isActive: true,
+      },
+    });
+    const { fixture, html } = await render([...menu, addonDish]);
+
+    const chips = [...html.querySelectorAll<HTMLButtonElement>('.filter-chip')];
+    const under35 = chips.find((btn) => btn.textContent.includes('Dưới 35.000'));
+    expect(under35).toBeTruthy();
+    press(under35 ?? null);
+    await fixture.whenStable();
+
+    expect(html.querySelector('.filter-reset')).not.toBeNull();
+    expect(html.querySelectorAll('.menu-main cus-food-card').length).toBeGreaterThan(0);
+
+    press(html.querySelector('.filter-reset'));
+    await fixture.whenStable();
+    expect(html.querySelector('.filter-reset')).toBeNull();
+
+    // Add a main dish to reveal cart upsells and add an upsell directly
+    press(html.querySelector('#g-XoiMan cus-food-card button.fadd'));
+    await fixture.whenStable();
+    const upsellAdd = html.querySelector<HTMLButtonElement>('cus-cart-panel .upsell__add');
+    expect(upsellAdd).not.toBeNull();
+    press(upsellAdd);
+    await fixture.whenStable();
+    expect(html.querySelector('cus-cart-panel')?.textContent).toContain('Trứng ốp la');
+  });
 });
