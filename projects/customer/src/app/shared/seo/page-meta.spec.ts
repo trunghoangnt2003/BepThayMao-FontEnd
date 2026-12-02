@@ -19,7 +19,7 @@ describe('Page metadata', () => {
       'vi_VN',
     );
     expect(document.querySelector('meta[property="og:image"]')?.getAttribute('content')).toBe(
-      'https://example.com/images/logo-bep-thay-mao.webp',
+      'https://example.com/images/landing/xoi-ga-lop.jpg',
     );
     expect(document.querySelector('meta[name="twitter:card"]')?.getAttribute('content')).toBe(
       'summary_large_image',

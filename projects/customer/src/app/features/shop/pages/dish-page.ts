@@ -15,7 +15,9 @@ import { Router, RouterLink } from '@angular/router';
 import { MenuDishDetailDto, MenuDishDto } from '@bepthaymao/api-client';
 import { flyToCart } from '../../../shared/motion/fly-to-cart';
 import { MotionPreference } from '../../../shared/motion/motion-preference';
+import { dishPath } from '../data-access/dish-url';
 import { PageMeta } from '../../../shared/seo/page-meta';
+import { breadcrumbNode, graph, menuItemNode, nonEmpty } from '../../../shared/seo/structured-data';
 import { cartNotice } from '../data-access/cart-notice';
 import {
   addonsForDish,
@@ -470,25 +472,23 @@ export class DishPage {
       const state = this.dish();
       if (state.kind === 'loaded') {
         const d = state.value;
+        const path = dishPath(d);
         this.meta.set({
-          title: d.name,
-          description: d.description ?? `${d.name} của Bếp Thầy Mao.`,
-          path: `/mon/${d.id}`,
+          title: `${d.name} - Xôi Hà Nội giao tận nơi`,
+          description:
+            nonEmpty(d.description) ??
+            `${d.name} của Bếp Thầy Mao, ${formatVnd(d.price)}. Xôi nóng Hà Nội, đặt online, chọn cơ sở gần bạn.`,
+          path,
           image: d.imageUrl,
           type: 'product',
-          jsonLd: {
-            '@context': 'https://schema.org',
-            '@type': 'MenuItem',
-            name: d.name,
-            description: d.description ?? undefined,
-            image: d.imageUrl ?? undefined,
-            offers: {
-              '@type': 'Offer',
-              price: d.price,
-              priceCurrency: 'VND',
-              availability: 'https://schema.org/InStock',
-            },
-          },
+          jsonLd: graph([
+            menuItemNode(this.meta.site, d),
+            breadcrumbNode(this.meta.site, [
+              { name: 'Trang chủ', path: '/' },
+              { name: 'Đặt món', path: '/dat-mon' },
+              { name: d.name, path },
+            ]),
+          ]),
         });
       }
     });

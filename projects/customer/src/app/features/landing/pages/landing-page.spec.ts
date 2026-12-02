@@ -155,7 +155,7 @@ describe('LandingPage D sections', () => {
     const featured = html.querySelector('.featured');
     expect(featured?.textContent).toContain('Xôi gấc');
     expect(featured?.textContent).toContain(formatVnd(35000));
-    expect(featured?.querySelector('a')?.getAttribute('href')).toBe('/mon/d2');
+    expect(featured?.querySelector('a')?.getAttribute('href')).toBe('/mon/xoi-gac-d2');
     expect(featured?.querySelector('button')).toBeNull();
   });
 

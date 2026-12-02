@@ -7,6 +7,7 @@ import {
 import express from 'express';
 import { join } from 'node:path';
 import { registerFormRoutes } from './server/form-routes';
+import { registerSeoRoutes } from './server/seo-routes';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
@@ -24,44 +25,10 @@ const trustedProxyHeaders = [
 ];
 const angularApp = new AngularNodeAppEngine({ trustProxyHeaders: trustedProxyHeaders });
 app.get('/healthz', (_request, response) => response.type('text/plain').send('ok'));
-app.get('/robots.txt', (request, response) => {
-  const origin = `${request.protocol}://${request.get('host') ?? 'localhost:4000'}`;
-  response
-    .type('text/plain')
-    .send(
-      [
-        'User-agent: *',
-        'Allow: /',
-        'Disallow: /gio-hang',
-        'Disallow: /dat-hang',
-        'Disallow: /don/',
-        'Disallow: /tra-don',
-        `Sitemap: ${origin}/sitemap.xml`,
-      ].join('\n'),
-    );
-});
-app.get('/sitemap.xml', async (request, response) => {
-  const origin = `${request.protocol}://${request.get('host') ?? 'localhost:4000'}`;
-  const apiBase = process.env['API_INTERNAL_URL'] ?? 'http://127.0.0.1:5080';
-  const urls = ['/', '/dat-mon', '/co-so'];
-  try {
-    const res = await fetch(`${apiBase}/api/v1/menu`);
-    if (res.ok) {
-      const dishes = (await res.json()) as { id?: string }[];
-      for (const dish of dishes) {
-        if (dish.id) urls.push(`/mon/${dish.id}`);
-      }
-    }
-  } catch {
-    // Giữ các đường dẫn tĩnh nếu API tạm thời không phản hồi.
-  }
-  const xml = [
-    '<?xml version="1.0" encoding="UTF-8"?>',
-    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-    ...urls.map((p) => `  <url><loc>${origin}${p}</loc></url>`),
-    '</urlset>',
-  ].join('\n');
-  response.type('application/xml').send(xml);
+registerSeoRoutes(app, {
+  apiBase: process.env['API_INTERNAL_URL'] ?? 'http://127.0.0.1:5080',
+  fetch,
+  siteUrl: process.env['SITE_URL'],
 });
 app.use('/don', (_request, response, next) => {
   response.set('Content-Security-Policy', "img-src 'self' data: https://vietqr.app");

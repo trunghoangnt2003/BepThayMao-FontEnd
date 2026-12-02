@@ -6,7 +6,7 @@
   @if (branches(); as result) {
     @if (result.kind === 'loaded') {
       @for (branch of result.branches; track branch.id) {
-        <article>
+        <article [id]="branch.id">
           <div class="branch-head">
             <h2>{{ branch.name }}</h2>
             <span class="branch-state" [class.branch-state--open]="isOpenNow(branch)">
@@ -52,3 +52,12 @@
     }
   }
 </div>
+<section class="faq" aria-labelledby="faq-title">
+  <h2 id="faq-title">Câu hỏi thường gặp</h2>
+  @for (item of faq(); track item.question) {
+    <details>
+      <summary>{{ item.question }}</summary>
+      <p>{{ item.answer }}</p>
+    </details>
+  }
+</section>
