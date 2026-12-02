@@ -408,8 +408,14 @@ it('requests browser permission and notifies only for new orders', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const page = fixture.nativeElement as HTMLElement;
-    const button = page.querySelector<HTMLButtonElement>(
-      'button[aria-label="Thông báo đơn hàng trên thiết bị"]',
+    // Chỉ còn một chuông: công tắc thông báo trên thiết bị nằm trong popover của chuông cảnh báo.
+    for (const block of await fixture.getDeferBlocks())
+      await block.render(DeferBlockState.Complete);
+    expect(page.querySelectorAll('adm-line-icon[name="bell"]')).toHaveLength(1);
+    page.querySelector<HTMLButtonElement>('button.bell')?.click();
+    await fixture.whenStable();
+    const button = document.querySelector<HTMLButtonElement>(
+      'button[role="switch"][aria-label="Thông báo đơn hàng trên thiết bị"]',
     );
     expect(button).not.toBeNull();
     button?.click();

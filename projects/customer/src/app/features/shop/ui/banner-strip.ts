@@ -40,15 +40,23 @@ import { ShopContentDto } from '@bepthaymao/api-client';
                 <path d="M90 86c-10-14 10-24 0-38s10-24 0-38" />
               </svg>
               <div class="hb-tx">
+                <span class="hb-eye">Món nổi bật</span>
                 <h2 class="hb-t">{{ banner.title }}</h2>
                 <span class="hb-sw" aria-hidden="true"></span>
                 @if (banner.body) {
                   <p>{{ banner.body }}</p>
                 }
                 @if (banner.linkDishId) {
-                  <a class="hb-cta" [routerLink]="['/mon', banner.linkDishId]">Đặt món ngay</a>
+                  <a class="hb-cta" [routerLink]="['/mon', banner.linkDishId]"
+                    >Đặt món ngay<svg class="hb-arr" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M5 12h14M13 6l6 6-6 6" /></svg
+                  ></a>
                 } @else {
-                  <button class="hb-cta" type="button" (click)="browse.emit()">Đặt món ngay</button>
+                  <button class="hb-cta" type="button" (click)="browse.emit()">
+                    Đặt món ngay<svg class="hb-arr" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M5 12h14M13 6l6 6-6 6" />
+                    </svg>
+                  </button>
                 }
               </div>
             </div>
@@ -209,6 +217,10 @@ import { ShopContentDto } from '@bepthaymao/api-client';
       text-decoration: none;
       cursor: pointer;
     }
+    .hb-eye,
+    .hb-arr {
+      display: none;
+    }
     .hb-cta:focus-visible {
       outline: 2px solid #fff;
       outline-offset: 3px;
@@ -240,20 +252,84 @@ import { ShopContentDto } from '@bepthaymao/api-client';
       width: 22px;
       background: #7b1725;
     }
+    /* Máy tính: ảnh trải 72% bên phải, nền đỏ có hoa văn mây mờ dần sang ảnh trên một quãng dài. */
     @media (min-width: 56.25rem) {
       .hb-card {
-        min-height: 330px;
+        min-height: 400px;
+        background: radial-gradient(120% 90% at 0 0, #8f1c2c, #7b1725 55%, #5f101b);
+      }
+      .hb-card::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        background: url('/images/may-cuon.svg');
+        opacity: 0.13;
+        mask-image: linear-gradient(90deg, #000 30%, transparent 55%);
       }
       .photo {
-        right: -2%;
-        width: 62%;
+        right: 0;
+        width: 72%;
+      }
+      .photo img {
+        object-position: 40% 50%;
+      }
+      .hb-shade {
+        background: linear-gradient(
+          90deg,
+          #8f1c2c 0%,
+          #7b1725 30%,
+          rgb(123 23 37 / 0.85) 40%,
+          rgb(123 23 37 / 0.5) 50%,
+          rgb(123 23 37 / 0.18) 60%,
+          transparent 70%
+        );
+      }
+      .hb-steam {
+        display: none;
       }
       .hb-tx {
-        max-width: 52%;
-        padding-left: 56px;
+        gap: 14px;
+        max-width: 46%;
+        padding-left: 64px;
+      }
+      .hb-eye {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        color: #d7ad62;
+        font: 800 12px var(--font-body);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      .hb-eye::before {
+        content: '';
+        width: 28px;
+        height: 2px;
+        background: currentColor;
+      }
+      .hb-t {
+        font-size: clamp(48px, 4.8vw, 68px);
+      }
+      .hb-sw {
+        width: 100%;
       }
       .hb-tx p {
-        font-size: 17px;
+        font-size: 19px;
+      }
+      .hb-cta {
+        gap: 8px;
+        min-height: 52px;
+        padding: 0 26px;
+        font-size: 16px;
+      }
+      .hb-arr {
+        display: block;
+        width: 18px;
+        height: 18px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2.4;
       }
     }
   `,

@@ -126,23 +126,15 @@
             </button>
           }
           @if (canReceiveOrderAlerts()) {
-            <button
-              class="iconbtn"
-              type="button"
-              aria-label="Thông báo đơn hàng trên thiết bị"
-              [attr.title]="
-                desktopAlerts() ? 'Đang bật thông báo trên thiết bị' : 'Bật thông báo trên thiết bị'
-              "
-              [attr.aria-pressed]="desktopAlerts()"
-              (click)="toggleDesktopAlerts()"
-            >
-              <adm-line-icon name="monitor" />
-            </button>
             <span class="sr-only" role="status">{{ desktopAlertStatus() }}</span>
           }
           <!-- Chuông kéo theo popover và overlay của CDK: nạp chậm để giữ bundle khởi tạo trong ngân sách. -->
           @defer (on idle) {
-            <adm-alerts-bell />
+            <adm-alerts-bell
+              [deviceAlertsAvailable]="canReceiveOrderAlerts()"
+              [deviceAlerts]="desktopAlerts()"
+              (deviceAlertsToggle)="toggleDesktopAlerts()"
+            />
           } @placeholder {
             <span class="iconbtn" aria-hidden="true"></span>
           }
