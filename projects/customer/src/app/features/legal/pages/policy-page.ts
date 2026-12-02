@@ -395,27 +395,6 @@ function safeFooter(getLegal: () => LegalService): Observable<ShopLegalDto | nul
       outline: 2px solid var(--fd-red);
       outline-offset: 2px;
     }
-    @media (max-width: 59.999rem) {
-      .side-card ul {
-        display: flex;
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        gap: 6px;
-        padding-bottom: 4px;
-      }
-      .side-card li {
-        flex: 0 0 auto;
-      }
-      .side-card a {
-        white-space: nowrap;
-        border: 1px solid var(--fd-line);
-        border-radius: var(--radius-pill);
-        padding: 6px 12px;
-      }
-      .side-toc {
-        display: none;
-      }
-    }
     @media (min-width: 60rem) {
       .policy-layout {
         grid-template-columns: 270px minmax(0, 1fr);
