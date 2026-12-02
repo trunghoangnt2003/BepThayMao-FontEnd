@@ -87,6 +87,7 @@ function viDate(value: string): string {
             <a routerLink="/tra-don">Tra cứu đơn</a>
             <a routerLink="/co-so">Các cơ sở</a>
             <a routerLink="/">Giới thiệu</a>
+            <a routerLink="/chinh-sach/dieu-khoan">Chính sách</a>
           </div>
         </nav>
         @if (info && info.policies.length > 0) {
