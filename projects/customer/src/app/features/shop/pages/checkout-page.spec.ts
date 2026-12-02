@@ -151,6 +151,27 @@ describe('CheckoutPage steps', () => {
   });
 });
 
+describe('CheckoutPage clear cart', () => {
+  beforeEach(setup);
+
+  it('keeps the cart when the customer cancels and empties it after confirming', async () => {
+    const confirm = vi.spyOn(globalThis, 'confirm').mockReturnValue(false);
+    const view = await render();
+    buttonWith(view.html, 'Xóa tất cả').click();
+    await view.fixture.whenStable();
+    expect(confirm).toHaveBeenCalledWith('Xóa tất cả món trong giỏ hàng?');
+    expect(view.heading()).toBe('Giỏ hàng');
+    expect(TestBed.inject(CartStore).count()).toBeGreaterThan(0);
+
+    confirm.mockReturnValue(true);
+    buttonWith(view.html, 'Xóa tất cả').click();
+    await view.fixture.whenStable();
+    expect(TestBed.inject(CartStore).count()).toBe(0);
+    expect(view.html.textContent).toContain('Giỏ hàng đang trống');
+    confirm.mockRestore();
+  });
+});
+
 describe('CheckoutPage sending', () => {
   beforeEach(setup);
 

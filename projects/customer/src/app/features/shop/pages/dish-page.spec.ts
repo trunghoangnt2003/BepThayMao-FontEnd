@@ -166,9 +166,12 @@ it('syncs addon selection from suggestions to the addon row and back without add
   expect(element(card, '.in-cart').textContent.trim()).toBe('×1');
   expect(price.textContent).toContain('50.000');
   expect(cart.lines()).toHaveLength(0);
-  element(row, 'button[aria-label="Bớt một Gà xé"]').click();
+  expect(element(card, '.fqty').textContent.trim()).toBe('1');
+  element(card, 'button[aria-label="Bớt một Gà xé"]').click();
   await fixture.whenStable();
   expect(card.querySelector('.in-cart')).toBeNull();
+  expect(row.querySelector('.qty')).toBeNull();
+  expect(card.querySelector('.fremove')).toBeNull();
   expect(price.textContent).toContain('40.000');
   expect(html.querySelector('cus-dish-addons .count')?.textContent).toContain('Đã chọn 0');
 });
@@ -207,5 +210,9 @@ it('keeps suggestions outside the allowed addons as separate cart items', async 
   );
   await fixture.whenStable();
   expect(TestBed.inject(CartStore).quantityOf(ADDON.id)).toBe(1);
+  element(html, 'cus-dish-suggestions .fremove').click();
+  await fixture.whenStable();
+  expect(TestBed.inject(CartStore).quantityOf(ADDON.id)).toBe(0);
+  expect(html.querySelector('cus-dish-suggestions .fremove')).toBeNull();
   expect(element(html, 'form.add-form button').textContent).toContain('40.000');
 });

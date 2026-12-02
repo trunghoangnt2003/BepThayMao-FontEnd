@@ -166,7 +166,13 @@
       aria-label="Đóng chọn món ăn kèm"
       (click)="closeAddonPicker()"
     ></button>
-    <div class="addon-sheet" role="dialog" aria-modal="true" aria-labelledby="addon-sheet-title">
+    <div
+      class="addon-sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="addon-sheet-title"
+      (keydown.escape)="closeAddonPicker()"
+    >
       <div class="addon-sheet__head">
         <div>
           <h2 id="addon-sheet-title">{{ picked.name }}</h2>

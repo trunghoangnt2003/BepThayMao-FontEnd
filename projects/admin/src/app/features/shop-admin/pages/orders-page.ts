@@ -65,6 +65,7 @@ import {
 } from '../data-access/staff-realtime.service';
 
 import { printReceipt, ReceiptKind, ReceiptWidth } from '../data-access/print-receipt';
+import { confirmedLabel, confirmerLine, paymentNote } from './payment-confirmer';
 
 const STATUSES = Object.keys(STATUS_LABELS) as OrderStatus[];
 const CANCEL_CODES = Object.keys(CANCEL_REASON_LABELS) as Exclude<CancelReasonCode, null>[];
@@ -643,6 +644,10 @@ export class OrdersPage {
         return 'warning';
     }
   }
+
+  protected readonly confirmedLabel = confirmedLabel;
+  protected readonly confirmerLine = confirmerLine;
+  protected readonly paymentHistoryNote = paymentNote;
 
   protected reasonLabel(reason: string): string {
     const labels: Record<string, string> = {

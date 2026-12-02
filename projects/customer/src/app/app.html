@@ -31,6 +31,7 @@
     <a
       class="order"
       routerLink="/dat-hang"
+      data-cart-target
       [attr.aria-label]="'Giỏ hàng, ' + cart.count() + ' món'"
     >
       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -38,7 +39,7 @@
         <path d="M9 8a3 3 0 0 1 6 0" />
       </svg>
       Giỏ hàng
-      <span class="order-n num" aria-hidden="true">{{ cart.count() }}</span>
+      <span class="order-n num" aria-hidden="true" data-cart-badge>{{ cart.count() }}</span>
     </a>
   </div>
 </header>
@@ -53,14 +54,18 @@
       [routerLinkActiveOptions]="{ exact: link.path === '/' }"
       ariaCurrentWhenActive="page"
     >
-      <svg viewBox="0 0 24 24" aria-hidden="true">
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        [attr.data-cart-target]="link.path === '/dat-hang' ? '' : null"
+      >
         @for (d of link.icon; track $index) {
           <path [attr.d]="d" />
         }
       </svg>
       {{ link.label }}
       @if (link.path === '/dat-hang' && cart.count() > 0) {
-        <span class="badge num" aria-hidden="true">{{ cart.count() }}</span>
+        <span class="badge num" aria-hidden="true" data-cart-badge>{{ cart.count() }}</span>
       }
     </a>
   }

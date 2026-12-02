@@ -136,6 +136,7 @@ export * from './staffAccessDto';
 export * from './staffAccountDto';
 export * from './staffRoleDto';
 export * from './staffRoleRequest';
+export * from './statusChangeSource';
 export * from './stream';
 export * from './telegramConnectionDto';
 export * from './telegramLinkCodeDto';
