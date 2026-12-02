@@ -1,6 +1,7 @@
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { Component, computed, inject, PLATFORM_ID } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { PublicBranchesService } from '../../branches/data-access/public-branches.service';
 import { MotionPreference } from '../../../shared/motion/motion-preference';
@@ -65,14 +66,58 @@ function viDate(value: string): string {
           }
         </section>
       }
-      <nav aria-labelledby="ft-links">
+      <nav class="nav-col" aria-labelledby="ft-links">
         <h2 id="ft-links">Đặt xôi</h2>
-        <a routerLink="/dat-mon">Đặt món</a>
-        <a routerLink="/tra-don">Tra cứu đơn</a>
-        <a routerLink="/co-so">Các cơ sở</a>
-        <a routerLink="/">Giới thiệu</a>
+        <div class="nav-links">
+          <a routerLink="/dat-mon">Đặt món</a>
+          <a routerLink="/tra-don">Tra cứu đơn</a>
+          <a routerLink="/co-so">Các cơ sở</a>
+          <a routerLink="/">Giới thiệu</a>
+        </div>
       </nav>
-      @if (seller() || (info && info.policies.length > 0)) {
+      @if (firstBranch(); as mainBranch) {
+        <section class="map-col" aria-labelledby="ft-map">
+          <h2 id="ft-map">Bản đồ {{ mainBranch.name }}</h2>
+          @if (embedUrl(); as src) {
+            <iframe
+              class="ft-map-frame"
+              [src]="src"
+              [title]="'Bản đồ ' + mainBranch.name"
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+            ></iframe>
+          }
+          @if (info && info.policies.length > 0) {
+            <nav class="policy-inline" aria-labelledby="ft-policy">
+              <h2 id="ft-policy">Chính sách</h2>
+              <div class="policy-links">
+                @for (policy of info.policies; track policy.kind) {
+                  <a [routerLink]="['/chinh-sach', slugOf(policy.kind)]">{{ policy.title }}</a>
+                }
+              </div>
+            </nav>
+          }
+          @if (seller(); as rows) {
+            <section aria-labelledby="ft-seller">
+              <h2 id="ft-seller">Thông tin người bán</h2>
+              <dl>
+                @for (row of rows; track row.label) {
+                  <div>
+                    <dt>{{ row.label }}</dt>
+                    <dd>
+                      @if (row.href) {
+                        <a [href]="row.href">{{ row.value }}</a>
+                      } @else {
+                        {{ row.value }}
+                      }
+                    </dd>
+                  </div>
+                }
+              </dl>
+            </section>
+          }
+        </section>
+      } @else if (seller() || (info && info.policies.length > 0)) {
         <div class="legal-col">
           @if (info && info.policies.length > 0) {
             <nav aria-labelledby="ft-policy">
@@ -282,9 +327,39 @@ function viDate(value: string): string {
       outline: 3px solid var(--on-cocoa);
       outline-offset: 2px;
     }
+    .map-col {
+      display: grid;
+      gap: var(--space-md);
+      align-content: start;
+    }
+    .ft-map-frame {
+      width: 100%;
+      height: 180px;
+      border: 1px solid oklch(97% 0.015 80 / 0.16);
+      border-radius: 12px;
+      background: oklch(97% 0.015 80 / 0.06);
+    }
+    .nav-links {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0 var(--space-md);
+    }
+    .policy-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px var(--space-md);
+    }
+    @media (max-width: 63.999rem) {
+      :host {
+        padding-bottom: calc(var(--space-2xl) + 4.5rem + env(safe-area-inset-bottom, 0px));
+      }
+    }
     @media (min-width: 56rem) {
       .grid {
-        grid-template-columns: 1fr 1.4fr 0.75fr 1.15fr;
+        grid-template-columns: 0.95fr 1.35fr 0.7fr 1.25fr;
+      }
+      .nav-links {
+        grid-template-columns: minmax(0, 1fr);
       }
     }
   `,
@@ -293,6 +368,7 @@ export class SiteFooter {
   private readonly document = inject(DOCUMENT);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly motion = inject(MotionPreference);
+  private readonly sanitizer = inject(DomSanitizer);
   protected readonly legal = toSignal(inject(LegalService).footer(), { initialValue: null });
   private readonly branchList = toSignal(inject(PublicBranchesService).list(), {
     initialValue: null,
@@ -300,6 +376,13 @@ export class SiteFooter {
   protected readonly branches = computed(() => {
     const res = this.branchList();
     return res?.kind === 'loaded' ? res.branches : [];
+  });
+  protected readonly firstBranch = computed(() => this.branches().at(0) ?? null);
+  protected readonly embedUrl = computed<SafeResourceUrl | null>(() => {
+    const b = this.firstBranch();
+    if (!b || !this.browser) return null;
+    const raw = `https://maps.google.com/maps?q=${encodeURIComponent(`${b.name} ${b.address}`)}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+    return this.sanitizer.bypassSecurityTrustResourceUrl(raw);
   });
   protected readonly slugOf = slugOf;
   protected readonly year = new Date().getFullYear();

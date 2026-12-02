@@ -31,10 +31,8 @@ export class PageMeta {
   }): void {
     const title = `Bếp Thầy Mao | ${value.title}`;
     const canonicalUrl = new URL(value.path, this.siteUrl).href;
-    const imageUrl = new URL(
-      value.image && value.image !== '' ? value.image : '/images/logo-bep-thay-mao.webp',
-      this.siteUrl,
-    ).href;
+    const imagePath = value.image?.trim() ? value.image : '/images/logo-bep-thay-mao.webp';
+    const imageUrl = new URL(imagePath, this.siteUrl).href;
     this.title.setTitle(title);
     this.meta.updateTag({ name: 'description', content: value.description });
     this.meta.updateTag({ name: 'robots', content: value.robots ?? 'index,follow' });
