@@ -256,6 +256,16 @@ export class HomePage {
     );
   }
 
+  /** Ẩn gợi ý và quên đơn gần nhất; đơn kế tiếp sẽ lưu lại và gợi ý hiện lại. */
+  protected dismissLastOrder(): void {
+    this.lastOrder.set([]);
+    try {
+      globalThis.localStorage.removeItem('btm_last_order_v1');
+    } catch {
+      // Trình duyệt chặn storage: chỉ ẩn trong phiên này.
+    }
+  }
+
   private loadLastOrder(): void {
     try {
       const raw = globalThis.localStorage.getItem('btm_last_order_v1');

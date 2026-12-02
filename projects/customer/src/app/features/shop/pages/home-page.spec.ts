@@ -268,6 +268,26 @@ describe('HomePage desktop (bản A)', () => {
   });
 });
 
+describe('HomePage reorder bar', () => {
+  it('dismisses the reorder bar with the close button and forgets the last order', async () => {
+    localStorage.setItem(
+      'btm_last_order_v1',
+      JSON.stringify([{ dishId: 'd1', name: 'Xôi gà xé', price: 40000, quantity: 1, addons: [] }]),
+    );
+    try {
+      const { fixture, html } = await render();
+      const close = html.querySelector<HTMLButtonElement>('.reorder-bar__close');
+      expect(close?.getAttribute('aria-label')).toBe('Ẩn gợi ý đặt lại đơn trước');
+      close?.click();
+      await fixture.whenStable();
+      expect(html.querySelector('.reorder-bar')).toBeNull();
+      expect(localStorage.getItem('btm_last_order_v1')).toBeNull();
+    } finally {
+      localStorage.removeItem('btm_last_order_v1');
+    }
+  });
+});
+
 describe('HomePage addon filtering', () => {
   it('hides addon-category dishes from groups and favourites while keeping them in the addon picker', async () => {
     const addonDish = dish('d-addon', 'Trứng ốp la', {

@@ -175,6 +175,33 @@
   border-radius: 14px;
   background: var(--color-paper-2);
 }
+.reorder-bar > span {
+  flex: 1 1 12rem;
+}
+.reorder-bar__close {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -6px -8px -6px 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-ink-2);
+  cursor: pointer;
+}
+.reorder-bar__close:hover {
+  background: var(--fd-line-2);
+  color: var(--color-ink);
+}
+.reorder-bar__close svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
 .sheet-scrim {
   position: fixed;
   inset: 0;

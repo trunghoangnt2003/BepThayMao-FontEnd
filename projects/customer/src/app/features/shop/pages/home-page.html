@@ -55,6 +55,16 @@
           <button type="button" class="search-bar__clear" (click)="reorderLast()">
             Đặt lại đơn trước
           </button>
+          <button
+            type="button"
+            class="reorder-bar__close"
+            aria-label="Ẩn gợi ý đặt lại đơn trước"
+            (click)="dismissLastOrder()"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
         </div>
       }
 
