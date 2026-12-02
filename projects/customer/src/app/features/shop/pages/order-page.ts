@@ -1,3 +1,4 @@
+import { RecentOrders } from '../data-access/recent-orders';
 import { isPlatformBrowser } from '@angular/common';
 import {
   Component,
@@ -75,6 +76,7 @@ export class OrderPage implements OnInit {
   readonly code = input.required<string>();
   private readonly api = inject(OrderApi);
   private readonly cart = inject(CartStore);
+  private readonly recentOrders = inject(RecentOrders);
   private readonly baseUrl = inject(API_BASE_URL);
   private readonly createHub = inject(ORDER_HUB_BUILDER);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
@@ -212,6 +214,7 @@ export class OrderPage implements OnInit {
       .subscribe({
         next: (tracking) => {
           this.tracking.set(tracking);
+          this.recentOrders.remember(tracking.order);
           this.state.set('ready');
           this.startRealtime();
         },
@@ -243,6 +246,7 @@ export class OrderPage implements OnInit {
       .subscribe({
         next: (tracking) => {
           this.tracking.set(tracking);
+          this.recentOrders.remember(tracking.order);
           this.state.set('ready');
           this.cart.rememberOrder(tracking.order.code, phone);
           this.startRealtime();

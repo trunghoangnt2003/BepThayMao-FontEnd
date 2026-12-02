@@ -1,3 +1,4 @@
+import { RecentOrders } from '../data-access/recent-orders';
 import { isPlatformBrowser } from '@angular/common';
 import {
   afterNextRender,
@@ -108,6 +109,7 @@ function isLoadedOptions(value: unknown): value is Loaded<BranchOptionDto[]> {
 export class CheckoutPage {
   protected readonly keyFor = cartLineKey;
   protected readonly cart = inject(CartStore);
+  private readonly recentOrders = inject(RecentOrders);
 
   /** Xóa hết giỏ sau khi khách đồng ý; giỏ trống thì trang tự chuyển sang trạng thái "Giỏ hàng đang trống". */
   protected clearCart(): void {
@@ -441,6 +443,7 @@ export class CheckoutPage {
       )
       .subscribe({
         next: (created) => {
+          this.recentOrders.remember(created.order);
           this.cart.rememberOrder(created.order.code, phone);
           this.cart.clear();
           void this.router.navigate(['/don', created.order.code]);
