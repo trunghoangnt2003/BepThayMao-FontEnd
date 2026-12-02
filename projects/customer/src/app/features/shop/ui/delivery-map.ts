@@ -20,7 +20,8 @@ import type { DeliveryMapController, DeliveryPoint } from './delivery-map-runtim
     <button class="btn" type="button" [disabled]="opened()" (click)="open()">
       Mở bản đồ để ghim vị trí
     </button>
-    <p class="note">
+    <!-- Hướng dẫn và tọa độ chỉ dành cho trình đọc màn hình; giao diện không hiện. -->
+    <p class="visually-hidden">
       Có thể ghim bằng chuột, kéo ghim, hoặc dùng bàn phím di chuyển bản đồ rồi chọn vị trí giữa bản
       đồ.
     </p>
@@ -32,7 +33,9 @@ import type { DeliveryMapController, DeliveryPoint } from './delivery-map-runtim
       <p role="status">Không tải được bản đồ. Bạn vẫn nhập địa chỉ và chọn cơ sở bên dưới được.</p>
     }
     @if (position(); as point) {
-      <p role="status">Đã ghim: {{ point.lat.toFixed(5) }}, {{ point.lng.toFixed(5) }}.</p>
+      <p class="visually-hidden" role="status">
+        Đã ghim: {{ point.lat.toFixed(5) }}, {{ point.lng.toFixed(5) }}.
+      </p>
     }
   `,
   styleUrl: './delivery-map.css',

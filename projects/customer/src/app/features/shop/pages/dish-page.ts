@@ -21,8 +21,9 @@ import {
   addonsForDish,
   CartAddon,
   CartStore,
-  CATEGORY_LABELS,
   formatVnd,
+  groupKey,
+  groupLabel,
   Loaded,
 } from '../data-access/shop-data';
 import { DishThumb } from '../ui/shop-ui';
@@ -407,8 +408,9 @@ export class DishPage {
     const state = this.dish();
     if (menu?.kind !== 'loaded' || state.kind !== 'loaded') return [];
     const current = state.value;
-    const same = menu.value.filter((d) => d.id !== current.id && d.category === current.category);
-    const rest = menu.value.filter((d) => d.id !== current.id && d.category !== current.category);
+    const key = groupKey(current);
+    const same = menu.value.filter((d) => d.id !== current.id && groupKey(d) === key);
+    const rest = menu.value.filter((d) => d.id !== current.id && groupKey(d) !== key);
     return [...same, ...rest].slice(0, 4);
   });
   private readonly cart = inject(CartStore);
@@ -467,7 +469,7 @@ export class DishPage {
   protected readonly warning = computed(() => this.notice()?.warning ?? false);
   protected readonly categoryLabel = computed(() => {
     const state = this.dish();
-    return state.kind === 'loaded' ? CATEGORY_LABELS[state.value.category] : '';
+    return state.kind === 'loaded' ? groupLabel(state.value) : '';
   });
 
   constructor() {

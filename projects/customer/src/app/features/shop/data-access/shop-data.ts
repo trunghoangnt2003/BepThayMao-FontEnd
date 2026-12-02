@@ -3,6 +3,7 @@ import { computed, inject, Injectable, PLATFORM_ID, signal } from '@angular/core
 import { ResolveFn } from '@angular/router';
 import {
   DishCategory,
+  MenuCategoryDto,
   MenuDishDetailDto,
   MenuDishDto,
   ShopContentDto,
@@ -24,6 +25,8 @@ export function load<T>(source: Observable<T>): Observable<Loaded<T>> {
 
 export interface HomeData {
   readonly menu: readonly MenuDishDto[];
+  /** Nhóm món là dữ liệu do chủ quán quản lý (ADR-0019); trang khách chia thực đơn theo đây. */
+  readonly categories: readonly MenuCategoryDto[];
   readonly content: ShopContentDto;
 }
 
@@ -44,6 +47,7 @@ export const homeResolver: ResolveFn<Loaded<HomeData>> = () =>
   load(
     forkJoin({
       menu: inject(MenuService).getMenu(),
+      categories: inject(MenuService).getMenuCategories(),
       content: inject(ShopService).getShopContent(),
     }),
   );
@@ -61,7 +65,32 @@ export const CATEGORY_LABELS: Record<DishCategory, string> = {
   Chay: 'Chay',
 };
 
-export const CATEGORY_ORDER: readonly DishCategory[] = ['XoiMan', 'XoiNgot', 'Chay'];
+/** Nhóm món chính đang bật, theo thứ tự chủ quán đặt; nhóm đồ ăn kèm không thành mục riêng. */
+export function mainGroups(categories: readonly MenuCategoryDto[]): MenuCategoryDto[] {
+  return categories
+    .filter((c) => c.isActive && !c.isAddon)
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+}
+
+/**
+ * Món thuộc nhóm nào: theo `categoryInfo`. Trường `category` cũ chỉ còn cho tương thích
+ * (máy chủ trả XoiMan cho mọi nhóm tự tạo), nên chỉ dùng tên nhãn của nó khi món thiếu `categoryInfo`.
+ */
+export function inGroup(dish: MenuDishDto, group: MenuCategoryDto): boolean {
+  return dish.categoryInfo
+    ? dish.categoryInfo.id === group.id
+    : CATEGORY_LABELS[dish.category] === group.name;
+}
+
+/** Khóa nhóm để so hai món cùng nhóm. */
+export function groupKey(dish: MenuDishDto | MenuDishDetailDto): string {
+  return dish.categoryInfo?.id ?? dish.category;
+}
+
+/** Tên nhóm hiển thị. */
+export function groupLabel(dish: MenuDishDto | MenuDishDetailDto): string {
+  return dish.categoryInfo?.name ?? CATEGORY_LABELS[dish.category];
+}
 
 /** 35.000 đ: Intl vi-VN và dấu cách không ngắt trước "đ" (UI-SPEC P2 Typography). */
 /** Khóa tìm kiếm: bỏ dấu tiếng Việt, đ thành d, chữ thường, gộp khoảng trắng. */
@@ -167,22 +196,22 @@ export class CartStore {
     const key = cartLineKey(dish.id, dish.addons);
     const existing = this.state().find((line) => cartLineKey(line.dishId, line.addons) === key);
     const imageUrl = dish.imageUrl !== undefined ? dish.imageUrl : (existing?.imageUrl ?? null);
-    const others = this.state().filter((line) => cartLineKey(line.dishId, line.addons) !== key);
+    const line: CartLine = {
+      dishId: dish.id,
+      name: dish.name,
+      price: dish.price,
+      category: dish.category,
+      imageUrl,
+      quantity: clamped,
+      ...(dish.addons?.length ? { addons: dish.addons } : {}),
+    };
+    // Giữ nguyên vị trí dòng đã có để danh sách không nhảy khi đổi số lượng; món mới thêm vào cuối.
     const next =
       clamped === 0
-        ? others
-        : [
-            ...others,
-            {
-              dishId: dish.id,
-              name: dish.name,
-              price: dish.price,
-              category: dish.category,
-              imageUrl,
-              quantity: clamped,
-              ...(dish.addons?.length ? { addons: dish.addons } : {}),
-            },
-          ];
+        ? this.state().filter((l) => l !== existing)
+        : existing
+          ? this.state().map((l) => (l === existing ? line : l))
+          : [...this.state(), line];
     this.state.set(next);
     this.write(CART_KEY, next);
   }

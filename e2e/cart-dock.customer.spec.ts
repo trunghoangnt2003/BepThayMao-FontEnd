@@ -42,6 +42,11 @@ for (const viewport of [
     await page.setViewportSize(viewport);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.route('**/api/v1/menu', (route) => route.fulfill({ json: [dish] }));
+    await page.route('**/api/v1/menu/categories', (route) =>
+      route.fulfill({
+        json: [{ id: 'g-man', name: 'Xôi mặn', isAddon: false, sortOrder: 0, isActive: true }],
+      }),
+    );
     await page.route('**/api/v1/menu/' + dish.id, (route) => route.fulfill({ json: dish }));
     await page.route('**/api/v1/shop/content', (route) => route.fulfill({ json: { banners: [] } }));
     // Điều hướng từ route không gọi API SSR để dùng fixture phía browser.

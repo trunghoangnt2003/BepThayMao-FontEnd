@@ -89,6 +89,13 @@
   margin: 0;
 }
 
+/* Thanh nhóm tự cuộn ngang theo nhóm đang xem (home-page.ts); mượt trừ khi người dùng giảm chuyển động. */
+@media (prefers-reduced-motion: no-preference) {
+  .cats {
+    scroll-behavior: smooth;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .cat {
     transition: none;
@@ -189,9 +196,8 @@
   }
 }
 
-/* Bản A máy tính: danh mục dính bên trái, lưới món ở giữa, giỏ dính bên phải. Điện thoại giữ bố cục cũ. */
-.rail,
-.side {
+/* Bản A máy tính: danh mục dính bên trái, lưới món 4 cột bên phải; giỏ xem qua nút ở header. Điện thoại giữ bố cục cũ. */
+.rail {
   display: none;
 }
 
@@ -202,7 +208,7 @@
 
   .menu-a {
     display: grid;
-    grid-template-columns: minmax(0, 220px) minmax(0, 1fr) minmax(0, 320px);
+    grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
     gap: 24px;
     align-items: start;
     margin-top: 24px;
@@ -268,15 +274,9 @@
     opacity: 0.8;
   }
 
-  .side {
-    position: sticky;
-    top: calc(var(--header-h) + 24px);
-    display: flex;
-  }
-
   .fgrid {
-    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-    gap: 18px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
   }
 
   cus-cart-bar {
