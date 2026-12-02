@@ -1,9 +1,11 @@
-import { Component, computed, effect, inject, input } from '@angular/core';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { Component, computed, effect, inject, input, PLATFORM_ID } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { PolicyDto, ShopLegalDto } from '@bepthaymao/api-client';
 import { HlmButton } from '@bepthaymao/ui';
 import { Observable, of } from 'rxjs';
+import { MotionPreference } from '../../../shared/motion/motion-preference';
 import { PageMeta } from '../../../shared/seo/page-meta';
 import { Loaded } from '../../shop/data-access/shop-data';
 import { LegalService, slugOf } from '../data-access/legal.service';
@@ -140,7 +142,9 @@ function safeFooter(getLegal: () => LegalService): Observable<ShopLegalDto | nul
                   <ul>
                     @for (sec of toc(); track sec.id) {
                       <li>
-                        <a [href]="'#' + sec.id">{{ sec.heading }}</a>
+                        <button type="button" class="toc-btn" (click)="scrollToSection(sec.id)">
+                          {{ sec.heading }}
+                        </button>
                       </li>
                     }
                   </ul>
@@ -170,14 +174,14 @@ function safeFooter(getLegal: () => LegalService): Observable<ShopLegalDto | nul
             }
 
             <footer class="doc-foot">
-              <div>
+              <div class="doc-foot__copy">
                 <strong>Cần hỗ trợ thêm về chính sách này?</strong>
                 <p>Liên hệ trực tiếp cơ sở gần bạn nhất hoặc theo dõi đơn hàng đang xử lý.</p>
               </div>
               <div class="doc-actions">
                 <a hlmBtn routerLink="/dat-mon">Đặt món ngay</a>
                 <a hlmBtn variant="outline" routerLink="/co-so">Xem các cơ sở</a>
-                <a hlmBtn variant="ghost" routerLink="/tra-don">Tra cứu đơn</a>
+                <a hlmBtn variant="outline" routerLink="/tra-don">Tra cứu đơn</a>
               </div>
             </footer>
           </article>
@@ -282,16 +286,24 @@ function safeFooter(getLegal: () => LegalService): Observable<ShopLegalDto | nul
       display: grid;
       gap: 6px;
     }
-    .side-card a {
+    .side-card a,
+    .toc-btn {
       display: block;
+      width: 100%;
       padding: 7px 10px;
+      border: 0;
       border-radius: 10px;
+      background: transparent;
       color: var(--fd-ink);
+      font: inherit;
       font-size: var(--text-sm);
+      text-align: left;
       text-decoration: none;
       line-height: 1.35;
+      cursor: pointer;
     }
-    .side-card a:hover {
+    .side-card a:hover,
+    .toc-btn:hover {
       background: var(--fd-tile);
       color: var(--fd-red);
     }
@@ -356,11 +368,8 @@ function safeFooter(getLegal: () => LegalService): Observable<ShopLegalDto | nul
       background: var(--fd-gold);
     }
     .doc-foot {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
       margin-top: var(--space-xs);
       padding: var(--space-md);
       border-radius: 12px;
@@ -378,11 +387,34 @@ function safeFooter(getLegal: () => LegalService): Observable<ShopLegalDto | nul
     .doc-actions {
       display: flex;
       flex-wrap: wrap;
+      align-items: center;
       gap: var(--space-xs);
     }
-    a:focus-visible {
+    a:focus-visible,
+    .toc-btn:focus-visible {
       outline: 2px solid var(--fd-red);
       outline-offset: 2px;
+    }
+    @media (max-width: 59.999rem) {
+      .side-card ul {
+        display: flex;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        gap: 6px;
+        padding-bottom: 4px;
+      }
+      .side-card li {
+        flex: 0 0 auto;
+      }
+      .side-card a {
+        white-space: nowrap;
+        border: 1px solid var(--fd-line);
+        border-radius: var(--radius-pill);
+        padding: 6px 12px;
+      }
+      .side-toc {
+        display: none;
+      }
     }
     @media (min-width: 60rem) {
       .policy-layout {
@@ -398,10 +430,21 @@ function safeFooter(getLegal: () => LegalService): Observable<ShopLegalDto | nul
 export class PolicyPage {
   readonly policy = input.required<Loaded<PolicyDto> | null>();
   private readonly meta = inject(PageMeta);
+  private readonly document = inject(DOCUMENT);
+  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly motion = inject(MotionPreference);
   private readonly legal = toSignal(
     safeFooter(() => inject(LegalService)),
     { initialValue: null },
   );
+
+  protected scrollToSection(id: string): void {
+    if (!this.browser) return;
+    this.document.getElementById(id)?.scrollIntoView({
+      behavior: this.motion.enabled() ? 'smooth' : 'auto',
+      block: 'start',
+    });
+  }
 
   protected readonly date = viDateTime;
   protected readonly slugOf = slugOf;
