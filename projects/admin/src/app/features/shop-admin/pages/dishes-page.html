@@ -31,6 +31,9 @@
   </div>
 </div>
 <p class="visually-hidden" role="status">{{ message() }}</p>
+@if (featuredError(); as error) {
+  <p class="error" role="alert">{{ error }}</p>
+}
 
 <adm-data-list
   [list]="list"
@@ -110,6 +113,8 @@
               role="switch"
               [attr.aria-checked]="dish.isFeatured"
               [attr.aria-label]="'Quán giới thiệu ' + dish.name"
+              [disabled]="featuredPending().has(dish.id)"
+              [attr.aria-busy]="featuredPending().has(dish.id)"
               (click)="toggleFeatured(dish)"
             >
               <span class="track" aria-hidden="true"></span>
@@ -211,6 +216,8 @@
                 role="switch"
                 [attr.aria-checked]="dish.isFeatured"
                 [attr.aria-label]="'Quán giới thiệu ' + dish.name"
+                [disabled]="featuredPending().has(dish.id)"
+                [attr.aria-busy]="featuredPending().has(dish.id)"
                 (click)="toggleFeatured(dish)"
               >
                 <span class="track" aria-hidden="true"></span>

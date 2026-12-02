@@ -152,6 +152,55 @@ function text(root: HTMLElement, selector: string): string {
   return root.querySelector(selector)?.textContent.trim() ?? '';
 }
 
+describe('DishesPage featured switch', () => {
+  it('sends only writable fields and toggles both ways without losing image or addons', async () => {
+    const { fixture, root } = await mountEditing();
+    root.querySelector<HTMLButtonElement>('.hlm-sheet__header button')?.click();
+    await fixture.whenStable();
+    const toggle = root.querySelector<HTMLButtonElement>('button[role="switch"]');
+    if (!toggle) throw new Error('Missing featured switch');
+    toggle.click();
+    await fixture.whenStable();
+    expect(saveDish).toHaveBeenLastCalledWith(dish.id, {
+      name: dish.name,
+      description: dish.description,
+      price: dish.price,
+      category: dish.category,
+      categoryId: categories[0].id,
+      imageUrl: dish.imageUrl,
+      imageUploadKey: null,
+      isFeatured: true,
+      sortOrder: dish.sortOrder,
+      addonIds: null,
+    });
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+    toggle.click();
+    await fixture.whenStable();
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+  });
+
+  it('blocks duplicate saves and shows a visible failure while keeping the current value', async () => {
+    const pending = new Subject<DishDto>();
+    saveDish.mockReturnValue(pending);
+    const { fixture, root } = await mountEditing();
+    root.querySelector<HTMLButtonElement>('.hlm-sheet__header button')?.click();
+    await fixture.whenStable();
+    const toggle = root.querySelector<HTMLButtonElement>('button[role="switch"]');
+    if (!toggle) throw new Error('Missing featured switch');
+    toggle.click();
+    await fixture.whenStable();
+    expect(toggle.disabled).toBe(true);
+    toggle.click();
+    expect(saveDish).toHaveBeenCalledTimes(1);
+    pending.error(new HttpErrorResponse({ status: 400 }));
+    await fixture.whenStable();
+    expect(toggle.disabled).toBe(false);
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+    expect(root.querySelector('[role="alert"]')?.textContent).toContain('Không đổi được');
+    expect(root.querySelector('[role="alert"]')?.classList.contains('visually-hidden')).toBe(false);
+  });
+});
+
 describe('DishesPage image checks and states', () => {
   it('blocks a file of the wrong type in the browser and announces why', async () => {
     const { fixture, root } = await mountEditing();
