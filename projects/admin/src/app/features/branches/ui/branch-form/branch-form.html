@@ -74,6 +74,24 @@
         Ví dụ 10.7769. Sao chép tọa độ từ ứng dụng bản đồ.
       </p>
       <adm-field-note noteId="branch-position-warning" [warning]="coordinateWarning()" />
+      @if (coords(); as point) {
+        <div class="radius-preview" aria-label="Xem trước vùng giao hàng quanh cơ sở">
+          <svg class="radius-preview__map" viewBox="0 0 180 120" aria-hidden="true">
+            <circle class="radius-ring" cx="90" cy="60" r="52" />
+            <circle class="radius-ring radius-ring--mid" cx="90" cy="60" r="32" />
+            <circle class="radius-ring radius-ring--near" cx="90" cy="60" r="14" />
+            <circle class="radius-pin" cx="90" cy="60" r="5" />
+          </svg>
+          <div class="radius-preview__info">
+            <strong>Vùng phục vụ quanh cơ sở</strong>
+            <span>Tọa độ: {{ point.lat.toFixed(5) }}, {{ point.lng.toFixed(5) }}</span>
+            <span>Vòng 1 km, 3 km, 5 km tính từ vị trí cơ sở</span>
+            <a [href]="point.mapHref" target="_blank" rel="noopener noreferrer"
+              >Mở trên Google Maps</a
+            >
+          </div>
+        </div>
+      }
     </fieldset>
     <fieldset>
       <legend>Giờ nhận đơn</legend>

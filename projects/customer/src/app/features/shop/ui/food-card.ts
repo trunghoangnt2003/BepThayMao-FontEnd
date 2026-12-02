@@ -42,6 +42,9 @@ import { DishThumb } from './shop-ui';
           </svg>
         </button>
       </form>
+      @if (hasAddons()) {
+        <button type="button" class="faddon-btn" (click)="pickAddons.emit(d)">+ Chọn ăn kèm</button>
+      }
       @if (d.unavailableBranchIds.length > 0) {
         <span class="pill num">Hết ở {{ d.unavailableBranchIds.length }} cơ sở</span>
       }
@@ -195,12 +198,29 @@ import { DishThumb } from './shop-ui';
         line-height: 1.45;
       }
     }
+    .faddon-btn {
+      justify-self: start;
+      min-height: 36px;
+      padding: 0 12px;
+      border: 1px solid var(--fd-line-2);
+      border-radius: 999px;
+      background: var(--color-paper-2);
+      color: var(--fd-red);
+      font: 600 13px/1.2 var(--font-body);
+      cursor: pointer;
+    }
+    .faddon-btn:focus-visible {
+      outline: 2px solid var(--fd-red);
+      outline-offset: 2px;
+    }
   `,
 })
 export class FoodCard {
   readonly dish = input.required<MenuDishDto>();
+  readonly hasAddons = input(false);
   /** Báo tên món vừa thêm để trang đọc thông báo qua vùng role="status". */
   readonly added = output<string>();
+  readonly pickAddons = output<MenuDishDto>();
   protected readonly formatVnd = formatVnd;
   private readonly cart = inject(CartStore);
   /** Trang hiện tại không kèm query/fragment; BFF kiểm lại bằng danh sách cho phép trước khi chuyển về. */

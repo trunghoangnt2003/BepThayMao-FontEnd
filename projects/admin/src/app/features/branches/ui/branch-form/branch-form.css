@@ -41,3 +41,51 @@ legend {
     gap: var(--gap-columns);
   }
 }
+.radius-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-md);
+  margin-top: var(--space-xs);
+  padding: var(--space-sm) var(--space-md);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-control);
+  background: var(--color-paper-3);
+}
+.radius-preview__map {
+  width: 150px;
+  height: 100px;
+  flex: none;
+  border-radius: var(--radius-item);
+  background: var(--color-paper);
+  border: var(--rule-hair) solid var(--color-rule);
+}
+.radius-ring {
+  fill: none;
+  stroke: var(--color-rule-2);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.radius-ring--mid {
+  stroke: var(--color-chart-2);
+}
+.radius-ring--near {
+  fill: var(--color-brand-soft);
+  stroke: var(--color-brand);
+}
+.radius-pin {
+  fill: var(--color-brand);
+}
+.radius-preview__info {
+  display: grid;
+  gap: 2px;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.radius-preview__info strong {
+  color: var(--color-ink);
+}
+.radius-preview__info a {
+  color: var(--color-brand);
+  font-weight: 500;
+}

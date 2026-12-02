@@ -4,7 +4,14 @@ import { Router, RouterLink } from '@angular/router';
 import { MenuDishDetailDto, MenuDishDto } from '@bepthaymao/api-client';
 import { PageMeta } from '../../../shared/seo/page-meta';
 import { cartNotice } from '../data-access/cart-notice';
-import { CartAddon, CartStore, CATEGORY_LABELS, formatVnd, Loaded } from '../data-access/shop-data';
+import {
+  addonsForDish,
+  CartAddon,
+  CartStore,
+  CATEGORY_LABELS,
+  formatVnd,
+  Loaded,
+} from '../data-access/shop-data';
 import { DishThumb } from '../ui/shop-ui';
 import { DishCrumb, DishSuggestions } from '../ui/desktop-extras';
 import { DishAddons, MAX_ADDON_KINDS } from '../ui/dish-addons';
@@ -387,11 +394,8 @@ export class DishPage {
   protected readonly availableAddons = computed(() => {
     const menu = this.menu();
     const main = this.dish();
-    if (menu?.kind !== 'loaded' || main.kind !== 'loaded' || main.value.categoryInfo?.isAddon)
-      return [];
-    return menu.value.filter(
-      (dish) => dish.id !== main.value.id && dish.categoryInfo?.isAddon === true,
-    );
+    if (menu?.kind !== 'loaded' || main.kind !== 'loaded') return [];
+    return addonsForDish(main.value, menu.value);
   });
   private readonly pickedAddons = computed<CartAddon[]>(() =>
     this.availableAddons().flatMap((dish) => {

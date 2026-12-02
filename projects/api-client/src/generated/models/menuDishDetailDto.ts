@@ -23,4 +23,6 @@ export interface MenuDishDetailDto {
   unavailableBranchIds: string[];
   branches: MenuDishBranchDto[];
   categoryInfo?: null | MenuCategoryDto;
+  /** @nullable */
+  addonIds?: string[] | null;
 }

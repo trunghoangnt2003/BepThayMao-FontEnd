@@ -47,6 +47,8 @@ const STEPS: readonly { title: string; hint: string; label: string }[] = [
 
 const FIELD_ORDER = ['f-name', 'f-phone', 'f-address', 'branch-first', 'drop-missing', 'f-ack'];
 const RECIPIENT_KEY = 'btm_recipient_v1';
+const LAST_ORDER_KEY = 'btm_last_order_v1';
+const ADDRESSES_KEY = 'btm_addresses_v1';
 
 function readStringField(obj: object, key: string): string {
   const val: unknown = Reflect.get(obj, key);
@@ -137,6 +139,7 @@ export class CheckoutPage {
   protected readonly step = signal<CheckoutStep>(0);
   protected readonly reached = signal<CheckoutStep>(0);
   protected readonly hasSavedRecipient = signal(false);
+  protected readonly addressSuggestions = signal<readonly string[]>([]);
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     address: [''],
@@ -286,6 +289,17 @@ export class CheckoutPage {
   }
 
   private restoreRecipient(): void {
+    try {
+      const addrRaw = globalThis.localStorage.getItem(ADDRESSES_KEY);
+      if (addrRaw) {
+        const parsed: unknown = JSON.parse(addrRaw);
+        if (Array.isArray(parsed)) {
+          this.addressSuggestions.set(parsed.filter((x): x is string => typeof x === 'string'));
+        }
+      }
+    } catch {
+      // Bỏ qua lịch sử địa chỉ lỗi.
+    }
     const saved = readSavedRecipient();
     if (!saved) return;
     const current = this.form.getRawValue();
@@ -297,14 +311,27 @@ export class CheckoutPage {
     this.hasSavedRecipient.set(true);
   }
 
+  protected pickAddress(address: string): void {
+    this.form.patchValue({ address });
+  }
+
   private saveRecipient(): void {
     if (!this.browser) return;
     const { name, phone, address } = this.form.getRawValue();
+    const cleanAddr = address.trim();
     try {
       globalThis.localStorage.setItem(
         RECIPIENT_KEY,
-        JSON.stringify({ name: name.trim(), phone: phone.trim(), address: address.trim() }),
+        JSON.stringify({ name: name.trim(), phone: phone.trim(), address: cleanAddr }),
       );
+      if (cleanAddr) {
+        const next = [cleanAddr, ...this.addressSuggestions().filter((a) => a !== cleanAddr)].slice(
+          0,
+          5,
+        );
+        globalThis.localStorage.setItem(ADDRESSES_KEY, JSON.stringify(next));
+        this.addressSuggestions.set(next);
+      }
       this.hasSavedRecipient.set(true);
     } catch {
       // Bỏ qua nếu trình duyệt chặn storage.
@@ -367,6 +394,13 @@ export class CheckoutPage {
 
   private send(branchId: string, phone: string): void {
     const value = this.form.getRawValue();
+    if (this.browser) {
+      try {
+        globalThis.localStorage.setItem(LAST_ORDER_KEY, JSON.stringify(this.cart.lines()));
+      } catch {
+        // Bỏ qua nếu trình duyệt chặn storage.
+      }
+    }
     this.submitting.set(true);
     this.api
       .create(

@@ -235,4 +235,18 @@ describe('HomePage desktop (bản A)', () => {
     expect(panel?.querySelector('img')?.getAttribute('src')).toBe('/images/mon/xoi-ga-bat.webp');
     expect(panel?.querySelector('a[href="/dat-hang"]')?.textContent.trim()).toBe('Xem giỏ hàng');
   });
+
+  it('filters dishes by search and clears empty search results', async () => {
+    const { fixture, html } = await render();
+    const input = html.querySelector<HTMLInputElement>('#menu-search');
+    expect(input).not.toBeNull();
+    if (!input) return;
+    input.value = 'khong-ton-tai-mon-nay';
+    input.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(html.querySelector('.search-empty')).not.toBeNull();
+    press(html.querySelector('.search-empty button'));
+    await fixture.whenStable();
+    expect(html.querySelector('.search-empty')).toBeNull();
+  });
 });

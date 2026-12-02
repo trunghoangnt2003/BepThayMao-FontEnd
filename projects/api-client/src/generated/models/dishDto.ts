@@ -22,4 +22,6 @@ export interface DishDto {
   orderCount: number;
   unavailableBranchCount: number;
   categoryInfo?: null | MenuCategoryDto;
+  /** @nullable */
+  addonIds?: string[] | null;
 }

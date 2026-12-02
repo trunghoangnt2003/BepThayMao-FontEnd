@@ -79,6 +79,15 @@
           }
         </nav>
         <div class="top__right">
+          <button
+            class="palette-trigger"
+            type="button"
+            aria-label="Đi nhanh tới màn hình khác (Ctrl+K)"
+            (click)="openPalette()"
+          >
+            <span>Đi nhanh…</span>
+            <kbd>Ctrl+K</kbd>
+          </button>
           @if (store.branches().length > 1) {
             <!-- Bộ chọn kéo CDK overlay/listbox: nạp chậm như chuông thông báo. -->
             @defer (on idle) {
@@ -173,6 +182,54 @@
       <button class="nav__link sheet__logout" type="button" (click)="logout()">
         <adm-line-icon name="logout" /><span class="nav__label">Đăng xuất</span>
       </button>
+    </div>
+  }
+  @if (staffSession() && paletteOpen()) {
+    <button
+      class="sheet-scrim"
+      type="button"
+      tabindex="-1"
+      aria-label="Đóng bảng đi nhanh"
+      (click)="paletteOpen.set(false)"
+    ></button>
+    <div
+      class="palette"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Đi nhanh tới màn hình"
+      cdkTrapFocus
+      [cdkTrapFocusAutoCapture]="true"
+    >
+      <div class="palette__head">
+        <label class="visually-hidden" for="palette-q">Tìm màn hình</label>
+        <input
+          id="palette-q"
+          class="palette__input"
+          type="search"
+          cdkFocusInitial
+          placeholder="Gõ tên màn hình (Đơn hàng, Bếp, Thực đơn…)"
+          [value]="paletteQuery()"
+          (input)="paletteQuery.set($any($event.target).value)"
+        />
+        <button class="iconbtn" type="button" aria-label="Đóng" (click)="paletteOpen.set(false)">
+          <adm-line-icon name="close" />
+        </button>
+      </div>
+      <div class="palette__list" role="menu">
+        @for (item of filteredNav(); track item.path) {
+          <button
+            type="button"
+            role="menuitem"
+            class="palette__item"
+            (click)="goPalette(item.path)"
+          >
+            <adm-line-icon [name]="item.icon" />
+            <span>{{ item.label }}</span>
+          </button>
+        } @empty {
+          <p class="palette__empty">Không có màn hình phù hợp.</p>
+        }
+      </div>
     </div>
   }
 </div>

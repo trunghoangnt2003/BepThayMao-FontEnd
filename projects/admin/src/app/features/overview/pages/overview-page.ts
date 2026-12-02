@@ -16,6 +16,7 @@ import {
 import { dayLabel, hourPoints } from '../data-access/overview-model';
 import { OverviewService } from '../data-access/overview.service';
 import { formatVnd, ShopAdminService } from '../../shop-admin/data-access/shop-admin.service';
+import { saveFile } from '../../../shared/list/list-query';
 import { ActivityTimelineComponent } from '../ui/activity-timeline';
 import { BranchListComponent } from '../ui/branch-list';
 import { LatestOrdersComponent } from '../ui/latest-orders';
@@ -148,6 +149,27 @@ export class OverviewPage {
 
   protected toggleAutoRefresh(): void {
     this.autoRefresh.update((v) => !v);
+  }
+
+  protected exportReport(): void {
+    const data = this.data();
+    if (!data) return;
+    const lines = [
+      'Báo cáo tổng quan',
+      `Phạm vi,${this.admin.isOwner() ? this.scope() || 'Tất cả cơ sở' : 'Cơ sở hiện tại'}`,
+      `Đơn hôm nay,${String(data.ordersToday)}`,
+      `Đơn đã thanh toán hôm nay,${String(data.paidOrdersToday)}`,
+      `Tiền món đã thanh toán hôm nay,${String(data.paidAmountToday)}`,
+      `Đơn chờ thanh toán,${String(data.pendingPayment)}`,
+      '',
+      'Ngày,Số đơn,Tiền món đã thanh toán',
+      ...data.days.map((d) => `${d.date},${String(d.orders)},${String(d.paidAmount)}`),
+      '',
+      'Món đặt nhiều hôm nay,Số phần',
+      ...data.topDishes.map((d) => `"${d.dishName.replaceAll('"', '""')}",${String(d.quantity)}`),
+    ];
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    saveFile(blob, `bao-cao-tong-quan-${String(this.daysWindow())}ngay.csv`);
   }
 
   protected load(silent = false): void {

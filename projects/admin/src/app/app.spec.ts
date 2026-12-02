@@ -434,3 +434,72 @@ it('requests browser permission and notifies only for new orders', async () => {
     vi.unstubAllGlobals();
   }
 });
+
+it('opens command palette on Ctrl+K, filters navigation, and navigates on pick', async () => {
+  await TestBed.configureTestingModule({
+    imports: [App],
+    providers: appProviders(),
+  }).compileComponents();
+  TestBed.inject(AccessTokenStore).set({
+    identifier: 'owner',
+    role: 'Owner',
+    accessToken: 't',
+    access: { isAdmin: true, permissions: ['orders.read', 'menu.manage'] },
+  });
+  const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+  const fixture = TestBed.createComponent(App);
+  await fixture.whenStable();
+  const page = fixture.nativeElement as HTMLElement;
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }));
+  await fixture.whenStable();
+  const input = page.querySelector<HTMLInputElement>('#palette-q');
+  expect(input).not.toBeNull();
+  if (input) {
+    input.value = 'Thực đơn';
+    input.dispatchEvent(new Event('input'));
+  }
+  await fixture.whenStable();
+  const item = page.querySelector<HTMLButtonElement>('.palette__item');
+  expect(item?.textContent).toContain('Thực đơn');
+  item?.click();
+  await fixture.whenStable();
+  expect(navigate).toHaveBeenCalledWith('/owner/dishes');
+  expect(page.querySelector('#palette-q')).toBeNull();
+});
+
+it('closes command palette via close button and focuses search on /', async () => {
+  await TestBed.configureTestingModule({
+    imports: [App],
+    providers: appProviders(),
+  }).compileComponents();
+  TestBed.inject(AccessTokenStore).set({
+    identifier: 'owner',
+    role: 'Owner',
+    accessToken: 't',
+    access: { isAdmin: true, permissions: ['orders.read', 'menu.manage'] },
+  });
+  const fixture = TestBed.createComponent(App);
+  await fixture.whenStable();
+  const page = fixture.nativeElement as HTMLElement;
+  document.body.appendChild(page);
+  const search = document.createElement('input');
+  search.type = 'search';
+  page.querySelector('#main')?.appendChild(search);
+  try {
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: '/' }));
+    expect(document.activeElement).toBe(search);
+    page.querySelector<HTMLButtonElement>('.palette-trigger')?.click();
+    await fixture.whenStable();
+    expect(page.querySelector('#palette-q')).not.toBeNull();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await fixture.whenStable();
+    expect(page.querySelector('#palette-q')).toBeNull();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }));
+    await fixture.whenStable();
+    page.querySelector<HTMLButtonElement>('.palette button[aria-label="Đóng"]')?.click();
+    await fixture.whenStable();
+    expect(page.querySelector('#palette-q')).toBeNull();
+  } finally {
+    page.remove();
+  }
+});

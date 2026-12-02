@@ -30,6 +30,8 @@ beforeEach(() => {
         useValue: {
           categoriesPage,
           categoriesExport: () => of(new Blob()),
+          dishesPage: () => of({ items: [], page: 1, pageSize: 100, totalCount: 0 }),
+          reorderCategories: () => of(undefined),
           saveCategory,
           deleteCategory,
         },
@@ -109,6 +111,7 @@ describe('CategoriesPage', () => {
       name: 'Món mới',
       sortOrder: 5,
       isActive: true,
+      addonIds: null,
     });
   });
 
@@ -179,5 +182,55 @@ describe('CategoriesPage delete', () => {
     rowButton(root, 'Đồ ăn kèm').click();
     await settle();
     expect(root.querySelector('.sheet-delete')).toBeNull();
+  });
+
+  it('reorders categories with move buttons', async () => {
+    const root = await mount();
+    const downBtn = root.querySelector<HTMLButtonElement>(
+      'button[aria-label="Chuyển Xôi mặn xuống"]',
+    );
+    downBtn?.click();
+    await settle();
+  });
+});
+
+describe('CategoriesPage addons', () => {
+  it('allows selecting custom addons for a category', async () => {
+    const svc = TestBed.inject(ShopAdminService) as unknown as {
+      dishesPage: () => unknown;
+    };
+    svc.dishesPage = () =>
+      of({
+        items: [
+          {
+            id: 'd-addon',
+            name: 'Trứng ốp',
+            price: 8000,
+            category: 'XoiMan',
+            isFeatured: false,
+            sortOrder: 1,
+            orderCount: 0,
+            unavailableBranchCount: 0,
+            categoryInfo: categories[1],
+          },
+        ],
+        page: 1,
+        pageSize: 100,
+        totalCount: 1,
+      });
+    const root = await mount();
+    rowButton(root, 'Xôi mặn').click();
+    await settle();
+    const customRadio = root.querySelectorAll<HTMLInputElement>('input[name="cat-addon-mode"]')[1];
+    customRadio.click();
+    await settle();
+    const checkbox = root.querySelector<HTMLInputElement>(
+      'fieldset.perm-group input[type="checkbox"]',
+    );
+    checkbox?.click();
+    await settle();
+    saveCategory.mockReturnValue(of(categories[0]));
+    submit(root);
+    expect(saveCategory).toHaveBeenCalled();
   });
 });

@@ -21,4 +21,6 @@ export interface DishInputRequest {
   categoryId?: string | null;
   /** @nullable */
   imageUploadKey?: string | null;
+  /** @nullable */
+  addonIds?: string[] | null;
 }

@@ -36,7 +36,7 @@
       </tr>
     </thead>
     <tbody>
-      @for (category of list.rows(); track category.id) {
+      @for (category of list.rows(); track category.id; let idx = $index) {
         <tr [attr.data-state]="isEditing(category) ? 'selected' : null">
           <th scope="row" data-span="full">
             <button type="button" class="rowlink" (click)="open(category)">
@@ -44,9 +44,35 @@
             </button>
             @if (category.isAddon) {
               <span hlmBadge variant="outline">Nhóm ăn kèm</span>
+            } @else if (category.addonIds) {
+              <span hlmBadge variant="info">{{ category.addonIds.length }} món ăn kèm</span>
             }
           </th>
-          <td class="right num" data-label="Thứ tự">{{ category.sortOrder }}</td>
+          <td class="right num" data-label="Thứ tự">
+            <span>{{ category.sortOrder }}</span>
+            <button
+              hlmBtn
+              variant="ghost"
+              size="sm"
+              type="button"
+              [disabled]="idx === 0 || reordering()"
+              [attr.aria-label]="'Chuyển ' + category.name + ' lên'"
+              (click)="move(idx, -1)"
+            >
+              Lên
+            </button>
+            <button
+              hlmBtn
+              variant="ghost"
+              size="sm"
+              type="button"
+              [disabled]="idx === list.rows().length - 1 || reordering()"
+              [attr.aria-label]="'Chuyển ' + category.name + ' xuống'"
+              (click)="move(idx, 1)"
+            >
+              Xuống
+            </button>
+          </td>
           <td data-label="Trạng thái">
             @if (category.isActive) {
               <span hlmBadge variant="success">Đang hiện</span>
@@ -120,6 +146,40 @@
           <span class="field__help" id="c-active-help"
             >Nhóm ăn kèm luôn hiện để khách chọn thêm cùng món chính.</span
           >
+        } @else if (addonDishes().length > 0) {
+          <fieldset class="perm-group">
+            <legend class="field__label">Món ăn kèm cho nhóm này</legend>
+            <label class="check">
+              <input
+                type="radio"
+                name="cat-addon-mode"
+                [checked]="addonMode() === 'default'"
+                (change)="addonMode.set('default')"
+              />
+              Mặc định (mọi món ăn kèm)
+            </label>
+            <label class="check">
+              <input
+                type="radio"
+                name="cat-addon-mode"
+                [checked]="addonMode() === 'custom'"
+                (change)="addonMode.set('custom')"
+              />
+              Chỉ chọn các món bên dưới
+            </label>
+            @if (addonMode() === 'custom') {
+              @for (addon of addonDishes(); track addon.id) {
+                <label class="check">
+                  <input
+                    type="checkbox"
+                    [checked]="selectedAddonIds().includes(addon.id)"
+                    (change)="toggleAddon(addon.id, $event)"
+                  />
+                  {{ addon.name }}
+                </label>
+              }
+            }
+          </fieldset>
         }
       </form>
     </div>

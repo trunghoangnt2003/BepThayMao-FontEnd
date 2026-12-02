@@ -9,10 +9,21 @@ import {
   PLATFORM_ID,
   signal,
 } from '@angular/core';
+import { MenuDishDto } from '@bepthaymao/api-client';
 import { MotionPreference } from '../../../shared/motion/motion-preference';
 import { PageMeta } from '../../../shared/seo/page-meta';
 import { cartNotice } from '../data-access/cart-notice';
-import { CATEGORY_LABELS, CATEGORY_ORDER, HomeData, Loaded } from '../data-access/shop-data';
+import {
+  addonsForDish,
+  CartAddon,
+  CartLine,
+  CartStore,
+  CATEGORY_LABELS,
+  CATEGORY_ORDER,
+  formatVnd,
+  HomeData,
+  Loaded,
+} from '../data-access/shop-data';
 import { BannerStrip } from '../ui/banner-strip';
 import { FoodCard } from '../ui/food-card';
 import { CartBar } from '../ui/shop-ui';
@@ -27,6 +38,7 @@ import { CartPanel } from '../ui/cart-panel';
   imports: [BannerStrip, FoodCard, CartBar, CartPanel],
   templateUrl: './home-page.html',
   styleUrl: './home-page.css',
+  host: { '(document:keydown.escape)': 'closeAddonPicker()' },
 })
 export class HomePage {
   readonly data = input.required<Loaded<HomeData>>();
@@ -36,10 +48,30 @@ export class HomePage {
   protected readonly status = signal('');
   protected readonly search = signal('');
   protected readonly activeId = signal<string | null>(null);
+  protected readonly formatVnd = formatVnd;
+  private readonly cart = inject(CartStore);
   private readonly document = inject(DOCUMENT);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly destroyRef = inject(DestroyRef);
   private readonly motion = inject(MotionPreference);
+  protected readonly lastOrder = signal<readonly CartLine[]>([]);
+  protected readonly addonPickerDish = signal<MenuDishDto | null>(null);
+  protected readonly addonPickerQty = signal<ReadonlyMap<string, number>>(new Map());
+  protected readonly addonPickerServings = signal(1);
+  protected readonly pickerAddons = computed(() => {
+    const dish = this.addonPickerDish();
+    const menu = this.home()?.menu ?? [];
+    return dish ? addonsForDish(dish, menu) : [];
+  });
+  protected readonly pickerTotal = computed(() => {
+    const dish = this.addonPickerDish();
+    if (!dish) return 0;
+    const addonsPrice = this.pickerAddons().reduce(
+      (sum, addon) => sum + addon.price * (this.addonPickerQty().get(addon.id) ?? 0),
+      0,
+    );
+    return (dish.price + addonsPrice) * this.addonPickerServings();
+  });
 
   protected readonly home = computed(() => {
     const data = this.data();
@@ -94,6 +126,9 @@ export class HomePage {
         'Chọn món xôi, chọn cơ sở gần bạn, quét mã QR để thanh toán. Phí ship trả riêng khi nhận hàng.',
       path: '/dat-mon',
     });
+    if (this.browser) {
+      this.loadLastOrder();
+    }
     if (this.browser && typeof IntersectionObserver !== 'undefined') {
       afterNextRender(() => {
         const observer = new IntersectionObserver(
@@ -128,5 +163,75 @@ export class HomePage {
 
   protected announce(name: string): void {
     this.status.set(`Đã thêm ${name} vào giỏ.`);
+  }
+
+  protected hasAddons(dish: MenuDishDto): boolean {
+    const menu = this.home()?.menu ?? [];
+    return addonsForDish(dish, menu).length > 0;
+  }
+
+  protected openAddonPicker(dish: MenuDishDto): void {
+    this.addonPickerDish.set(dish);
+    this.addonPickerQty.set(new Map());
+    this.addonPickerServings.set(1);
+  }
+
+  protected closeAddonPicker(): void {
+    this.addonPickerDish.set(null);
+  }
+
+  protected setPickerAddonQty(id: string, qty: number): void {
+    this.addonPickerQty.update((prev) => {
+      const next = new Map(prev);
+      const clamped = Math.max(0, Math.min(20, qty));
+      if (clamped === 0) next.delete(id);
+      else next.set(id, clamped);
+      return next;
+    });
+  }
+
+  protected confirmAddonPicker(): void {
+    const dish = this.addonPickerDish();
+    if (!dish) return;
+    const addons: CartAddon[] = this.pickerAddons().flatMap((addon) => {
+      const quantity = this.addonPickerQty().get(addon.id) ?? 0;
+      return quantity > 0
+        ? [{ dishId: addon.id, name: addon.name, price: addon.price, quantity }]
+        : [];
+    });
+    this.cart.set(
+      { ...dish, addons },
+      this.cart.quantityOf(dish.id, addons) + this.addonPickerServings(),
+    );
+    this.announce(dish.name);
+    this.addonPickerDish.set(null);
+  }
+
+  protected reorderLast(): void {
+    const lines = this.lastOrder();
+    const menu = this.home()?.menu ?? [];
+    if (lines.length === 0) return;
+    for (const line of lines) {
+      const dish = menu.find((d) => d.id === line.dishId);
+      if (!dish) continue;
+      this.cart.set(
+        { ...dish, addons: line.addons ?? [] },
+        this.cart.quantityOf(dish.id, line.addons) + line.quantity,
+      );
+    }
+    this.status.set('Đã nạp lại món từ đơn gần nhất vào giỏ.');
+  }
+
+  private loadLastOrder(): void {
+    try {
+      const raw = globalThis.localStorage.getItem('btm_last_order_v1');
+      if (!raw) return;
+      const parsed: unknown = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        this.lastOrder.set(parsed as CartLine[]);
+      }
+    } catch {
+      // Bỏ qua dữ liệu lưu cũ không hợp lệ.
+    }
   }
 }

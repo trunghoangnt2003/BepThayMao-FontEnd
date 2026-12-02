@@ -12,4 +12,6 @@ export interface MenuCategoryDto {
   isAddon: boolean;
   sortOrder: number;
   isActive: boolean;
+  /** @nullable */
+  addonIds?: string[] | null;
 }

@@ -2,7 +2,7 @@ import { A11yModule } from '@angular/cdk/a11y';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { MenuCategoryDto } from '@bepthaymao/api-client';
+import { DishDto, MenuCategoryDto } from '@bepthaymao/api-client';
 import { toApiError } from '@bepthaymao/core';
 import {
   ActiveFilter,
@@ -57,13 +57,31 @@ export class CategoriesPage {
   });
   protected readonly editing = signal<MenuCategoryDto | 'new' | null>(null);
   protected readonly saving = signal(false);
+  protected readonly reordering = signal(false);
   protected readonly formError = signal<string | null>(null);
+  protected readonly addonDishes = signal<readonly DishDto[]>([]);
+  protected readonly addonMode = signal<'default' | 'custom'>('default');
+  protected readonly selectedAddonIds = signal<readonly string[]>([]);
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     name: [''],
     sortOrder: [0],
     isActive: [true],
   });
+
+  constructor() {
+    this.service
+      .dishesPage({ page: 1, pageSize: 100 })
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: (res) => {
+          this.addonDishes.set(res.items.filter((d) => d.categoryInfo?.isAddon));
+        },
+        error: () => {
+          // Bỏ qua nếu không tải được danh sách món ăn kèm.
+        },
+      });
+  }
 
   protected open(category: MenuCategoryDto | null): void {
     this.formError.set(null);
@@ -74,10 +92,45 @@ export class CategoriesPage {
         ? { name: category.name, sortOrder: category.sortOrder, isActive: category.isActive }
         : { name: '', sortOrder: next, isActive: true },
     );
+    if (category?.addonIds) {
+      this.addonMode.set('custom');
+      this.selectedAddonIds.set(category.addonIds);
+    } else {
+      this.addonMode.set('default');
+      this.selectedAddonIds.set([]);
+    }
     // Nhóm ăn kèm không ẩn được: khoá ô qua form để trạng thái disabled khớp với giá trị gửi đi.
     if (category?.isAddon) this.form.controls.isActive.disable();
     else this.form.controls.isActive.enable();
     this.editing.set(category ?? 'new');
+  }
+
+  protected toggleAddon(id: string, event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    this.selectedAddonIds.update((list) =>
+      checked ? (list.includes(id) ? list : [...list, id]) : list.filter((item) => item !== id),
+    );
+  }
+
+  protected move(index: number, delta: -1 | 1): void {
+    const rows = [...this.list.rows()];
+    const target = index + delta;
+    if (target < 0 || target >= rows.length || this.reordering()) return;
+    [rows[index], rows[target]] = [rows[target], rows[index]];
+    this.reordering.set(true);
+    this.service
+      .reorderCategories(rows.map((r) => r.id))
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: () => {
+          this.reordering.set(false);
+          this.list.resource.reload();
+        },
+        error: () => {
+          this.reordering.set(false);
+          this.toast.show('Không đổi được thứ tự danh mục.');
+        },
+      });
   }
 
   /** Danh mục đang sửa (không phải thêm mới). */
@@ -101,6 +154,8 @@ export class CategoriesPage {
         name: value.name.trim(),
         sortOrder: value.sortOrder,
         isActive: this.isAddon() ? true : value.isActive,
+        addonIds:
+          !this.isAddon() && this.addonMode() === 'custom' ? [...this.selectedAddonIds()] : null,
       })
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe({

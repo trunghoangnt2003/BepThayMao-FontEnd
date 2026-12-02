@@ -162,3 +162,119 @@
   color: #7b1725;
   font-style: normal;
 }
+
+.reorder-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--fd-line-2);
+  border-radius: 14px;
+  background: var(--color-paper-2);
+}
+.sheet-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  border: 0;
+  background: rgb(0 0 0 / 0.45);
+}
+.addon-sheet {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 41;
+  display: grid;
+  gap: 12px;
+  max-height: 82dvh;
+  margin-inline: auto;
+  max-width: 520px;
+  padding: 16px;
+  border-radius: 20px 20px 0 0;
+  background: var(--color-paper-2);
+  box-shadow: var(--shadow-pop);
+}
+@media (min-width: 48rem) {
+  .addon-sheet {
+    inset: 50% auto auto 50%;
+    width: min(480px, calc(100vw - 2rem));
+    transform: translate(-50%, -50%);
+    border-radius: 20px;
+  }
+}
+.addon-sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.addon-sheet__head h2,
+.addon-sheet__head p {
+  margin: 0;
+}
+.addon-sheet__body {
+  display: grid;
+  gap: 10px;
+  overflow-y: auto;
+}
+.addon-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--fd-line);
+}
+.addon-row span {
+  display: block;
+  color: var(--fd-ink-2);
+  font-size: 13px;
+}
+.addon-qty {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.addon-step {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--fd-line-2);
+  border-radius: 999px;
+  background: var(--color-paper);
+  font: 700 16px/1 var(--font-body);
+  cursor: pointer;
+}
+.addon-sheet__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--fd-line);
+}
+.addr-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.addr-chip {
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--color-rule-2);
+  border-radius: 999px;
+  background: var(--color-paper-2);
+  color: var(--color-ink-2);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.addr-chip:focus-visible {
+  outline: 2px solid var(--fd-red);
+  outline-offset: 2px;
+}

@@ -51,6 +51,7 @@ beforeEach(() => {
           uploadImage,
           saveDish,
           deleteDish: vi.fn(),
+          reorderDishes: vi.fn(() => of(undefined)),
         },
       },
       { provide: ConfirmDialog, useValue: { confirm: vi.fn() } },
@@ -323,5 +324,56 @@ describe('DishesPage view mode', () => {
     tableBtn?.click();
     await fixture.whenStable();
     expect(root.querySelector('table')).not.toBeNull();
+  });
+
+  it('toggles custom addons in dish form when addon dishes exist', async () => {
+    const addonDish: DishDto = {
+      ...dish,
+      id: 'd-addon',
+      name: 'Chả lụa',
+      categoryInfo: categories[2],
+    };
+    const svc = TestBed.inject(ShopAdminService) as unknown as {
+      dishesPage: ReturnType<typeof vi.fn>;
+    };
+    svc.dishesPage.mockReturnValue(paged([dish, addonDish]));
+    const fixture = TestBed.createComponent(DishesPage);
+    const root = fixture.nativeElement as HTMLElement;
+    await fixture.whenStable();
+    root.querySelector<HTMLButtonElement>('button.rowlink')?.click();
+    await fixture.whenStable();
+    const customRadio = root.querySelectorAll<HTMLInputElement>('input[name="dish-addon-mode"]')[1];
+    customRadio.click();
+    await fixture.whenStable();
+    const checkbox = root.querySelector<HTMLInputElement>(
+      'fieldset.perm-group input[type="checkbox"]',
+    );
+    checkbox?.click();
+    await fixture.whenStable();
+    root.querySelector('form#dish-form')?.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    expect(saveDish).toHaveBeenCalled();
+  });
+});
+
+describe('DishesPage reorder', () => {
+  it('reorders dishes via move down button', async () => {
+    const second: DishDto = { ...dish, id: 'd-2', name: 'Xôi xéo', sortOrder: 2 };
+    const svc = TestBed.inject(ShopAdminService) as unknown as {
+      dishesPage: ReturnType<typeof vi.fn>;
+      reorderDishes: ReturnType<typeof vi.fn>;
+    };
+    svc.dishesPage.mockReturnValue(paged([dish, second]));
+    const fixture = TestBed.createComponent(DishesPage);
+    const root = fixture.nativeElement as HTMLElement;
+    await fixture.whenStable();
+    root.querySelector<HTMLButtonElement>('button[aria-label="Thao tác cho món Xôi gà"]')?.click();
+    await fixture.whenStable();
+    const downBtn = [...document.querySelectorAll<HTMLButtonElement>('button.hlm-menu__item')].find(
+      (b) => b.textContent.trim() === 'Chuyển xuống',
+    );
+    downBtn?.click();
+    await fixture.whenStable();
+    expect(svc.reorderDishes).toHaveBeenCalled();
   });
 });
