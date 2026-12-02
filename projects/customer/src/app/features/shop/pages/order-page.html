@@ -175,6 +175,9 @@
           <span>Tổng tiền món</span><span class="num">{{ formatVnd(order.itemsTotal) }}</span>
         </div>
         <p class="small">Phí ship trả riêng khi nhận hàng.</p>
+        @if (order.status === 'Completed' || order.status === 'Cancelled') {
+          <a class="btn btn--primary" routerLink="/dat-mon">Đặt món mới</a>
+        }
       </section>
 
       @if (paymentOpen()) {

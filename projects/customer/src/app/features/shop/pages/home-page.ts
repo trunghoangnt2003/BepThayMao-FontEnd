@@ -75,6 +75,7 @@ export class HomePage {
   });
 
   private readonly editingCartLine = signal<CartLine | null>(null);
+  protected readonly reorderDismissed = signal(false);
   protected readonly home = computed(() => {
     const data = this.data();
     return data.kind === 'loaded' ? data.value : null;
@@ -128,6 +129,13 @@ export class HomePage {
       description:
         'Chọn món xôi, chọn cơ sở gần bạn, quét mã QR để thanh toán. Phí ship trả riêng khi nhận hàng.',
       path: '/dat-mon',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'Restaurant',
+        name: 'Bếp Thầy Mao',
+        servesCuisine: 'Vietnamese',
+        priceRange: '20.000₫ - 60.000₫',
+      },
     });
     if (this.browser) {
       this.loadLastOrder();
@@ -256,8 +264,20 @@ export class HomePage {
     );
   }
 
+  protected dismissReorder(): void {
+    this.reorderDismissed.set(true);
+    try {
+      globalThis.sessionStorage.setItem('btm_reorder_dismissed_v1', '1');
+    } catch {
+      // Bỏ qua nếu trình duyệt chặn storage.
+    }
+  }
+
   private loadLastOrder(): void {
     try {
+      if (globalThis.sessionStorage.getItem('btm_reorder_dismissed_v1') === '1') {
+        this.reorderDismissed.set(true);
+      }
       const raw = globalThis.localStorage.getItem('btm_last_order_v1');
       if (!raw) return;
       const parsed: unknown = JSON.parse(raw);

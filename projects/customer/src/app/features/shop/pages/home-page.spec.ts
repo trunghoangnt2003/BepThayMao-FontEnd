@@ -262,6 +262,9 @@ describe('HomePage desktop (bản A)', () => {
       btn?.click();
       await fixture.whenStable();
       expect(html.querySelectorAll('cus-cart-panel li')).toHaveLength(1);
+      html.querySelector<HTMLButtonElement>('.reorder-bar__close')?.click();
+      await fixture.whenStable();
+      expect(html.querySelector('.reorder-bar')).toBeNull();
     } finally {
       localStorage.removeItem('btm_last_order_v1');
     }

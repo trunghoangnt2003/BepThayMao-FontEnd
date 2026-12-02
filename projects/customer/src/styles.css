@@ -373,3 +373,28 @@
 .search-empty p {
   margin: 0;
 }
+
+.reorder-bar__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.reorder-bar__close {
+  display: grid;
+  place-items: center;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 1px solid var(--fd-line-2);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--fd-ink-2);
+  font: inherit;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.reorder-bar__close:focus-visible {
+  outline: 2px solid var(--fd-red);
+  outline-offset: 2px;
+}

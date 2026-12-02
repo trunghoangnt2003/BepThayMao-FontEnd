@@ -436,12 +436,29 @@ export class DishPage {
   constructor() {
     effect(() => {
       const state = this.dish();
-      if (state.kind === 'loaded')
+      if (state.kind === 'loaded') {
+        const d = state.value;
         this.meta.set({
-          title: state.value.name,
-          description: state.value.description ?? `${state.value.name} của Bếp Thầy Mao.`,
-          path: `/mon/${state.value.id}`,
+          title: d.name,
+          description: d.description ?? `${d.name} của Bếp Thầy Mao.`,
+          path: `/mon/${d.id}`,
+          image: d.imageUrl,
+          type: 'product',
+          jsonLd: {
+            '@context': 'https://schema.org',
+            '@type': 'MenuItem',
+            name: d.name,
+            description: d.description ?? undefined,
+            image: d.imageUrl ?? undefined,
+            offers: {
+              '@type': 'Offer',
+              price: d.price,
+              priceCurrency: 'VND',
+              availability: 'https://schema.org/InStock',
+            },
+          },
         });
+      }
     });
   }
 

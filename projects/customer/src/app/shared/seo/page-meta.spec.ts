@@ -18,5 +18,11 @@ describe('Page metadata', () => {
     expect(document.querySelector('meta[property="og:locale"]')?.getAttribute('content')).toBe(
       'vi_VN',
     );
+    expect(document.querySelector('meta[property="og:image"]')?.getAttribute('content')).toBe(
+      'https://example.com/images/logo-bep-thay-mao.webp',
+    );
+    expect(document.querySelector('meta[name="twitter:card"]')?.getAttribute('content')).toBe(
+      'summary_large_image',
+    );
   });
 });

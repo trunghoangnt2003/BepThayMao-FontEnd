@@ -49,12 +49,22 @@
       }
     </nav>
     <div class="menu-main">
-      @if (lastOrder().length > 0) {
+      @if (!reorderDismissed() && lastOrder().length > 0) {
         <div class="reorder-bar">
           <span>Bạn có đơn gần đây ({{ lastOrder().length }} món).</span>
-          <button type="button" class="search-bar__clear" (click)="reorderLast()">
-            Đặt lại đơn trước
-          </button>
+          <div class="reorder-bar__actions">
+            <button type="button" class="search-bar__clear" (click)="reorderLast()">
+              Đặt lại đơn trước
+            </button>
+            <button
+              type="button"
+              class="reorder-bar__close"
+              aria-label="Đóng gợi ý đặt lại đơn"
+              (click)="dismissReorder()"
+            >
+              ×
+            </button>
+          </div>
         </div>
       }
 
