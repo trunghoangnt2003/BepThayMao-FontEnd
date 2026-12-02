@@ -95,7 +95,7 @@ describe('SiteFooter', () => {
       .expectOne((request) => request.url.endsWith('/branches'))
       .flush(null, { status: 500, statusText: 'Error' });
     await fixture.whenStable();
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Tra cứu đơn');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Chính sách');
   });
 });
 

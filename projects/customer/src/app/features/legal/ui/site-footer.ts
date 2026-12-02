@@ -80,16 +80,6 @@ function viDate(value: string): string {
       }
 
       <div class="nav-col">
-        <nav aria-labelledby="ft-links">
-          <h2 id="ft-links">Đặt xôi</h2>
-          <div class="nav-links">
-            <a routerLink="/dat-mon">Đặt món</a>
-            <a routerLink="/tra-don">Tra cứu đơn</a>
-            <a routerLink="/co-so">Các cơ sở</a>
-            <a routerLink="/">Giới thiệu</a>
-            <a routerLink="/chinh-sach/dieu-khoan">Chính sách</a>
-          </div>
-        </nav>
         @if (info && info.policies.length > 0) {
           <nav class="policy-inline" aria-labelledby="ft-policy">
             <h2 id="ft-policy">Chính sách</h2>
@@ -97,6 +87,13 @@ function viDate(value: string): string {
               @for (policy of info.policies; track policy.kind) {
                 <a [routerLink]="['/chinh-sach', slugOf(policy.kind)]">{{ policy.title }}</a>
               }
+            </div>
+          </nav>
+        } @else {
+          <nav aria-labelledby="ft-links">
+            <h2 id="ft-links">Chính sách</h2>
+            <div class="nav-links">
+              <a routerLink="/chinh-sach/dieu-khoan">Xem chính sách</a>
             </div>
           </nav>
         }
