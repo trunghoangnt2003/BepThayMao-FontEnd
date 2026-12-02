@@ -37,6 +37,18 @@ describe('CartStore', () => {
     expect(cart.lines()).toEqual([]);
   });
 
+  it('keeps line order when a quantity changes so the cart list does not jump', () => {
+    const cart = TestBed.inject(CartStore);
+    const a = { id: 'a', name: 'Xôi Thập Cẩm', price: 50000, category: 'XoiMan' as const };
+    const b = { id: 'b', name: 'Xôi xéo', price: 2000, category: 'XoiMan' as const };
+    cart.set(a, 1);
+    cart.set(b, 1);
+    cart.set(a, 2);
+    expect(cart.lines().map((l) => l.dishId)).toEqual(['a', 'b']);
+    cart.set(a, 0);
+    expect(cart.lines().map((l) => l.dishId)).toEqual(['b']);
+  });
+
   it('persists the cart and remembered order phones in sessionStorage', () => {
     const cart = TestBed.inject(CartStore);
     cart.set({ id: 'd1', name: 'Xôi gấc', price: 30000, category: 'XoiNgot' }, 1);

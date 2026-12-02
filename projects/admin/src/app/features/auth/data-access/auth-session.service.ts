@@ -38,8 +38,9 @@ export class AuthSessionService implements TokenRefresher {
         if (toApiError(error).status !== 401) return throwError(() => error);
         this.store.clear();
         if (reportExpiry && hadSession) {
-          void this.router.navigate(['/login'], {
-            queryParams: { reason: 'expired', returnUrl: this.router.url },
+          // Trang 401 giải thích phiên đã hết rồi mới mời đăng nhập lại (giữ returnUrl).
+          void this.router.navigate(['/unauthorized'], {
+            queryParams: { returnUrl: this.router.url },
           });
         }
         return throwError(() => error);

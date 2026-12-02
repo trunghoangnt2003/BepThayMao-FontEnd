@@ -12,11 +12,12 @@
     <cus-banner-strip [banners]="banners()" (browse)="browse()" />
   }
 
-  <nav class="cats" aria-label="Nhóm món" [style.--n]="groups().length">
+  <nav #cats class="cats" aria-label="Nhóm món">
     @for (group of groups(); track group.value) {
       <button
         type="button"
         class="cat"
+        [attr.data-target]="'g-' + group.value"
         [class.is-active]="activeId() === 'g-' + group.value"
         (click)="scrollTo('g-' + group.value)"
       >
@@ -259,11 +260,6 @@
         </div>
       }
     </div>
-    <cus-cart-panel
-      class="side"
-      [dishes]="home()?.menu ?? []"
-      (editAddons)="editLineAddons($event)"
-    />
   </div>
 
   <p class="visually-hidden" role="status">{{ statusText() }}</p>

@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { MenuDishDto, ShopContentDto } from '@bepthaymao/api-client';
+import { MenuCategoryDto, MenuDishDto, ShopContentDto } from '@bepthaymao/api-client';
 import { CartStore, formatVnd } from '../data-access/shop-data';
 import { HomePage } from './home-page';
 
@@ -29,6 +29,17 @@ const menu = [
   dish('d3', 'Xôi gấc', { category: 'XoiNgot', isFeatured: true }),
 ];
 
+function group(id: string, name: string, sortOrder: number, isAddon = false): MenuCategoryDto {
+  return { id, name, isAddon, sortOrder, isActive: true };
+}
+
+const categories = [
+  group('XoiMan', 'Xôi mặn', 0),
+  group('XoiNgot', 'Xôi ngọt', 1),
+  group('Chay', 'Chay', 2),
+  group('c-addon', 'Đồ ăn kèm', 3, true),
+];
+
 const banners: ShopContentDto['banners'] = [
   {
     id: 'n1',
@@ -55,7 +66,7 @@ async function render(dishes: readonly MenuDishDto[] = menu) {
   const fixture = TestBed.createComponent(HomePage);
   fixture.componentRef.setInput('data', {
     kind: 'loaded',
-    value: { menu: dishes, content: { about: null, banners } },
+    value: { menu: dishes, categories, content: { about: null, banners } },
   });
   await fixture.whenStable();
   return { fixture, html: fixture.nativeElement as HTMLElement };
@@ -136,13 +147,28 @@ describe('HomePage (Đặt món)', () => {
   });
 });
 
+describe('HomePage menu groups', () => {
+  it('groups dishes by categoryInfo, not the legacy category field, in the owner order', async () => {
+    const info = (g: MenuCategoryDto) => ({ ...g, addonIds: null });
+    const { html } = await render([
+      dish('m1', 'Xôi xéo', { categoryInfo: info(categories[0]) }),
+      dish('n1', 'Xôi xá xíu', { categoryInfo: info(categories[1]) }),
+      dish('c1', 'Xôi đỗ chay', { categoryInfo: info(categories[2]) }),
+    ]);
+    expect(html.querySelector('#g-XoiMan')?.textContent).toContain('Xôi xéo');
+    expect(html.querySelector('#g-XoiMan')?.textContent).not.toContain('Xôi xá xíu');
+    expect(html.querySelector('#g-XoiNgot')?.textContent).toContain('Xôi xá xíu');
+    expect(html.querySelector('#g-Chay')?.textContent).toContain('Xôi đỗ chay');
+  });
+});
+
 async function renderWith(inputs: Record<string, string>) {
   TestBed.configureTestingModule({ providers: [provideRouter([])] });
   TestBed.inject(CartStore).set(menu[0], 99);
   const fixture = TestBed.createComponent(HomePage);
   fixture.componentRef.setInput('data', {
     kind: 'loaded',
-    value: { menu, content: { about: null, banners } },
+    value: { menu, categories, content: { about: null, banners } },
   });
   for (const [name, value] of Object.entries(inputs)) fixture.componentRef.setInput(name, value);
   await fixture.whenStable();
@@ -224,18 +250,6 @@ describe('HomePage desktop (bản A)', () => {
     expect(scroll).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps a cart panel beside the menu that fills when a dish is added', async () => {
-    const { fixture, html } = await render();
-    const panel = html.querySelector('cus-cart-panel');
-    expect(panel?.getAttribute('aria-labelledby')).toBe('cart-panel-h');
-    expect(panel?.textContent).toContain('Chưa có món nào');
-    press(html.querySelector('#g-XoiMan cus-food-card button.fadd'));
-    await fixture.whenStable();
-    expect(panel?.querySelectorAll('li')).toHaveLength(1);
-    expect(panel?.querySelector('img')?.getAttribute('src')).toBe('/images/mon/xoi-ga-bat.webp');
-    expect(panel?.querySelector('a[href="/dat-hang"]')?.textContent.trim()).toBe('Xem giỏ hàng');
-  });
-
   it('filters dishes by search and clears empty search results', async () => {
     const { fixture, html } = await render();
     const input = html.querySelector<HTMLInputElement>('#menu-search');
@@ -261,7 +275,7 @@ describe('HomePage desktop (bản A)', () => {
       expect(btn).not.toBeNull();
       btn?.click();
       await fixture.whenStable();
-      expect(html.querySelectorAll('cus-cart-panel li')).toHaveLength(1);
+      expect(TestBed.inject(CartStore).quantityOf('d1')).toBe(1);
       html.querySelector<HTMLButtonElement>('.reorder-bar__close')?.click();
       await fixture.whenStable();
       expect(html.querySelector('.reorder-bar')).toBeNull();
@@ -294,30 +308,6 @@ describe('HomePage addon filtering', () => {
     press(html.querySelector('#g-XoiMan cus-food-card button.faddon-btn'));
     await fixture.whenStable();
     expect(html.querySelector('.addon-sheet')?.textContent).toContain('Trứng ốp la');
-  });
-
-  it('offers cart upsells after adding a main dish', async () => {
-    const addonDish = dish('d-addon', 'Trứng ốp la', {
-      category: 'XoiMan',
-      price: 8000,
-      categoryInfo: {
-        id: 'c-addon',
-        name: 'Đồ ăn kèm',
-        isAddon: true,
-        sortOrder: 9,
-        isActive: true,
-      },
-    });
-    const { fixture, html } = await render([...menu, addonDish]);
-
-    // Add a main dish to reveal cart upsells and add an upsell directly
-    press(html.querySelector('#g-XoiMan cus-food-card button.fadd'));
-    await fixture.whenStable();
-    const upsellAdd = html.querySelector<HTMLButtonElement>('cus-cart-panel .upsell__add');
-    expect(upsellAdd).not.toBeNull();
-    press(upsellAdd);
-    await fixture.whenStable();
-    expect(html.querySelector('cus-cart-panel')?.textContent).toContain('Trứng ốp la');
   });
 });
 

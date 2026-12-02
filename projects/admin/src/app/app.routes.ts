@@ -193,6 +193,12 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/forbidden/forbidden-page').then((m) => m.ForbiddenPage),
   },
   {
+    path: 'unauthorized',
+    title: 'Phiên đăng nhập đã hết',
+    loadComponent: () =>
+      import('./pages/unauthorized/unauthorized-page').then((m) => m.UnauthorizedPage),
+  },
+  {
     path: '**',
     title: 'Không tìm thấy trang',
     loadComponent: () => import('./pages/not-found/not-found-page').then((m) => m.NotFoundPage),

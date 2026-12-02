@@ -83,8 +83,8 @@ describe('session restoration', () => {
       .expectOne('/api/v1/auth/refresh')
       .flush({}, { status: 401, statusText: 'Unauthorized' });
     expect(service.store.session()).toBeNull();
-    expect(navigate).toHaveBeenCalledWith(['/login'], {
-      queryParams: { reason: 'expired', returnUrl: '/' },
+    expect(navigate).toHaveBeenCalledWith(['/unauthorized'], {
+      queryParams: { returnUrl: '/' },
     });
   });
 });

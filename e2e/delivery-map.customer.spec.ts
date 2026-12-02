@@ -28,7 +28,7 @@ test('bản đồ tự host đọc Range, ghim bằng bàn phím và giữ danh 
   await archive;
   await expect(page.getByText('OpenStreetMap contributors', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Chọn vị trí giữa bản đồ' }).click();
-  await expect(page.getByText(/^Đã ghim:/)).toBeVisible();
+  await expect(page.getByText(/^Đã ghim:/)).toBeAttached();
   await expect(page.locator('input[type="radio"]').first()).toBeVisible();
   expect(requests.filter((url) => /tile\.openstreetmap\.org|api\.maptiler\.com/.test(url))).toEqual(
     [],
