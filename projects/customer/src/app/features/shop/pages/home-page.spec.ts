@@ -296,7 +296,7 @@ describe('HomePage addon filtering', () => {
     expect(html.querySelector('.addon-sheet')?.textContent).toContain('Trứng ốp la');
   });
 
-  it('filters dishes with quick chips, sorts by price, and offers cart upsells', async () => {
+  it('offers cart upsells after adding a main dish', async () => {
     const addonDish = dish('d-addon', 'Trứng ốp la', {
       category: 'XoiMan',
       price: 8000,
@@ -310,19 +310,6 @@ describe('HomePage addon filtering', () => {
     });
     const { fixture, html } = await render([...menu, addonDish]);
 
-    const chips = [...html.querySelectorAll<HTMLButtonElement>('.filter-chip')];
-    const under35 = chips.find((btn) => btn.textContent.includes('Dưới 35.000'));
-    expect(under35).toBeTruthy();
-    press(under35 ?? null);
-    await fixture.whenStable();
-
-    expect(html.querySelector('.filter-reset')).not.toBeNull();
-    expect(html.querySelectorAll('.menu-main cus-food-card').length).toBeGreaterThan(0);
-
-    press(html.querySelector('.filter-reset'));
-    await fixture.whenStable();
-    expect(html.querySelector('.filter-reset')).toBeNull();
-
     // Add a main dish to reveal cart upsells and add an upsell directly
     press(html.querySelector('#g-XoiMan cus-food-card button.fadd'));
     await fixture.whenStable();
@@ -331,5 +318,33 @@ describe('HomePage addon filtering', () => {
     press(upsellAdd);
     await fixture.whenStable();
     expect(html.querySelector('cus-cart-panel')?.textContent).toContain('Trứng ốp la');
+  });
+});
+
+describe('HomePage filter sheet', () => {
+  it('filters dishes from the filter sheet and shows the active count', async () => {
+    const { fixture, html } = await render(menu);
+
+    expect(html.querySelector('.filter-btn__badge')).toBeNull();
+    press(html.querySelector('.filter-btn'));
+    await fixture.whenStable();
+    const sheet = document.querySelector('.filter-sheet');
+    expect(sheet).not.toBeNull();
+    const under35 = [...document.querySelectorAll<HTMLLabelElement>('.filter-switch')]
+      .find((row) => row.textContent.includes('Dưới 35.000'))
+      ?.querySelector<HTMLInputElement>('input');
+    expect(under35).toBeTruthy();
+    under35?.click();
+    await fixture.whenStable();
+
+    expect(html.querySelector('.filter-btn__badge')?.textContent.trim()).toBe('1');
+    expect(document.querySelector('.filter-sheet__apply')?.textContent).toContain('món');
+    expect(html.querySelectorAll('.menu-main cus-food-card').length).toBeGreaterThan(0);
+
+    press(document.querySelector('.filter-sheet__reset'));
+    await fixture.whenStable();
+    expect(html.querySelector('.filter-btn__badge')).toBeNull();
+    press(document.querySelector('.filter-sheet__apply'));
+    await fixture.whenStable();
   });
 });

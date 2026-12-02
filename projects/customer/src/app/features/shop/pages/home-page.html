@@ -68,72 +68,128 @@
         </div>
       }
 
-      <div class="search-bar">
-        <label class="visually-hidden" for="menu-search">Tìm món trong thực đơn</label>
-        <svg class="search-bar__icon" viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="11" cy="11" r="7" />
-          <path d="M20 20l-3.5-3.5" />
-        </svg>
-        <input
-          id="menu-search"
-          type="search"
-          class="search-bar__input"
-          placeholder="Tìm món ăn (ví dụ: xôi xéo, gà xé…)"
-          [value]="search()"
-          (input)="search.set($any($event.target).value)"
-        />
-        @if (search().trim()) {
-          <button type="button" class="search-bar__clear" (click)="search.set('')">Xóa</button>
-        }
-      </div>
+      <div class="search-row" brnDialog aria-labelledby="filter-title" autoFocus="[data-autofocus]">
+        <brn-dialog-overlay class="hlm-dialog-backdrop" />
+        <div class="search-bar">
+          <label class="visually-hidden" for="menu-search">Tìm món trong thực đơn</label>
+          <svg class="search-bar__icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" />
+          </svg>
+          <input
+            id="menu-search"
+            type="search"
+            class="search-bar__input"
+            placeholder="Tìm món ăn (ví dụ: xôi xéo, gà xé…)"
+            [value]="search()"
+            (input)="search.set($any($event.target).value)"
+          />
+          @if (search().trim()) {
+            <button type="button" class="search-bar__clear" (click)="search.set('')">Xóa</button>
+          }
+        </div>
+        <button
+          brnDialogTrigger
+          class="filter-btn"
+          [class.is-active]="activeFilterCount() > 0"
+          [attr.aria-label]="
+            activeFilterCount() > 0
+              ? 'Bộ lọc và sắp xếp, đang bật ' + activeFilterCount()
+              : 'Bộ lọc và sắp xếp'
+          "
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" />
+            <circle cx="16" cy="6" r="2" />
+            <circle cx="10" cy="12" r="2" />
+            <circle cx="18" cy="18" r="2" />
+          </svg>
+          @if (activeFilterCount() > 0) {
+            <span class="filter-btn__badge num" aria-hidden="true">{{ activeFilterCount() }}</span>
+          }
+        </button>
 
-      <div class="filter-bar" role="region" aria-label="Bộ lọc thực đơn">
-        <button
-          type="button"
-          class="filter-chip"
-          [class.is-active]="onlyFeatured()"
-          [attr.aria-pressed]="onlyFeatured()"
-          (click)="onlyFeatured.set(!onlyFeatured())"
-        >
-          Món tủ
-        </button>
-        <button
-          type="button"
-          class="filter-chip"
-          [class.is-active]="onlyInStock()"
-          [attr.aria-pressed]="onlyInStock()"
-          (click)="onlyInStock.set(!onlyInStock())"
-        >
-          Còn món
-        </button>
-        <button
-          type="button"
-          class="filter-chip"
-          [class.is-active]="under35k()"
-          [attr.aria-pressed]="under35k()"
-          (click)="under35k.set(!under35k())"
-        >
-          Dưới 35.000₫
-        </button>
-        <label class="filter-sort">
-          <span class="visually-hidden">Sắp xếp món</span>
-          <select
-            class="filter-select"
-            aria-label="Sắp xếp món"
-            [value]="sortBy()"
-            (change)="setSort($any($event.target).value)"
-          >
-            <option value="default">Sắp xếp: Mặc định</option>
-            <option value="popular">Bán chạy nhất</option>
-            <option value="price-asc">Giá: Thấp → Cao</option>
-            <option value="price-desc">Giá: Cao → Thấp</option>
-          </select>
-        </label>
-        @if (hasActiveFilter()) {
-          <button type="button" class="filter-reset" (click)="resetFilters()">
-            Xóa bộ lọc ({{ filteredDishCount() }})
-          </button>
-        }
+        <ng-template brnDialogContent class="hlm-dialog-pane filter-pane">
+          <div class="filter-sheet">
+            <div class="filter-sheet__head">
+              <h2 id="filter-title" brnDialogTitle>Bộ lọc</h2>
+              <button
+                type="button"
+                class="filter-sheet__close"
+                brnDialogClose
+                aria-label="Đóng bộ lọc"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+              </button>
+            </div>
+
+            <div class="filter-sheet__body">
+              <fieldset class="filter-group">
+                <legend>Sắp xếp</legend>
+                <div class="filter-seg">
+                  @for (opt of sortOptions; track opt.value; let first = $first) {
+                    <label class="filter-seg__item">
+                      <input
+                        type="radio"
+                        name="menu-sort"
+                        [value]="opt.value"
+                        [checked]="sortBy() === opt.value"
+                        [attr.data-autofocus]="first ? '' : null"
+                        (change)="setSort(opt.value)"
+                      />
+                      <span>{{ opt.label }}</span>
+                    </label>
+                  }
+                </div>
+              </fieldset>
+
+              <fieldset class="filter-group">
+                <legend>Lọc món</legend>
+                <label class="filter-switch">
+                  <span>Món tủ<small>Món quán gợi ý, khách gọi nhiều</small></span>
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    [checked]="onlyFeatured()"
+                    (change)="onlyFeatured.set($any($event.target).checked)"
+                  />
+                </label>
+                <label class="filter-switch">
+                  <span>Còn món<small>Ẩn món đang hết ở một cơ sở</small></span>
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    [checked]="onlyInStock()"
+                    (change)="onlyInStock.set($any($event.target).checked)"
+                  />
+                </label>
+                <label class="filter-switch">
+                  <span>Dưới 35.000₫<small>Giá mỗi suất, chưa gồm món ăn kèm</small></span>
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    [checked]="under35k()"
+                    (change)="under35k.set($any($event.target).checked)"
+                  />
+                </label>
+              </fieldset>
+            </div>
+
+            <div class="filter-sheet__foot">
+              <button
+                type="button"
+                class="filter-sheet__reset"
+                [disabled]="activeFilterCount() === 0"
+                (click)="clearFilters()"
+              >
+                Xóa lọc
+              </button>
+              <button type="button" class="btn btn--primary filter-sheet__apply" brnDialogClose>
+                Xem {{ filteredDishCount() }} món
+              </button>
+            </div>
+          </div>
+        </ng-template>
       </div>
       @if (featured().length > 0) {
         <section class="fsec" id="mon-yeu-thich" aria-labelledby="fav-h">
