@@ -45,11 +45,6 @@ import { DishThumb } from './shop-ui';
       >
         <div class="fprice-wrap">
           <span class="fprice num">{{ formatVnd(d.price) }}</span>
-          @if (hasAddons()) {
-            <button type="button" class="faddon-btn" (click)="pickAddons.emit(d)">
-              + Chọn ăn kèm
-            </button>
-          }
         </div>
         <input type="hidden" name="returnTo" [attr.value]="returnTo" />
         <span class="fstep" role="group" [attr.aria-label]="'Số lượng ' + d.name">
@@ -80,6 +75,11 @@ import { DishThumb } from './shop-ui';
             </svg>
           </button>
         </span>
+        @if (hasAddons()) {
+          <button type="button" class="faddon-btn" (click)="pickAddons.emit(d)">
+            + Chọn ăn kèm
+          </button>
+        }
       </form>
     </div>
   `,
@@ -141,6 +141,7 @@ import { DishThumb } from './shop-ui';
     .fprice-wrap {
       display: grid;
       gap: 2px;
+      min-width: 0;
     }
     .faddon-btn {
       justify-self: start;
@@ -183,9 +184,11 @@ import { DishThumb } from './shop-ui';
       font-size: 13px;
       font-weight: 700;
     }
+    /* Giá và nút + một hàng; "Chọn ăn kèm" chiếm hàng riêng bên dưới để thẻ hẹp trên điện thoại không vỡ chữ. */
     .fft {
       margin: 0;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
@@ -294,9 +297,10 @@ import { DishThumb } from './shop-ui';
       }
     }
     .faddon-btn {
-      justify-self: start;
+      flex: 1 0 100%;
       min-height: 36px;
       padding: 0 12px;
+      white-space: nowrap;
       border: 1px solid var(--fd-line-2);
       border-radius: 999px;
       background: var(--color-paper-2);

@@ -21,6 +21,13 @@ export const STORY_STEPS = [
   imports: [RouterLink],
   template: `
     <div class="xr">
+      <span class="leaf leaf--1" aria-hidden="true"></span>
+      <span class="leaf leaf--2" aria-hidden="true"></span>
+      <span class="leaf leaf--3" aria-hidden="true"></span>
+      <p class="xr__top">
+        <span class="xr__script">Sống trọn từng vị ngon</span>
+        <span class="swash" aria-hidden="true"></span>
+      </p>
       <h2 id="story-h" class="xr__h">Một suất xôi gà, lắp từng lớp</h2>
       <div class="art">
         <svg
@@ -155,11 +162,16 @@ export const STORY_STEPS = [
             <span class="num">{{ formatVnd(d.price) }}</span>
           } @else {
             <strong>Xôi gà</strong>
-            <span>Nóng hổi, gói lá chuối</span>
+            <span>Nóng hổi, nếp vàng dẻo</span>
             <a class="btn btn--gold" routerLink="/dat-mon">Đặt món ngay</a>
           }
         </li>
       </ol>
+      <p class="xr__bot">
+        <span class="swash swash--flip" aria-hidden="true"></span>
+        <span class="xr__script xr__script--leaf">Dẻo thơm từng hạt nếp</span>
+        <span class="xr__meta">Nóng hổi <i aria-hidden="true"></i> 5 lớp nhân</span>
+      </p>
     </div>
   `,
   styleUrl: './landing-story.css',

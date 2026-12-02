@@ -23,8 +23,9 @@ import {
   addonsForDish,
   CartAddon,
   CartStore,
-  CATEGORY_LABELS,
   formatVnd,
+  groupKey,
+  groupLabel,
   Loaded,
 } from '../data-access/shop-data';
 import { DishThumb } from '../ui/shop-ui';
@@ -273,16 +274,22 @@ import { DishBranches } from '../ui/dish-branches';
       flex: 1;
       min-width: 0;
     }
-    /* Chữ và giá mỗi phần một dòng; hẹp quá thì cả cụm giá xuống dòng, không vỡ giữa chừng. */
+    /* Điện thoại: chữ và giá xếp hai dòng căn giữa, không vỡ lệch; máy tính đặt cùng một hàng. */
     .add .btn {
       display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
+      flex-direction: column;
+      justify-content: center;
       align-items: center;
-      column-gap: var(--space-sm);
-      padding-inline: var(--space-md);
+      gap: 2px;
+      padding: var(--space-xs) var(--space-md);
       font-size: 0.9375rem;
+      line-height: 1.2;
       white-space: nowrap;
+    }
+    .add-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
     }
     .limit-note,
     .added-note {
@@ -369,6 +376,11 @@ import { DishBranches } from '../ui/dish-branches';
         border-radius: var(--radius-panel);
         box-shadow: var(--fd-shadow);
       }
+      .add .btn {
+        flex-direction: row;
+        justify-content: space-between;
+        column-gap: var(--space-sm);
+      }
       /* Nằm trên ảnh hero dính để cuộn xuống không bị ảnh đè lên "Món khác". */
       cus-dish-suggestions {
         grid-column: 1 / -1;
@@ -398,8 +410,9 @@ export class DishPage {
     const state = this.dish();
     if (menu?.kind !== 'loaded' || state.kind !== 'loaded') return [];
     const current = state.value;
-    const same = menu.value.filter((d) => d.id !== current.id && d.category === current.category);
-    const rest = menu.value.filter((d) => d.id !== current.id && d.category !== current.category);
+    const key = groupKey(current);
+    const same = menu.value.filter((d) => d.id !== current.id && groupKey(d) === key);
+    const rest = menu.value.filter((d) => d.id !== current.id && groupKey(d) !== key);
     return [...same, ...rest].slice(0, 4);
   });
   private readonly cart = inject(CartStore);
@@ -458,7 +471,7 @@ export class DishPage {
   protected readonly warning = computed(() => this.notice()?.warning ?? false);
   protected readonly categoryLabel = computed(() => {
     const state = this.dish();
-    return state.kind === 'loaded' ? CATEGORY_LABELS[state.value.category] : '';
+    return state.kind === 'loaded' ? groupLabel(state.value) : '';
   });
 
   constructor() {

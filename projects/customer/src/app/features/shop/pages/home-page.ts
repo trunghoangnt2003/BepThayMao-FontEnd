@@ -5,10 +5,12 @@ import {
   computed,
   DestroyRef,
   effect,
+  ElementRef,
   inject,
   input,
   PLATFORM_ID,
   signal,
+  viewChild,
 } from '@angular/core';
 import { MenuDishDto } from '@bepthaymao/api-client';
 import {
@@ -28,17 +30,16 @@ import {
   CartAddon,
   CartLine,
   CartStore,
-  CATEGORY_LABELS,
-  CATEGORY_ORDER,
   formatVnd,
   HomeData,
+  inGroup,
   isMainDish,
   Loaded,
+  mainGroups,
 } from '../data-access/shop-data';
 import { BannerStrip } from '../ui/banner-strip';
 import { FoodCard } from '../ui/food-card';
 import { CartBar } from '../ui/shop-ui';
-import { CartPanel } from '../ui/cart-panel';
 
 /**
  * Màn Đặt món theo bản thử: banner ảnh lớn, ô nhóm món (bấm để cuộn tới nhóm), "Món được yêu thích"
@@ -86,7 +87,6 @@ function sortDishes(dishes: readonly MenuDishDto[], sort: MenuSort): readonly Me
     BannerStrip,
     FoodCard,
     CartBar,
-    CartPanel,
     BrnDialog,
     BrnDialogClose,
     BrnDialogContent,
@@ -111,6 +111,7 @@ export class HomePage {
   protected readonly sortBy = signal<MenuSort>('default');
   protected readonly sortOptions = SORT_OPTIONS;
   protected readonly activeId = signal<string | null>(null);
+  private readonly catsNav = viewChild<ElementRef<HTMLElement>>('cats');
   protected readonly formatVnd = formatVnd;
   private readonly cart = inject(CartStore);
   private readonly document = inject(DOCUMENT);
@@ -136,7 +137,6 @@ export class HomePage {
     return (dish.price + addonsPrice) * this.addonPickerServings();
   });
 
-  private readonly editingCartLine = signal<CartLine | null>(null);
   protected readonly reorderDismissed = signal(false);
   protected readonly home = computed(() => {
     const data = this.data();
@@ -171,25 +171,26 @@ export class HomePage {
     return this.home()?.menu.filter((dish) => dish.isFeatured && isMainDish(dish)) ?? [];
   });
   protected readonly banners = computed(() => this.home()?.content.banners ?? []);
-  /** Mọi nhóm món theo thứ tự cố định; nút nhóm chỉ là chữ, không ảnh. */
+  /** Mọi nhóm món chính theo thứ tự chủ quán đặt (ADR-0019); nút nhóm chỉ là chữ, không ảnh. */
   protected readonly groups = computed(() => {
     const menu = this.home()?.menu ?? [];
+    const categories = mainGroups(this.home()?.categories ?? []);
     const term = this.search().trim().toLocaleLowerCase('vi');
     const featuredOnly = this.onlyFeatured();
     const inStockOnly = this.onlyInStock();
     const budgetOnly = this.under35k();
     const sort = this.sortBy();
 
-    return CATEGORY_ORDER.map((value) => {
+    return categories.map((group) => {
       const filtered = menu.filter(
         (dish) =>
-          dish.category === value &&
+          inGroup(dish, group) &&
           matchesDishFilter(dish, term, featuredOnly, inStockOnly, budgetOnly),
       );
       return {
-        value,
-        label: CATEGORY_LABELS[value],
-        lower: CATEGORY_LABELS[value].toLocaleLowerCase('vi'),
+        value: group.id,
+        label: group.name,
+        lower: group.name.toLocaleLowerCase('vi'),
         dishes: sortDishes(filtered, sort),
       };
     });
@@ -223,6 +224,16 @@ export class HomePage {
     });
     if (this.browser) {
       this.loadLastOrder();
+      // Thanh nhóm ngang trên điện thoại cuộn theo nhóm đang xem; chỉ cuộn trong thanh, không đụng cuộn trang.
+      effect(() => {
+        const nav = this.catsNav()?.nativeElement;
+        const id = this.activeId();
+        if (!nav) return;
+        const chip = id
+          ? nav.querySelector<HTMLElement>(`[data-target="${CSS.escape(id)}"]`)
+          : null;
+        nav.scrollLeft = chip ? chip.offsetLeft - 6 : 0;
+      });
     }
     if (this.browser && typeof IntersectionObserver !== 'undefined') {
       afterNextRender(() => {
@@ -230,6 +241,16 @@ export class HomePage {
           (entries) => {
             const visible = entries.find((entry) => entry.isIntersecting);
             if (visible?.target.id) this.activeId.set(visible.target.id);
+            // Cuộn ngược lên trên mục đầu tiên (vùng banner): bỏ chọn để thanh nhóm về đầu.
+            const first = this.document.querySelector('.fsec[id]');
+            const view = this.document.defaultView;
+            if (
+              !visible &&
+              first &&
+              view &&
+              first.getBoundingClientRect().top > view.innerHeight * 0.25
+            )
+              this.activeId.set(null);
           },
           { rootMargin: '-25% 0px -60% 0px' },
         );
@@ -245,7 +266,9 @@ export class HomePage {
 
   /** Nút "Đặt món ngay" của banner không gắn món: tới món được yêu thích, không có thì tới nhóm đầu. */
   protected browse(): void {
-    this.scrollTo(this.featured().length > 0 ? 'mon-yeu-thich' : `g-${CATEGORY_ORDER[0]}`);
+    const first = this.groups()[0]?.value;
+    if (this.featured().length > 0) this.scrollTo('mon-yeu-thich');
+    else if (first) this.scrollTo(`g-${first}`);
   }
 
   protected setSort(value: MenuSort): void {
@@ -283,25 +306,12 @@ export class HomePage {
   }
 
   protected openAddonPicker(dish: MenuDishDto): void {
-    this.editingCartLine.set(null);
     this.addonPickerDish.set(dish);
     this.addonPickerQty.set(new Map());
     this.addonPickerServings.set(1);
   }
 
-  protected editLineAddons(line: CartLine): void {
-    const dish = this.home()?.menu.find((d) => d.id === line.dishId);
-    if (!dish) return;
-    this.editingCartLine.set(line);
-    this.addonPickerDish.set(dish);
-    const map = new Map<string, number>();
-    for (const addon of line.addons ?? []) map.set(addon.dishId, addon.quantity);
-    this.addonPickerQty.set(map);
-    this.addonPickerServings.set(line.quantity);
-  }
-
   protected closeAddonPicker(): void {
-    this.editingCartLine.set(null);
     this.addonPickerDish.set(null);
   }
 
@@ -324,19 +334,11 @@ export class HomePage {
         ? [{ dishId: addon.id, name: addon.name, price: addon.price, quantity }]
         : [];
     });
-    const editing = this.editingCartLine();
-    if (editing) {
-      this.cart.set({ ...dish, addons: editing.addons ?? [] }, 0);
-      this.cart.set({ ...dish, addons }, this.addonPickerServings());
-      this.status.set(`Đã cập nhật món ăn kèm cho ${dish.name}.`);
-      this.editingCartLine.set(null);
-    } else {
-      this.cart.set(
-        { ...dish, addons },
-        this.cart.quantityOf(dish.id, addons) + this.addonPickerServings(),
-      );
-      this.announce(dish.name);
-    }
+    this.cart.set(
+      { ...dish, addons },
+      this.cart.quantityOf(dish.id, addons) + this.addonPickerServings(),
+    );
+    this.announce(dish.name);
     this.addonPickerDish.set(null);
   }
 

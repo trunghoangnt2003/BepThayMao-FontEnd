@@ -44,6 +44,7 @@ async function render(
     kind: 'loaded',
     value: {
       menu,
+      categories: [],
       content: { about, banners: [] },
     },
   });

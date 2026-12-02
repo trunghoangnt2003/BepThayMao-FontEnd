@@ -218,7 +218,6 @@ function viDate(value: string): string {
     }
     .brand-desc {
       margin: 0;
-      max-width: 30ch;
       line-height: 1.5;
     }
     h2 {

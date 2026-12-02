@@ -38,6 +38,7 @@ import { Subscription } from 'rxjs';
 import { DeliveryMap } from '../ui/delivery-map';
 import { CheckoutSummary, CheckoutUpsell } from '../ui/desktop-extras';
 import { CheckoutLines } from '../ui/checkout-lines';
+import { CheckoutReview } from '../ui/checkout-review';
 
 const STEPS: readonly { title: string; hint: string; label: string }[] = [
   { title: 'Giỏ hàng', hint: 'Xem lại món và số lượng.', label: 'Giỏ hàng' },
@@ -50,6 +51,8 @@ const FIELD_ORDER = ['f-name', 'f-phone', 'f-address', 'branch-first', 'drop-mis
 const RECIPIENT_KEY = 'btm_recipient_v1';
 const LAST_ORDER_KEY = 'btm_last_order_v1';
 const ADDRESSES_KEY = 'btm_addresses_v1';
+/** Bước và dữ liệu đang nhập của tab hiện tại, để F5 vẫn ở đúng bước; xóa khi đặt đơn xong. */
+const DRAFT_KEY = 'btm_checkout_draft_v1';
 
 function readStringField(obj: object, key: string): string {
   const val: unknown = Reflect.get(obj, key);
@@ -66,6 +69,46 @@ function readSavedRecipient(): { name: string; phone: string; address: string } 
     const phone = readStringField(parsed, 'phone');
     const address = readStringField(parsed, 'address');
     return name || phone || address ? { name, phone, address } : null;
+  } catch {
+    return null;
+  }
+}
+
+function isStep(value: unknown): value is CheckoutStep {
+  return value === 0 || value === 1 || value === 2 || value === 3;
+}
+
+interface CheckoutDraft {
+  readonly step: CheckoutStep;
+  readonly reached: CheckoutStep;
+  readonly values: Record<'name' | 'phone' | 'address' | 'note' | 'branchId', string> & {
+    readonly acknowledged: boolean;
+  };
+}
+
+function readDraft(): CheckoutDraft | null {
+  try {
+    const raw = globalThis.sessionStorage.getItem(DRAFT_KEY);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== 'object' || parsed === null) return null;
+    const step: unknown = Reflect.get(parsed, 'step');
+    const reached: unknown = Reflect.get(parsed, 'reached');
+    const values: unknown = Reflect.get(parsed, 'values');
+    if (!isStep(step) || !isStep(reached) || typeof values !== 'object' || values === null)
+      return null;
+    return {
+      step: Math.min(step, reached) as CheckoutStep,
+      reached,
+      values: {
+        name: readStringField(values, 'name'),
+        phone: readStringField(values, 'phone'),
+        address: readStringField(values, 'address'),
+        note: readStringField(values, 'note'),
+        branchId: readStringField(values, 'branchId'),
+        acknowledged: Reflect.get(values, 'acknowledged') === true,
+      },
+    };
   } catch {
     return null;
   }
@@ -100,6 +143,7 @@ function isLoadedOptions(value: unknown): value is Loaded<BranchOptionDto[]> {
     CheckoutSummary,
     CheckoutUpsell,
     CheckoutLines,
+    CheckoutReview,
   ],
   // Form HTML thuần (SSR) và wizard (JS) khác nhau hẳn: dựng lại ở trình duyệt thay vì hydrate.
   host: { ngSkipHydration: 'true' },
@@ -198,6 +242,13 @@ export class CheckoutPage {
     // Chỉ trình duyệt có JS mới chuyển sang wizard; máy chủ giữ form HTML thuần.
     if (this.browser) {
       this.restoreRecipient();
+      this.restoreDraft();
+      effect(() => {
+        this.saveDraft(this.step(), this.reached());
+      });
+      this.form.valueChanges.subscribe(() => {
+        this.saveDraft(this.step(), this.reached());
+      });
       afterNextRender(() => {
         this.enhanced.set(true);
       });
@@ -228,6 +279,24 @@ export class CheckoutPage {
         });
       }
     });
+  }
+
+  /** F5 giữ nguyên bước và dữ liệu đã nhập (chỉ trong tab này, sessionStorage). */
+  private restoreDraft(): void {
+    const draft = readDraft();
+    if (!draft || this.cart.lines().length === 0) return;
+    this.form.patchValue(draft.values);
+    this.reached.set(draft.reached);
+    this.step.set(draft.step);
+  }
+
+  private saveDraft(step: CheckoutStep, reached: CheckoutStep): void {
+    try {
+      const draft: CheckoutDraft = { step, reached, values: this.form.getRawValue() };
+      globalThis.sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+    } catch {
+      // Bỏ qua nếu trình duyệt chặn storage.
+    }
   }
 
   private readFailure(): CheckoutFormContext | null {
@@ -446,6 +515,11 @@ export class CheckoutPage {
           this.recentOrders.remember(created.order);
           this.cart.rememberOrder(created.order.code, phone);
           this.cart.clear();
+          try {
+            globalThis.sessionStorage.removeItem(DRAFT_KEY);
+          } catch {
+            // Bỏ qua nếu trình duyệt chặn storage.
+          }
           void this.router.navigate(['/don', created.order.code]);
         },
         error: (error: unknown) => {
