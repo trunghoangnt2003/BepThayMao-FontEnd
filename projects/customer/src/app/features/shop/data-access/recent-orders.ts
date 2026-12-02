@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 
-const KEY = 'btm.recent-orders.v1';
+const STORAGE_ENTRY = 'btm.recent-orders.v1';
 const RETENTION = 7 * 24 * 60 * 60 * 1000;
 
 export interface RecentOrder {
@@ -72,7 +72,7 @@ export class RecentOrders {
 
   private read(): RecentOrder[] {
     try {
-      const value: unknown = JSON.parse(localStorage.getItem(KEY) ?? '[]');
+      const value: unknown = JSON.parse(localStorage.getItem(STORAGE_ENTRY) ?? '[]');
       return Array.isArray(value) ? value.filter(validOrder) : [];
     } catch {
       return [];
@@ -96,8 +96,8 @@ export class RecentOrders {
         oldest.createdAt + RETENTION - now,
       );
     try {
-      if (next.length) localStorage.setItem(KEY, JSON.stringify(next));
-      else localStorage.removeItem(KEY);
+      if (next.length) localStorage.setItem(STORAGE_ENTRY, JSON.stringify(next));
+      else localStorage.removeItem(STORAGE_ENTRY);
     } catch {
       // Storage bị chặn hoặc đầy không được làm thất bại việc đặt/tra đơn.
     }

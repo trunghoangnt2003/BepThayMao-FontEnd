@@ -2,7 +2,7 @@ import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { RecentOrders } from './recent-orders';
 
-const KEY = 'btm.recent-orders.v1';
+const STORAGE_ENTRY = 'btm.recent-orders.v1';
 const DAY = 86400000;
 const NOW = Date.parse('2026-12-02T10:00:00Z');
 
@@ -26,7 +26,7 @@ it('keeps only codes and creation times, newest first, without renewing the seve
   history.remember({ code: 'BTMDEF456', createdAt: new Date(NOW).toISOString() });
   history.remember({ code: 'BTMABC123', createdAt: new Date(NOW - DAY).toISOString() });
   expect(history.orders().map((item) => item.code)).toEqual(['BTMDEF456', 'BTMABC123']);
-  expect(JSON.parse(localStorage.getItem(KEY) ?? '[]')).toEqual([
+  expect(JSON.parse(localStorage.getItem(STORAGE_ENTRY) ?? '[]')).toEqual([
     { code: 'BTMDEF456', createdAt: NOW },
     { code: 'BTMABC123', createdAt: NOW - DAY },
   ]);
@@ -34,12 +34,12 @@ it('keeps only codes and creation times, newest first, without renewing the seve
   expect(history.orders().map((item) => item.code)).toEqual(['BTMDEF456']);
   vi.advanceTimersByTime(DAY);
   expect(history.orders()).toEqual([]);
-  expect(localStorage.getItem(KEY)).toBeNull();
+  expect(localStorage.getItem(STORAGE_ENTRY)).toBeNull();
 });
 
 it('prunes expired, future and malformed data on return and synchronizes other tabs', () => {
   localStorage.setItem(
-    KEY,
+    STORAGE_ENTRY,
     JSON.stringify([
       { code: 'BTMABC123', createdAt: NOW - 7 * DAY },
       { code: 'BTMDEF456', createdAt: NOW + DAY },
@@ -51,8 +51,8 @@ it('prunes expired, future and malformed data on return and synchronizes other t
   const history = TestBed.inject(RecentOrders);
   globalThis.dispatchEvent(new Event('focus'));
   expect(history.orders()).toEqual([{ code: 'BTMNEW123', createdAt: NOW - 1 }]);
-  expect(localStorage.getItem(KEY)).not.toContain('phone');
-  localStorage.removeItem(KEY);
+  expect(localStorage.getItem(STORAGE_ENTRY)).not.toContain('phone');
+  localStorage.removeItem(STORAGE_ENTRY);
   globalThis.dispatchEvent(new Event('storage'));
   expect(history.orders()).toEqual([]);
 });
@@ -72,7 +72,7 @@ it('keeps a newly created order when the server clock is ahead without renewing 
 });
 
 it('tolerates corrupt or unavailable storage without breaking checkout', () => {
-  localStorage.setItem(KEY, '{broken');
+  localStorage.setItem(STORAGE_ENTRY, '{broken');
   const history = TestBed.inject(RecentOrders);
   expect(() => {
     history.refresh();
