@@ -461,7 +461,7 @@
   position: fixed;
   top: 14vh;
   left: 50%;
-  z-index: calc(var(--z-sticky) + 20);
+  z-index: var(--z-modal);
   width: min(520px, calc(100vw - 2rem));
   transform: translateX(-50%);
   border: var(--rule-hair) solid var(--color-rule);
