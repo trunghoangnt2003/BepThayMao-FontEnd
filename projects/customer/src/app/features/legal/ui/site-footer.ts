@@ -23,8 +23,23 @@ function viDate(value: string): string {
     @let info = legal();
     <div class="container grid">
       <div class="brand">
-        <b>Bếp Thầy Mao</b>
-        <span>Xôi nóng giao tận nơi</span>
+        <div class="brand-head">
+          <img
+            class="brand-logo"
+            src="/images/logo-bep-thay-mao.webp"
+            alt=""
+            width="40"
+            height="40"
+            loading="lazy"
+          />
+          <div>
+            <b>Bếp Thầy Mao</b>
+            <span>Xôi nóng giao tận nơi</span>
+          </div>
+        </div>
+        <p class="brand-desc">
+          Giữ trọn vị xôi truyền thống nóng hổi, giao nhanh tận tay từ bếp đến bàn ăn mỗi ngày.
+        </p>
         <ul class="pay-badges" aria-label="Phương thức thanh toán hỗ trợ">
           <li>VietQR</li>
           <li>Chuyển khoản</li>
@@ -37,6 +52,7 @@ function viDate(value: string): string {
           </a>
         }
       </div>
+
       @if (branches().length > 0) {
         <section class="branches" aria-labelledby="ft-branches">
           <h2 id="ft-branches">Hệ thống cơ sở</h2>
@@ -49,11 +65,7 @@ function viDate(value: string): string {
                 </div>
                 <p class="branch-addr">{{ branch.address }}</p>
                 <div class="branch-actions">
-                  <a
-                    [href]="mapsUrl(branch.name, branch.address)"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
+                  <a [href]="mapsUrl(branch.address)" target="_blank" rel="noopener noreferrer">
                     Google Maps ↗
                   </a>
                   <a [href]="'tel:' + branch.phone.replace(/s/g, '')">{{ branch.phone }}</a>
@@ -66,89 +78,81 @@ function viDate(value: string): string {
           }
         </section>
       }
-      <nav class="nav-col" aria-labelledby="ft-links">
-        <h2 id="ft-links">Đặt xôi</h2>
-        <div class="nav-links">
-          <a routerLink="/dat-mon">Đặt món</a>
-          <a routerLink="/tra-don">Tra cứu đơn</a>
-          <a routerLink="/co-so">Các cơ sở</a>
-          <a routerLink="/">Giới thiệu</a>
-        </div>
-      </nav>
-      @if (firstBranch(); as mainBranch) {
-        <section class="map-col" aria-labelledby="ft-map">
-          <h2 id="ft-map">Bản đồ {{ mainBranch.name }}</h2>
-          @if (embedUrl(); as src) {
-            <iframe
-              class="ft-map-frame"
-              [src]="src"
-              [title]="'Bản đồ ' + mainBranch.name"
-              loading="lazy"
-              referrerpolicy="no-referrer-when-downgrade"
-            ></iframe>
-          }
-          @if (info && info.policies.length > 0) {
-            <nav class="policy-inline" aria-labelledby="ft-policy">
-              <h2 id="ft-policy">Chính sách</h2>
-              <div class="policy-links">
-                @for (policy of info.policies; track policy.kind) {
-                  <a [routerLink]="['/chinh-sach', slugOf(policy.kind)]">{{ policy.title }}</a>
-                }
-              </div>
-            </nav>
-          }
-          @if (seller(); as rows) {
-            <section aria-labelledby="ft-seller">
-              <h2 id="ft-seller">Thông tin người bán</h2>
-              <dl>
-                @for (row of rows; track row.label) {
-                  <div>
-                    <dt>{{ row.label }}</dt>
-                    <dd>
-                      @if (row.href) {
-                        <a [href]="row.href">{{ row.value }}</a>
-                      } @else {
-                        {{ row.value }}
-                      }
-                    </dd>
-                  </div>
-                }
-              </dl>
-            </section>
-          }
-        </section>
-      } @else if (seller() || (info && info.policies.length > 0)) {
-        <div class="legal-col">
-          @if (info && info.policies.length > 0) {
-            <nav aria-labelledby="ft-policy">
-              <h2 id="ft-policy">Chính sách</h2>
+
+      <div class="nav-col">
+        <nav aria-labelledby="ft-links">
+          <h2 id="ft-links">Đặt xôi</h2>
+          <div class="nav-links">
+            <a routerLink="/dat-mon">Đặt món</a>
+            <a routerLink="/tra-don">Tra cứu đơn</a>
+            <a routerLink="/co-so">Các cơ sở</a>
+            <a routerLink="/">Giới thiệu</a>
+          </div>
+        </nav>
+        @if (info && info.policies.length > 0) {
+          <nav class="policy-inline" aria-labelledby="ft-policy">
+            <h2 id="ft-policy">Chính sách</h2>
+            <div class="nav-links">
               @for (policy of info.policies; track policy.kind) {
                 <a [routerLink]="['/chinh-sach', slugOf(policy.kind)]">{{ policy.title }}</a>
               }
-            </nav>
-          }
-          @if (seller(); as rows) {
-            <section aria-labelledby="ft-seller">
-              <h2 id="ft-seller">Thông tin người bán</h2>
-              <dl>
-                @for (row of rows; track row.label) {
-                  <div>
-                    <dt>{{ row.label }}</dt>
-                    <dd>
-                      @if (row.href) {
-                        <a [href]="row.href">{{ row.value }}</a>
-                      } @else {
-                        {{ row.value }}
-                      }
-                    </dd>
-                  </div>
-                }
-              </dl>
-            </section>
-          }
-        </div>
+            </div>
+          </nav>
+        }
+      </div>
+
+      @if (firstBranch(); as mainBranch) {
+        <section class="map-col" aria-labelledby="ft-map">
+          <h2 id="ft-map">Bản đồ {{ mainBranch.name }}</h2>
+          <div class="ft-map-card">
+            @if (embedUrl(); as src) {
+              <iframe
+                class="ft-map-frame"
+                [src]="src"
+                [title]="'Bản đồ ' + mainBranch.name"
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+              ></iframe>
+            }
+            <div class="ft-map-meta">
+              <div class="ft-map-info">
+                <strong>{{ mainBranch.name }}</strong>
+                <span>{{ mainBranch.address }}</span>
+              </div>
+              <a
+                class="ft-map-link"
+                [href]="mapsUrl(mainBranch.address)"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Chỉ đường ↗
+              </a>
+            </div>
+          </div>
+        </section>
       }
     </div>
+
+    @if (seller(); as rows) {
+      <section class="container seller-bar" aria-labelledby="ft-seller">
+        <h2 id="ft-seller">Thông tin người bán</h2>
+        <dl class="seller-grid">
+          @for (row of rows; track row.label) {
+            <div>
+              <dt>{{ row.label }}</dt>
+              <dd>
+                @if (row.href) {
+                  <a [href]="row.href">{{ row.value }}</a>
+                } @else {
+                  {{ row.value }}
+                }
+              </dd>
+            </div>
+          }
+        </dl>
+      </section>
+    }
+
     <div class="container copy-bar">
       <p class="copy">© {{ year }} {{ info?.businessName || 'Bếp Thầy Mao' }}</p>
       <button type="button" class="top-btn" (click)="scrollToTop()">↑ Lên đầu trang</button>
@@ -163,191 +167,264 @@ function viDate(value: string): string {
       color: var(--on-cocoa-2);
       font-size: var(--text-sm);
     }
-    .grid {
+    .grid,
+    .brand,
+    .nav-col,
+    nav,
+    dl,
+    .branch-list,
+    .map-col {
       display: grid;
+      align-content: start;
+    }
+    .grid {
       gap: var(--space-xl);
     }
     .brand {
-      display: grid;
-      gap: var(--space-2xs);
-      align-content: start;
+      gap: var(--space-sm);
     }
-    .brand b {
+    .brand-head,
+    .branch-head,
+    .ft-map-meta,
+    .copy-bar {
+      display: flex;
+      align-items: center;
+    }
+    .brand-head {
+      gap: var(--space-xs);
+    }
+    .brand-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      object-fit: cover;
+      background: var(--color-paper-2);
+    }
+    .brand-head b,
+    .brand-head span {
+      display: block;
+    }
+    .brand-head b {
       color: var(--on-cocoa);
       font-size: var(--text-lg);
+      line-height: 1.2;
+    }
+    .brand-head span,
+    dt,
+    .top-btn {
+      font-size: 0.75rem;
+    }
+    .brand-head span,
+    h2 {
+      color: var(--gold);
+    }
+    .brand-desc {
+      margin: 0;
+      max-width: 30ch;
+      line-height: 1.5;
     }
     h2 {
-      margin-bottom: var(--space-xs);
-      color: var(--gold);
+      margin: 0 0 var(--space-xs);
       font-size: 0.75rem;
       letter-spacing: 0.08em;
       text-transform: uppercase;
     }
-    nav {
-      display: grid;
-      align-content: start;
+    .nav-col {
+      gap: var(--space-md);
     }
     nav a,
     dd a {
       display: inline-flex;
       align-items: center;
-      min-height: 40px;
+      min-height: 32px;
       color: var(--on-cocoa);
       text-decoration: none;
     }
     nav a:hover,
-    dd a:hover {
+    dd a:hover,
+    .branch-actions a:hover,
+    .branch-all:hover,
+    .ft-map-link:hover {
+      color: var(--gold);
       text-decoration: underline;
     }
     dl {
-      display: grid;
       gap: var(--space-xs);
       margin: 0;
     }
-    dt {
-      color: var(--on-cocoa-2);
-      font-size: 0.75rem;
+    dd,
+    .copy {
+      margin: 0;
+    }
+    dd,
+    .moit,
+    .pay-badges li,
+    .branch-head strong,
+    .branch-hours,
+    .ft-map-info strong,
+    .top-btn {
+      color: var(--on-cocoa);
     }
     dd {
-      margin: 0;
-      color: var(--on-cocoa);
       overflow-wrap: anywhere;
     }
-    a:focus-visible {
+    a:focus-visible,
+    .top-btn:focus-visible {
       outline: 3px solid var(--on-cocoa);
-      outline-offset: 3px;
+      outline-offset: 2px;
+    }
+    .moit,
+    .pay-badges li,
+    .branch-hours,
+    .top-btn {
+      border-radius: var(--radius-pill);
     }
     .moit {
       justify-self: start;
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      min-height: 40px;
-      margin-top: var(--space-sm);
-      padding-inline: 14px;
-      border-radius: var(--radius-pill);
-      background: oklch(97% 0.015 80 / 0.1);
-      color: var(--on-cocoa);
+      min-height: 36px;
+      padding-inline: 12px;
+      background: var(--color-order-rule);
+      font-size: var(--text-xs);
       font-weight: var(--weight-strong);
       text-decoration: none;
     }
     .moit svg {
-      width: 16px;
-      height: 16px;
+      width: 15px;
+      height: 15px;
       fill: none;
       stroke: var(--la);
       stroke-width: 2.4;
+    }
+    .pay-badges,
+    .branch-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
     }
     .pay-badges {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      margin: var(--space-xs) 0 0;
-      padding: 0;
-      list-style: none;
     }
     .pay-badges li {
-      padding: 2px 10px;
-      border: 1px solid oklch(97% 0.015 80 / 0.16);
-      border-radius: var(--radius-pill);
+      padding: 3px 10px;
+      border: 1px solid var(--color-order-rule);
       font-size: 0.75rem;
-      color: var(--on-cocoa);
     }
     .branch-list {
-      display: grid;
       gap: var(--space-sm);
-      margin: 0;
-      padding: 0;
-      list-style: none;
     }
-    .branch-head {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
+    .branch-list li {
+      padding-bottom: var(--space-xs);
+      border-bottom: 1px solid rgb(255 248 238 / 0.08);
+    }
+    .branch-list li:last-child {
+      padding-bottom: 0;
+      border-bottom: 0;
+    }
+    .branch-head,
+    .ft-map-meta,
+    .copy-bar {
       justify-content: space-between;
       gap: 6px;
     }
-    .branch-head strong {
-      color: var(--on-cocoa);
+    .branch-head,
+    .branch-actions,
+    .copy-bar {
+      flex-wrap: wrap;
     }
     .branch-hours {
-      font-size: 0.75rem;
-      color: var(--on-cocoa-2);
+      padding: 1px 8px;
+      background: rgb(255 248 238 / 0.08);
+      font-size: 0.72rem;
     }
     .branch-addr {
-      margin: 2px 0 4px;
-      color: var(--on-cocoa-2);
-      line-height: 1.4;
+      margin: 4px 0 6px;
+      line-height: 1.45;
     }
     .branch-actions {
       display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
+      gap: 14px;
     }
     .branch-actions a,
-    .branch-all {
+    .branch-all,
+    .ft-map-link {
       color: var(--gold);
       text-decoration: none;
       font-weight: 600;
     }
-    .branch-actions a:hover,
-    .branch-all:hover {
-      text-decoration: underline;
-    }
-    .legal-col {
-      display: grid;
-      gap: var(--space-md);
-      align-content: start;
-    }
-    .copy-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--space-sm);
-      margin-top: var(--space-xl);
-      padding-top: var(--space-md);
-      border-top: 1px solid oklch(97% 0.015 80 / 0.12);
-    }
-    .copy {
-      margin: 0;
-    }
-    .top-btn {
-      min-height: 36px;
-      padding: 4px 12px;
-      border: 1px solid oklch(97% 0.015 80 / 0.2);
-      border-radius: var(--radius-pill);
-      background: transparent;
-      color: var(--on-cocoa);
-      font: inherit;
-      font-size: 0.75rem;
-      cursor: pointer;
-    }
-    .top-btn:focus-visible {
-      outline: 3px solid var(--on-cocoa);
-      outline-offset: 2px;
-    }
-    .map-col {
-      display: grid;
-      gap: var(--space-md);
-      align-content: start;
+    .ft-map-card {
+      overflow: hidden;
+      border: 1px solid var(--color-order-rule);
+      border-radius: 12px;
+      background: rgb(255 248 238 / 0.05);
     }
     .ft-map-frame {
+      display: block;
       width: 100%;
-      height: 180px;
-      border: 1px solid oklch(97% 0.015 80 / 0.16);
-      border-radius: 12px;
-      background: oklch(97% 0.015 80 / 0.06);
+      height: 168px;
+      border: 0;
+      background: rgb(255 248 238 / 0.08);
+    }
+    .ft-map-meta {
+      gap: var(--space-sm);
+      padding: 10px 12px;
+      border-top: 1px solid var(--color-order-rule);
+    }
+    .ft-map-info {
+      min-width: 0;
+    }
+    .ft-map-info strong,
+    .ft-map-info span {
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ft-map-info strong {
+      font-size: 0.82rem;
+    }
+    .ft-map-info span {
+      font-size: 0.74rem;
+    }
+    .ft-map-link {
+      flex-shrink: 0;
+      font-size: 0.78rem;
     }
     .nav-links {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0 var(--space-md);
+      gap: 2px var(--space-md);
     }
-    .policy-links {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px var(--space-md);
+    .seller-bar,
+    .copy-bar {
+      margin-top: var(--space-lg);
+      padding-top: var(--space-md);
+      border-top: 1px solid var(--color-order-rule);
+    }
+    .seller-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: var(--space-sm) var(--space-lg);
+    }
+    .copy-bar {
+      gap: var(--space-sm);
+    }
+    .top-btn {
+      min-height: 36px;
+      padding: 4px 12px;
+      border: 1px solid var(--color-order-rule);
+      background: transparent;
+      color: var(--on-cocoa);
+      font: inherit;
+      cursor: pointer;
+    }
+    .top-btn:hover {
+      border-color: var(--gold);
+      color: var(--gold);
     }
     @media (max-width: 63.999rem) {
       :host {
@@ -356,7 +433,8 @@ function viDate(value: string): string {
     }
     @media (min-width: 56rem) {
       .grid {
-        grid-template-columns: 0.95fr 1.35fr 0.7fr 1.25fr;
+        grid-template-columns: 1.05fr 1.35fr 0.72fr 1.38fr;
+        gap: var(--space-lg) clamp(18px, 2.2vw, 32px);
       }
       .nav-links {
         grid-template-columns: minmax(0, 1fr);
@@ -381,14 +459,14 @@ export class SiteFooter {
   protected readonly embedUrl = computed<SafeResourceUrl | null>(() => {
     const b = this.firstBranch();
     if (!b || !this.browser) return null;
-    const raw = `https://maps.google.com/maps?q=${encodeURIComponent(`${b.name} ${b.address}`)}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+    const raw = `https://maps.google.com/maps?q=${encodeURIComponent(b.address)}&t=&z=16&ie=UTF8&iwloc=&output=embed`;
     return this.sanitizer.bypassSecurityTrustResourceUrl(raw);
   });
   protected readonly slugOf = slugOf;
   protected readonly year = new Date().getFullYear();
 
-  protected mapsUrl(name: string, address: string): string {
-    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name} ${address}`)}`;
+  protected mapsUrl(address: string): string {
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
   }
 
   protected scrollToTop(): void {
