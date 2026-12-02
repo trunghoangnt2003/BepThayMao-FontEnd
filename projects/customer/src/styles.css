@@ -162,29 +162,3 @@
   color: #7b1725;
   font-style: normal;
 }
-
-.dish-serving-addons {
-  display: grid;
-  gap: var(--space-xs);
-  margin-block: var(--space-md);
-  min-width: 0;
-}
-.dish-serving-addons label {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 4.5rem;
-  gap: var(--space-sm);
-  align-items: center;
-}
-.dish-serving-addons input {
-  width: 100%;
-  min-height: 44px;
-}
-.dish-serving-addons input:focus-visible {
-  outline: 2px solid var(--fd-red);
-  outline-offset: 2px;
-}
-@media (scripting: none) {
-  .dish-serving-addons {
-    display: none;
-  }
-}

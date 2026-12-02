@@ -7,10 +7,12 @@ import { cartNotice } from '../data-access/cart-notice';
 import { CartAddon, CartStore, CATEGORY_LABELS, formatVnd, Loaded } from '../data-access/shop-data';
 import { DishThumb } from '../ui/shop-ui';
 import { DishCrumb, DishSuggestions } from '../ui/desktop-extras';
+import { DishAddons, MAX_ADDON_KINDS } from '../ui/dish-addons';
+import { DishBranches } from '../ui/dish-branches';
 
 @Component({
   selector: 'cus-dish-page',
-  imports: [RouterLink, DishThumb, DishCrumb, DishSuggestions],
+  imports: [RouterLink, DishThumb, DishCrumb, DishSuggestions, DishAddons, DishBranches],
   template: `
     @let state = dish();
     @if (state.kind === 'error') {
@@ -58,44 +60,13 @@ import { DishCrumb, DishSuggestions } from '../ui/desktop-extras';
             <p class="muted">{{ value.description }}</p>
           </section>
         }
-        <section aria-labelledby="branches-h">
-          <h2 id="branches-h">Có ở cơ sở</h2>
-          <ul class="branches">
-            @for (branch of value.branches; track branch.branchId) {
-              <li>
-                <span>{{ branch.name }}</span>
-                <span [class.ok]="branch.isAvailable" class="state">
-                  {{
-                    branch.isAvailable
-                      ? branch.isOpenNow
-                        ? 'Còn món'
-                        : 'Còn món, ngoài giờ'
-                      : 'Hết món'
-                  }}
-                </span>
-              </li>
-            }
-          </ul>
-          <p class="muted">Bạn chọn cơ sở ở bước đặt hàng.</p>
-        </section>
+        <cus-dish-branches [branches]="value.branches" />
         @if (availableAddons().length) {
-          <fieldset class="dish-serving-addons">
-            <legend>Món kèm cho mỗi suất</legend>
-            @for (addon of availableAddons(); track addon.id) {
-              <label>
-                {{ addon.name }} ({{ formatVnd(addon.price) }})
-                <input
-                  #addonCount
-                  type="number"
-                  min="0"
-                  max="99"
-                  inputmode="numeric"
-                  [value]="addonQuantities().get(addon.id) ?? 0"
-                  (input)="setAddon(addon.id, addonCount.valueAsNumber)"
-                />
-              </label>
-            }
-          </fieldset>
+          <cus-dish-addons
+            [addons]="availableAddons()"
+            [quantities]="addonQuantities()"
+            (changed)="setAddon($event.id, $event.quantity)"
+          />
         }
         <div class="add">
           <!-- Bộ chọn số lượng cần JavaScript; không JS thì ẩn và mỗi lần bấm thêm một phần. -->
@@ -234,32 +205,13 @@ import { DishCrumb, DishSuggestions } from '../ui/desktop-extras';
       font-weight: var(--weight-strong);
     }
     h2 {
-      font-size: var(--text-md);
-      margin-bottom: var(--space-2xs);
+      margin-bottom: var(--space-xs);
+      color: var(--fd-red);
+      font: 700 var(--text-md) / 1.25 var(--font-food-heading);
     }
     .muted {
       color: var(--color-ink-2);
       font-size: var(--text-sm);
-    }
-    .branches {
-      padding: 0;
-      list-style: none;
-    }
-    .branches li {
-      display: flex;
-      justify-content: space-between;
-      gap: var(--space-sm);
-      min-height: 40px;
-      align-items: center;
-      border-top: var(--rule-hair) solid var(--color-rule);
-      font-size: var(--text-sm);
-    }
-    .state {
-      color: var(--color-muted);
-      font-weight: var(--weight-strong);
-    }
-    .state.ok {
-      color: var(--color-success);
     }
     .add {
       display: flex;
@@ -280,9 +232,16 @@ import { DishCrumb, DishSuggestions } from '../ui/desktop-extras';
       flex: 1;
       min-width: 0;
     }
+    /* Chữ và giá mỗi phần một dòng; hẹp quá thì cả cụm giá xuống dòng, không vỡ giữa chừng. */
     .add .btn {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      column-gap: var(--space-sm);
       padding-inline: var(--space-md);
       font-size: 0.9375rem;
+      white-space: nowrap;
     }
     .limit-note,
     .added-note {
@@ -322,11 +281,16 @@ import { DishCrumb, DishSuggestions } from '../ui/desktop-extras';
       :host {
         padding-bottom: 7rem;
       }
+      /* Thanh liền mép, nằm sát trên thanh điều hướng đáy. */
       .add {
         position: fixed;
-        inset-inline: var(--gutter);
-        bottom: calc(max(var(--bnav-h), env(safe-area-inset-bottom, 0px)) + var(--space-sm));
+        inset-inline: 0;
+        bottom: max(var(--bnav-h), env(safe-area-inset-bottom, 0px));
         z-index: var(--z-sticky);
+        padding: var(--space-sm) var(--gutter);
+        border-top: var(--rule-hair) solid var(--color-rule);
+        border-radius: 0;
+        box-shadow: 0 -6px 18px oklch(25% 0.04 20 / 0.06);
       }
     }
     /* Bản A máy tính: đường dẫn, ảnh lớn trái, thông tin và nút thêm phải, "Món khác" bên dưới. */
@@ -445,7 +409,8 @@ export class DishPage {
     this.addonQuantities.update((values) => {
       const next = new Map(values);
       if (!Number.isFinite(quantity) || quantity < 1) next.delete(id);
-      else if (next.has(id) || next.size < 10) next.set(id, Math.min(99, Math.trunc(quantity)));
+      else if (next.has(id) || next.size < MAX_ADDON_KINDS)
+        next.set(id, Math.min(99, Math.trunc(quantity)));
       return next;
     });
   }

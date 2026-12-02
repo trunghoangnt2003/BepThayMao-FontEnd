@@ -128,3 +128,40 @@ describe('DishPage desktop (bản A)', () => {
     expect(names).toEqual(['Xôi xéo', 'Xôi gấc']);
   });
 });
+
+describe('DishPage side dishes', () => {
+  it('picks side dishes with their own + button and adds them to the cart line', async () => {
+    const addon: MenuDishDto = {
+      id: 'addon-ga',
+      name: 'Gà xé',
+      description: null,
+      price: 10000,
+      imageUrl: null,
+      category: 'XoiMan',
+      isFeatured: false,
+      orderCount: 0,
+      unavailableBranchIds: [],
+      categoryInfo: { id: 'c-kem', name: 'Đồ ăn kèm', isAddon: true, sortOrder: 9, isActive: true },
+    };
+    const { fixture, html } = await render();
+    fixture.componentRef.setInput('menu', { kind: 'loaded', value: [addon] });
+    await fixture.whenStable();
+    const row = html.querySelector('cus-dish-addons li');
+    expect(row?.querySelector('button[aria-label="Bớt một Gà xé"]')).toBeNull();
+    for (let click = 0; click < 2; click++) {
+      row?.querySelector<HTMLButtonElement>('button[aria-label="Thêm một Gà xé"]')?.click();
+      await fixture.whenStable();
+    }
+    await fixture.whenStable();
+    expect(row?.classList).toContain('on');
+    expect(html.querySelector('cus-dish-addons .count')?.textContent).toContain('Đã chọn 1');
+    expect(html.querySelector('form[action="/gio-hang"] button')?.textContent).toContain('60.000');
+    html
+      .querySelector<HTMLFormElement>('form[action="/gio-hang"]')
+      ?.dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true }));
+    await fixture.whenStable();
+    const picked = [{ dishId: 'addon-ga', name: 'Gà xé', price: 10000, quantity: 2 }];
+    expect(TestBed.inject(CartStore).quantityOf(DISH.id, picked)).toBe(1);
+    expect(row?.querySelector('button[aria-label="Bớt một Gà xé"]')).toBeNull();
+  });
+});
