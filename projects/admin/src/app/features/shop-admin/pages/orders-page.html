@@ -610,13 +610,20 @@
               <td data-label="Kết quả">
                 <div class="ledger__result">
                   <span hlmBadge [variant]="reasonTone(payment.reason)">
-                    {{ reasonLabel(payment.reason) }}
+                    {{
+                      payment.reason === 'owner_confirmed'
+                        ? confirmedLabel(payment)
+                        : reasonLabel(payment.reason)
+                    }}
                   </span>
                   @if (payment.actionRequired) {
                     <strong class="ledger__flag">Cần kiểm tra</strong>
                   }
-                  @if (payment.note) {
-                    <span class="meta">{{ payment.note }}</span>
+                  @if (confirmerLine(payment); as confirmer) {
+                    <span class="meta">{{ confirmer }}</span>
+                  }
+                  @if (paymentHistoryNote(payment); as note) {
+                    <span class="meta">{{ note }}</span>
                   }
                 </div>
               </td>

@@ -142,6 +142,7 @@ it('ignores a stale ledger response and error after a newer refresh succeeds', a
     note: null,
     transactionId: null,
     orderCode: null,
+    confirmedByRole: 'Owner',
   };
   payments.mockReturnValueOnce(of([])).mockReturnValueOnce(stale).mockReturnValueOnce(fresh);
   const { fixture, html } = await render();

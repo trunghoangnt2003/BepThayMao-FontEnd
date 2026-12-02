@@ -5,6 +5,7 @@
  * API công khai nhận đơn đa cơ sở. Phiên bản nằm trong đường dẫn (/api/v1).
  * OpenAPI spec version: 1.0.0
  */
+import type { StatusChangeSource } from './statusChangeSource';
 
 export interface PaymentView {
   id: string;
@@ -28,4 +29,11 @@ export interface PaymentView {
   transactionId?: number | null;
   /** @nullable */
   orderCode?: string | null;
+  /** @nullable */
+  confirmedByName?: string | null;
+  /** @nullable */
+  confirmedByRole?: string | null;
+  confirmedVia?: null | StatusChangeSource;
+  /** @nullable */
+  confirmedTelegramUsername?: string | null;
 }
