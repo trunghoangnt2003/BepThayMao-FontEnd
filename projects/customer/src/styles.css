@@ -175,34 +175,136 @@
   border-radius: 14px;
   background: var(--color-paper-2);
 }
+/* Thanh "N món · Xóa tất cả" ở bước giỏ hàng (CSS trang checkout đã chạm budget). */
+.cart-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+.clear-all {
+  min-height: 44px;
+  padding: 0 var(--space-sm);
+  margin-right: calc(var(--space-sm) * -1);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--fd-red);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.clear-all:hover {
+  background: var(--fd-tile);
+}
+/* Trang món (cus-dish-page), trạng thái "Đã thêm": nền vàng, dấu tích; có animation thì tích tự vẽ và vệt sáng quét ngang. */
+cus-dish-page .add .btn {
+  position: relative;
+  overflow: hidden;
+}
+cus-dish-page .add .btn.done {
+  background: var(--fd-gold);
+  color: var(--fd-on-gold);
+}
+cus-dish-page .add-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+cus-dish-page .tick {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+html.anim cus-dish-page .add .btn {
+  transition:
+    transform var(--dur-micro) var(--ease-out),
+    background-color var(--dur-short) var(--ease-out),
+    color var(--dur-short) var(--ease-out);
+}
+html.anim cus-dish-page .add .btn:active {
+  transform: scale(0.97);
+}
+html.anim cus-dish-page .tick path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: dish-tick-draw 360ms var(--ease-out) 80ms forwards;
+}
+html.anim cus-dish-page .add .btn.done::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    rgb(255 255 255 / 0.55) 50%,
+    transparent 70%
+  );
+  transform: translateX(-120%);
+  animation: dish-sweep 700ms var(--ease-out);
+  pointer-events: none;
+}
+@keyframes dish-tick-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes dish-sweep {
+  to {
+    transform: translateX(120%);
+  }
+}
+/* Bát xôi bay vào giỏ (shared/motion/fly-to-cart.ts); vị trí do Web Animations đặt. */
+.fly-bowl {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: var(--z-toast);
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--fd-gold);
+  color: var(--fd-red);
+  box-shadow: 0 6px 16px rgb(60 30 10 / 0.3);
+  pointer-events: none;
+}
+.fly-bowl svg {
+  width: 20px;
+  height: 20px;
+}
 .sheet-scrim {
   position: fixed;
   inset: 0;
-  z-index: 40;
+  z-index: var(--z-modal);
   border: 0;
   background: rgb(0 0 0 / 0.45);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
 }
+/* Hộp chọn ăn kèm luôn ở giữa màn hình, trên thanh giỏ (--z-sticky) và thanh điều hướng dưới. */
 .addon-sheet {
   position: fixed;
-  inset: auto 0 0;
-  z-index: 41;
+  inset: 50% auto auto 50%;
+  z-index: calc(var(--z-modal) + 1);
   display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 12px;
-  max-height: 82dvh;
-  margin-inline: auto;
-  max-width: 520px;
+  width: min(480px, calc(100vw - 32px));
+  max-height: min(80dvh, 640px);
   padding: 16px;
-  border-radius: 20px 20px 0 0;
+  border-radius: 20px;
   background: var(--color-paper-2);
   box-shadow: var(--shadow-pop);
-}
-@media (min-width: 48rem) {
-  .addon-sheet {
-    inset: 50% auto auto 50%;
-    width: min(480px, calc(100vw - 2rem));
-    transform: translate(-50%, -50%);
-    border-radius: 20px;
-  }
+  transform: translate(-50%, -50%);
 }
 .addon-sheet__head {
   display: flex;

@@ -108,6 +108,11 @@ function isLoadedOptions(value: unknown): value is Loaded<BranchOptionDto[]> {
 export class CheckoutPage {
   protected readonly keyFor = cartLineKey;
   protected readonly cart = inject(CartStore);
+
+  /** Xóa hết giỏ sau khi khách đồng ý; giỏ trống thì trang tự chuyển sang trạng thái "Giỏ hàng đang trống". */
+  protected clearCart(): void {
+    if (globalThis.confirm('Xóa tất cả món trong giỏ hàng?')) this.cart.clear();
+  }
   /** Thực đơn chung (resolver `menu`): gợi ý "Ăn thêm cho đủ vị" (nhóm ăn kèm) ở bước giỏ trên máy tính; lỗi thì không gợi ý. */
   readonly menu = input<Loaded<readonly MenuDishDto[]>>();
   protected readonly loadedMenu = computed(() => {

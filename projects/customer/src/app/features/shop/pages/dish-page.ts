@@ -1,7 +1,20 @@
 import { DOCUMENT, Location } from '@angular/common';
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MenuDishDetailDto, MenuDishDto } from '@bepthaymao/api-client';
+import { flyToCart } from '../../../shared/motion/fly-to-cart';
+import { MotionPreference } from '../../../shared/motion/motion-preference';
 import { PageMeta } from '../../../shared/seo/page-meta';
 import { cartNotice } from '../data-access/cart-notice';
 import {
@@ -96,17 +109,31 @@ import { DishBranches } from '../ui/dish-branches';
               +
             </button>
           </span>
-          <form class="add-form" method="post" action="/gio-hang" (submit)="onAdd($event, value)">
+          <form
+            class="add-form"
+            method="post"
+            action="/gio-hang"
+            (submit)="onAdd($event, value, addBtn)"
+          >
             <input type="hidden" name="returnTo" [attr.value]="'/mon/' + value.id" />
             <input type="hidden" name="qty" [attr.value]="qty()" />
             <button
+              #addBtn
               type="submit"
               name="op"
               [attr.value]="'add:' + value.id"
               class="btn btn--primary"
+              [class.done]="added()"
             >
-              {{ added() ? 'Đã thêm vào giỏ' : 'Thêm vào giỏ' }}
-              <span class="num">{{ formatVnd((value.price + addonPrice()) * qty()) }}</span>
+              <span class="add-label">
+                @if (added()) {
+                  <svg class="tick" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M5 12.5l4.5 4.5L19 7.5" />
+                  </svg>
+                }
+                {{ added() ? 'Đã thêm vào giỏ' : 'Thêm vào giỏ' }}
+              </span>
+              <span #total class="num add-total">{{ formatVnd(shownTotal()) }}</span>
             </button>
           </form>
         </div>
@@ -289,22 +316,6 @@ import { DishBranches } from '../ui/dish-branches';
       opacity: 0.4;
       cursor: not-allowed;
     }
-    @media (max-width: 63.999rem) {
-      :host {
-        padding-bottom: 7rem;
-      }
-      /* Thanh liền mép, nằm sát trên thanh điều hướng đáy. */
-      .add {
-        position: fixed;
-        inset-inline: 0;
-        bottom: max(var(--bnav-h), env(safe-area-inset-bottom, 0px));
-        z-index: var(--z-sticky);
-        padding: var(--space-sm) var(--gutter);
-        border-top: var(--rule-hair) solid var(--color-rule);
-        border-radius: 0;
-        box-shadow: 0 -6px 18px oklch(25% 0.04 20 / 0.06);
-      }
-    }
     /* Bản A máy tính: đường dẫn, ảnh lớn trái, thông tin và nút thêm phải, "Món khác" bên dưới. */
     @media (min-width: 64rem) {
       :host {
@@ -426,6 +437,16 @@ export class DishPage {
 
   protected readonly qty = signal(1);
   protected readonly added = signal(false);
+  private readonly motion = inject(MotionPreference);
+  /** Giá dòng đang chọn (món chính và món kèm nhân số phần). */
+  private readonly lineTotal = computed(() => {
+    const state = this.dish();
+    return state.kind === 'loaded' ? (state.value.price + this.addonPrice()) * this.qty() : 0;
+  });
+  /** Giá hiện trên nút; có animation thì chạy số từ giá cũ tới giá mới. */
+  protected readonly shownTotal = signal(0);
+  private readonly totalEl = viewChild<ElementRef<HTMLElement>>('total');
+  private frame = 0;
   protected readonly notice = computed(() => {
     const state = this.dish();
     const sameDish =
@@ -439,6 +460,12 @@ export class DishPage {
   });
 
   constructor() {
+    effect(() => {
+      this.tweenTotal(this.lineTotal());
+    });
+    inject(DestroyRef).onDestroy(() => {
+      this.document.defaultView?.cancelAnimationFrame(this.frame);
+    });
     effect(() => {
       const state = this.dish();
       if (state.kind === 'loaded') {
@@ -490,9 +517,37 @@ export class DishPage {
     return this.added() ? `Đã thêm ${value.name} vào giỏ.` : (this.notice()?.text ?? '');
   }
 
-  protected onAdd(event: Event, value: MenuDishDetailDto): void {
+  /** Chạy số giá trong 320ms và nảy nhẹ; lần đầu, phía server hoặc không có animation thì đổi ngay. */
+  private tweenTotal(next: number): void {
+    const from = untracked(this.shownTotal);
+    const view = this.document.defaultView;
+    if (!this.motion.enabled() || !view || from === 0 || from === next) {
+      this.shownTotal.set(next);
+      return;
+    }
+    view.cancelAnimationFrame(this.frame);
+    untracked(this.totalEl)?.nativeElement.animate(
+      [
+        { transform: 'none' },
+        { transform: 'translateY(-3px) scale(1.08)', offset: 0.35 },
+        { transform: 'none' },
+      ],
+      { duration: 420, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
+    );
+    const start = view.performance.now();
+    const step = (now: number) => {
+      const progress = Math.min(1, (now - start) / 320);
+      const eased = 1 - (1 - progress) ** 3;
+      this.shownTotal.set(Math.round(from + (next - from) * eased));
+      if (progress < 1) this.frame = view.requestAnimationFrame(step);
+    };
+    this.frame = view.requestAnimationFrame(step);
+  }
+
+  protected onAdd(event: Event, value: MenuDishDetailDto, button?: HTMLElement): void {
     event.preventDefault();
     this.add(value);
+    if (button && this.motion.enabled()) flyToCart(this.document, button);
   }
 
   protected add(value: MenuDishDetailDto): void {

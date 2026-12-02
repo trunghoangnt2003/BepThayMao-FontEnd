@@ -43,6 +43,10 @@
       @switch (step()) {
         @case (0) {
           <section class="card step" aria-label="Món đã chọn">
+            <div class="cart-tools">
+              <span class="meta num">{{ cart.count() }} món</span>
+              <button type="button" class="clear-all" (click)="clearCart()">Xóa tất cả</button>
+            </div>
             <cus-checkout-lines [dishes]="loadedMenu()" />
             <div class="total">
               <span>Tiền món</span><span class="num">{{ formatVnd(cart.total()) }}</span>

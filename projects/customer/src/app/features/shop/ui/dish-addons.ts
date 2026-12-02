@@ -177,6 +177,28 @@ export interface AddonChange {
       stroke-width: 2.6;
       stroke-linecap: round;
     }
+    /* Chọn món kèm: viền và nền chuyển mượt, nút − và số bật ra, nút bấm lún nhẹ. */
+    :host-context(.anim) li {
+      transition:
+        border-color var(--dur-short) var(--ease-out),
+        background-color var(--dur-short) var(--ease-out);
+    }
+    :host-context(.anim) .dec,
+    :host-context(.anim) .qty {
+      animation: pop-in var(--dur-short) var(--ease-out);
+    }
+    :host-context(.anim) button {
+      transition: transform var(--dur-micro) var(--ease-out);
+    }
+    :host-context(.anim) button:active:not(:disabled) {
+      transform: scale(0.9);
+    }
+    @keyframes pop-in {
+      from {
+        opacity: 0;
+        transform: scale(0.6);
+      }
+    }
     /* Nút chọn món kèm cần JavaScript; không JS thì ẩn cả khối (form không gửi món kèm). */
     @media (scripting: none) {
       :host {
