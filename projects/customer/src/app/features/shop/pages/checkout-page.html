@@ -269,49 +269,12 @@
         @default {
           @let value = form.getRawValue();
           <section class="card step" aria-label="Xem lại đơn">
-            <div class="review">
-              <div>
-                <small>Món</small>
-                <p>
-                  @for (
-                    line of cart.lines();
-                    track keyFor(line.dishId, line.addons);
-                    let last = $last
-                  ) {
-                    {{ line.name }} × {{ line.quantity }}
-                    @for (addon of line.addons ?? []; track addon.dishId) {
-                      <small><br />+ {{ addon.quantity }} × {{ addon.name }} mỗi suất</small>
-                    }
-                    @if (!last) {
-                      <br />
-                    }
-                  }
-                </p>
-              </div>
-              <button type="button" class="edit" (click)="goTo(0)">Sửa</button>
-            </div>
-            <div class="review">
-              <div>
-                <small>Người nhận</small>
-                <p>{{ value.name }}, {{ value.phone }}, {{ value.address }}</p>
-                @if (value.note) {
-                  <p class="meta">Ghi chú: {{ value.note }}</p>
-                }
-              </div>
-              <button type="button" class="edit" (click)="goTo(1)">Sửa</button>
-            </div>
-            <div class="review">
-              <div>
-                <small>Cơ sở</small>
-                <p>{{ selected()?.name }}</p>
-                @if (selected(); as option) {
-                  @if (!option.isOpenNow) {
-                    <p class="meta">Giao vào ngày hôm sau</p>
-                  }
-                }
-              </div>
-              <button type="button" class="edit" (click)="goTo(2)">Sửa</button>
-            </div>
+            <cus-checkout-review
+              [recipient]="value"
+              [branchName]="selected()?.name"
+              [nextDay]="selected()?.isOpenNow === false"
+              (edit)="goTo($event)"
+            />
             <div class="sum">
               <div>
                 <span>Tiền món</span><span class="num">{{ formatVnd(cart.total()) }}</span>

@@ -128,11 +128,24 @@ describe('CheckoutPage steps', () => {
     expect(view.heading()).toBe('Chọn cơ sở');
     await view.next();
     expect(view.heading()).toBe('Xem lại và thanh toán');
-    expect(view.html.textContent).toContain('Lan, 0901 234 567, 2 Đường Thử');
+    const recipient = Array.from(view.html.querySelectorAll('cus-checkout-review dl div')).map(
+      (row) => row.textContent.trim(),
+    );
+    expect(recipient).toEqual(['TênLan', 'Số điện thoại0901 234 567', 'Địa chỉ2 Đường Thử']);
     expect(view.html.textContent).toContain('Cơ sở Mẫu 1');
     Array.from(view.html.querySelectorAll<HTMLButtonElement>('button.edit'))[1]?.click();
     await view.fixture.whenStable();
     expect(view.heading()).toBe('Người nhận');
+  });
+
+  it('stays on the same step with the same data after a reload (F5)', async () => {
+    const view = await toBranchStep();
+    await view.next();
+    expect(view.heading()).toBe('Xem lại và thanh toán');
+    view.fixture.destroy();
+    const reloaded = await render();
+    expect(reloaded.heading()).toBe('Xem lại và thanh toán');
+    expect(reloaded.html.querySelector('cus-checkout-review')?.textContent).toContain('Lan');
   });
 
   it('goes back to the menu from the first step and reports a missing location', async () => {
