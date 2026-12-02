@@ -27,6 +27,10 @@ export interface HomeData {
   readonly content: ShopContentDto;
 }
 
+export function isMainDish(dish: MenuDishDto): boolean {
+  return dish.categoryInfo?.isAddon !== true;
+}
+
 export function addonsForDish(main: MenuDishDto, menu: readonly MenuDishDto[]): MenuDishDto[] {
   if (main.categoryInfo?.isAddon) return [];
   const allAddons = menu.filter((d) => d.id !== main.id && d.categoryInfo?.isAddon === true);
