@@ -11,6 +11,14 @@ import {
   signal,
 } from '@angular/core';
 import { MenuDishDto } from '@bepthaymao/api-client';
+import {
+  BrnDialog,
+  BrnDialogClose,
+  BrnDialogContent,
+  BrnDialogOverlay,
+  BrnDialogTitle,
+  BrnDialogTrigger,
+} from '@spartan-ng/brain/dialog';
 import { MotionPreference } from '../../../shared/motion/motion-preference';
 import { PageMeta } from '../../../shared/seo/page-meta';
 import { breadcrumbNode, graph, menuNode } from '../../../shared/seo/structured-data';
@@ -56,10 +64,16 @@ function matchesDishFilter(
   return matchesSearchTerm(dish, term);
 }
 
-function sortDishes(
-  dishes: readonly MenuDishDto[],
-  sort: 'default' | 'popular' | 'price-asc' | 'price-desc',
-): readonly MenuDishDto[] {
+type MenuSort = 'default' | 'popular' | 'price-asc' | 'price-desc';
+
+const SORT_OPTIONS: readonly { value: MenuSort; label: string }[] = [
+  { value: 'default', label: 'Mặc định' },
+  { value: 'popular', label: 'Bán chạy nhất' },
+  { value: 'price-asc', label: 'Giá thấp → cao' },
+  { value: 'price-desc', label: 'Giá cao → thấp' },
+];
+
+function sortDishes(dishes: readonly MenuDishDto[], sort: MenuSort): readonly MenuDishDto[] {
   if (sort === 'price-asc') return [...dishes].sort((a, b) => a.price - b.price);
   if (sort === 'price-desc') return [...dishes].sort((a, b) => b.price - a.price);
   if (sort === 'popular') return [...dishes].sort((a, b) => b.orderCount - a.orderCount);
@@ -68,7 +82,18 @@ function sortDishes(
 
 @Component({
   selector: 'cus-home-page',
-  imports: [BannerStrip, FoodCard, CartBar, CartPanel],
+  imports: [
+    BannerStrip,
+    FoodCard,
+    CartBar,
+    CartPanel,
+    BrnDialog,
+    BrnDialogClose,
+    BrnDialogContent,
+    BrnDialogOverlay,
+    BrnDialogTitle,
+    BrnDialogTrigger,
+  ],
   templateUrl: './home-page.html',
   styleUrl: './home-page.css',
   host: { '(document:keydown.escape)': 'closeAddonPicker()' },
@@ -83,7 +108,8 @@ export class HomePage {
   protected readonly onlyFeatured = signal(false);
   protected readonly onlyInStock = signal(false);
   protected readonly under35k = signal(false);
-  protected readonly sortBy = signal<'default' | 'popular' | 'price-asc' | 'price-desc'>('default');
+  protected readonly sortBy = signal<MenuSort>('default');
+  protected readonly sortOptions = SORT_OPTIONS;
   protected readonly activeId = signal<string | null>(null);
   protected readonly formatVnd = formatVnd;
   private readonly cart = inject(CartStore);
@@ -127,13 +153,18 @@ export class HomePage {
     const notice = this.notice();
     return notice?.warning ? notice.text : null;
   });
-  protected readonly hasActiveFilter = computed(
+  /** Số lựa chọn đang bật trong bảng lọc (không tính ô tìm kiếm), hiện trên huy hiệu nút lọc. */
+  protected readonly activeFilterCount = computed(
     () =>
-      !!this.search().trim() ||
-      this.onlyFeatured() ||
-      this.onlyInStock() ||
-      this.under35k() ||
-      this.sortBy() !== 'default',
+      [
+        this.onlyFeatured(),
+        this.onlyInStock(),
+        this.under35k(),
+        this.sortBy() !== 'default',
+      ].filter(Boolean).length,
+  );
+  protected readonly hasActiveFilter = computed(
+    () => !!this.search().trim() || this.activeFilterCount() > 0,
   );
   protected readonly featured = computed(() => {
     if (this.hasActiveFilter()) return [];
@@ -217,20 +248,21 @@ export class HomePage {
     this.scrollTo(this.featured().length > 0 ? 'mon-yeu-thich' : `g-${CATEGORY_ORDER[0]}`);
   }
 
-  protected setSort(value: string): void {
-    if (value === 'popular' || value === 'price-asc' || value === 'price-desc') {
-      this.sortBy.set(value);
-      return;
-    }
+  protected setSort(value: MenuSort): void {
+    this.sortBy.set(value);
+  }
+
+  /** "Xóa lọc" trong bảng lọc: bỏ lọc và sắp xếp, giữ nguyên từ khóa đang tìm. */
+  protected clearFilters(): void {
+    this.onlyFeatured.set(false);
+    this.onlyInStock.set(false);
+    this.under35k.set(false);
     this.sortBy.set('default');
   }
 
   protected resetFilters(): void {
     this.search.set('');
-    this.onlyFeatured.set(false);
-    this.onlyInStock.set(false);
-    this.under35k.set(false);
-    this.sortBy.set('default');
+    this.clearFilters();
   }
 
   protected scrollTo(id: string): void {

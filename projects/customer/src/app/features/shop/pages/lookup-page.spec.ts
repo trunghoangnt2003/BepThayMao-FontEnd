@@ -4,6 +4,7 @@ import { PLATFORM_ID, REQUEST_CONTEXT, RESPONSE_INIT } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { provideCore } from '@bepthaymao/core';
+import { RecentOrders } from '../data-access/recent-orders';
 import { LookupPage } from './lookup-page';
 
 async function render(context: unknown = null, init: ResponseInit = {}, platform = 'server') {
@@ -36,6 +37,7 @@ function alertText(html: HTMLElement): string {
 
 afterEach(() => {
   sessionStorage.clear();
+  localStorage.clear();
 });
 
 describe('LookupPage without JavaScript', () => {
@@ -96,4 +98,25 @@ describe('LookupPage with JavaScript', () => {
     request.flush({ order: { code: 'BTMABC123' }, payment: null });
     expect(navigate).toHaveBeenCalledWith(['/don', 'BTMABC123']);
   });
+});
+
+it('selects a recent code, clears the phone and focuses it without looking up the order', async () => {
+  const { fixture, html } = await render(null, {}, 'browser');
+  const history = TestBed.inject(RecentOrders);
+  history.remember({ code: 'BTMABC123', createdAt: new Date().toISOString() });
+  await fixture.whenStable();
+  field(html, '#l-phone').value = '0901234567';
+  field(html, '#l-phone').dispatchEvent(new Event('input'));
+  const form = html.querySelector('form');
+  const scroll = vi.fn();
+  if (form) form.scrollIntoView = scroll;
+  const focus = vi.spyOn(field(html, '#l-phone'), 'focus');
+  html.querySelector<HTMLButtonElement>('.history__order')?.click();
+  await fixture.whenStable();
+  expect(field(html, '#l-code').value).toBe('BTMABC123');
+  expect(field(html, '#l-phone').value).toBe('');
+  expect(scroll).toHaveBeenCalledWith({ block: 'start', behavior: 'instant' });
+  expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+  expect(html.querySelector('.history__order')?.getAttribute('aria-pressed')).toBe('true');
+  TestBed.inject(HttpTestingController).expectNone(() => true);
 });

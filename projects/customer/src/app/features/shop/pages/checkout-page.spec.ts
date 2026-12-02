@@ -1,3 +1,4 @@
+import { RecentOrders } from '../data-access/recent-orders';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -189,7 +190,15 @@ describe('CheckoutPage sending', () => {
       branchId: 'b1',
       items: [{ dishId: 'd1', quantity: 2 }],
     });
-    request.flush({ order: { code: 'BTM123456' }, payment: null });
+    request.flush({
+      order: { code: 'BTM123456', createdAt: new Date().toISOString(), status: 'PendingPayment' },
+      payment: null,
+    });
+    expect(
+      TestBed.inject(RecentOrders)
+        .orders()
+        .map((order) => order.code),
+    ).toContain('BTM123456');
     expect(navigate).toHaveBeenCalledWith(['/don', 'BTM123456']);
     expect(TestBed.inject(CartStore).count()).toBe(0);
   });
