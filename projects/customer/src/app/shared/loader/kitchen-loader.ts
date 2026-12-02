@@ -59,7 +59,7 @@ const STEPS = ['Đang đồ xôi…', 'Đang thêm nhân…', 'Sắp xong rồi�
   styles: `
     :host {
       --ink: var(--loader-ink, var(--color-accent));
-      --cycle: 3.8s;
+      --cycle: 2.8s;
       display: grid;
       justify-items: center;
       gap: 6px;

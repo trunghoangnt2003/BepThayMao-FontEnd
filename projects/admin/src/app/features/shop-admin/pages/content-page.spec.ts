@@ -187,16 +187,9 @@ describe('ContentPage banner visibility and ordering', () => {
     actions.move(0, -1);
     expect(service.saveBanner).not.toHaveBeenCalled();
     actions.move(0, 1);
-    expect(service.saveBanner).toHaveBeenNthCalledWith(
-      1,
-      'a',
-      expect.objectContaining({ sortOrder: 1 }),
-    );
-    expect(service.saveBanner).toHaveBeenNthCalledWith(
-      2,
-      'b',
-      expect.objectContaining({ sortOrder: 0 }),
-    );
+    expect(service.saveBanner).toHaveBeenCalledTimes(2);
+    expect(service.saveBanner).toHaveBeenCalledWith('a', expect.objectContaining({ sortOrder: 1 }));
+    expect(service.saveBanner).toHaveBeenCalledWith('b', expect.objectContaining({ sortOrder: 0 }));
     expect(toast.toasts()).toHaveLength(1);
   });
   it('keeps update failures inline', async () => {
@@ -236,5 +229,57 @@ describe('ContentPage load and destructive actions', () => {
     actions.load();
     await fixture.whenStable();
     expect(html.textContent).toContain(banner.title);
+  });
+});
+
+const dragRow = (html: HTMLElement, from: number, to: number) => {
+  const rows = html.querySelectorAll('tbody tr');
+  rows[from].querySelector('.drag-handle')?.dispatchEvent(new Event('dragstart'));
+  rows[to].dispatchEvent(new Event('dragover', { cancelable: true }));
+  rows[to].dispatchEvent(new Event('drop', { cancelable: true }));
+};
+
+describe('ContentPage banner drag and drop', () => {
+  it('saves the new order of the dragged rows and ignores drops in place', async () => {
+    const { service, toast, html } = await renderBanners();
+    dragRow(html, 1, 1);
+    expect(service.saveBanner).not.toHaveBeenCalled();
+    dragRow(html, 1, 0);
+    expect(service.saveBanner).toHaveBeenCalledTimes(2);
+    expect(service.saveBanner).toHaveBeenCalledWith('b', expect.objectContaining({ sortOrder: 0 }));
+    expect(service.saveBanner).toHaveBeenCalledWith('a', expect.objectContaining({ sortOrder: 1 }));
+    expect(toast.toasts().at(-1)?.message).toBe('Đã đổi thứ tự Banner A.');
+  });
+
+  it('ignores drops that did not start from a drag handle', async () => {
+    const { service, html } = await renderBanners();
+    html.querySelector('tbody tr')?.dispatchEvent(new Event('drop', { cancelable: true }));
+    expect(service.saveBanner).not.toHaveBeenCalled();
+  });
+
+  it('marks the drop target while dragging and clears it on drag end', async () => {
+    const { html, fixture } = await renderBanners();
+    const rows = html.querySelectorAll('tbody tr');
+    const handle = rows[0].querySelector('.drag-handle');
+    handle?.dispatchEvent(new Event('dragstart'));
+    rows[1].dispatchEvent(new Event('dragover', { cancelable: true }));
+    fixture.detectChanges();
+    expect(rows[0].classList.contains('dragging')).toBe(true);
+    expect(rows[1].classList.contains('drop-after')).toBe(true);
+    handle?.dispatchEvent(new Event('dragend'));
+    fixture.detectChanges();
+    expect(rows[1].classList.contains('drop-after')).toBe(false);
+  });
+
+  it('shows an inline error and reloads when saving the order fails', async () => {
+    const { service, html, fixture } = await renderBanners();
+    service.saveBanner.mockReturnValue(bannerFailure());
+    service.bannersPage.mockClear();
+    dragRow(html, 0, 1);
+    await fixture.whenStable();
+    expect(html.querySelector('[role="alert"]')?.textContent).toContain(
+      'Không lưu được thứ tự banner. Thử lại.',
+    );
+    expect(service.bannersPage).toHaveBeenCalled();
   });
 });

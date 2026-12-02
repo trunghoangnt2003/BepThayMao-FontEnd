@@ -19,8 +19,10 @@ import { DishThumb } from './shop-ui';
       @if (d.isFeatured) {
         <span class="stamp">Món tủ</span>
       }
-      @if (inCartCount(d.id) > 0) {
-        <span class="in-cart num" aria-hidden="true">×{{ inCartCount(d.id) }}</span>
+      @if ((selectedQuantity() ?? inCartCount(d.id)) > 0) {
+        <span class="in-cart num" aria-hidden="true"
+          >×{{ selectedQuantity() ?? inCartCount(d.id) }}</span
+        >
       }
     </a>
     <div class="fbd">
@@ -48,7 +50,10 @@ import { DishThumb } from './shop-ui';
           type="submit"
           name="op"
           [attr.value]="'inc:' + d.id"
-          [attr.aria-label]="'Thêm ' + d.name + ' vào giỏ'"
+          [disabled]="addDisabled()"
+          [attr.aria-label]="
+            'Thêm ' + d.name + (selectedQuantity() === undefined ? ' vào giỏ' : ' ăn kèm')
+          "
         >
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <path d="M12 5v14M5 12h14" />
@@ -258,6 +263,10 @@ import { DishThumb } from './shop-ui';
 export class FoodCard {
   readonly dish = input.required<MenuDishDto>();
   readonly hasAddons = input(false);
+  /** Có giá trị khi thẻ chọn món kèm cho món chính, thay vì thêm riêng vào giỏ. */
+  readonly selectedQuantity = input<number>();
+  readonly addDisabled = input(false);
+  readonly quantityChange = output<number>();
   /** Báo tên món vừa thêm để trang đọc thông báo qua vùng role="status". */
   readonly added = output<string>();
   readonly pickAddons = output<MenuDishDto>();
@@ -272,6 +281,12 @@ export class FoodCard {
   }
 
   protected add(): void {
+    if (this.addDisabled()) return;
+    const selected = this.selectedQuantity();
+    if (selected !== undefined) {
+      this.quantityChange.emit(selected + 1);
+      return;
+    }
     const dish = this.dish();
     this.cart.set(dish, this.cart.quantityOf(dish.id) + 1);
     this.added.emit(dish.name);

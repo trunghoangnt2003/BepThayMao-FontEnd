@@ -2,6 +2,7 @@ import { A11yModule } from '@angular/cdk/a11y';
 import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { finalize } from 'rxjs';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { DishDto, DishInputRequest, MenuCategoryDto } from '@bepthaymao/api-client';
 import { toApiError } from '@bepthaymao/core';
@@ -31,6 +32,22 @@ const EMPTY_DISH = {
   isFeatured: false,
   sortOrder: 0,
 };
+
+/** Chỉ gửi trường được phép ghi; API từ chối trường ngoài DishInputRequest. */
+function dishInput(dish: DishDto): DishInputRequest {
+  return {
+    name: dish.name,
+    description: dish.description ?? null,
+    price: dish.price,
+    category: dish.category,
+    categoryId: dish.categoryInfo?.id ?? null,
+    imageUrl: dish.imageUrl ?? null,
+    imageUploadKey: null,
+    isFeatured: dish.isFeatured,
+    sortOrder: dish.sortOrder,
+    addonIds: dish.addonIds ?? null,
+  };
+}
 
 /** Giá trị biểu mẫu từ món đang sửa (hoặc món trống khi thêm mới). */
 function formValue(dish: DishDto | null): typeof EMPTY_DISH {
@@ -123,6 +140,8 @@ export class DishesPage {
   protected readonly reordering = signal(false);
   protected readonly formError = signal<string | null>(null);
   protected readonly message = signal('');
+  protected readonly featuredError = signal<string | null>(null);
+  protected readonly featuredPending = signal<ReadonlySet<string>>(new Set());
   protected readonly addonDishes = signal<readonly DishDto[]>([]);
   protected readonly addonMode = signal<'inherit' | 'custom'>('inherit');
   protected readonly selectedAddonIds = signal<readonly string[]>([]);
@@ -221,18 +240,7 @@ export class DishesPage {
   protected saveInlinePrice(dish: DishDto): void {
     const price = Math.round(this.inlinePriceValue());
     if (!Number.isFinite(price) || price <= 0 || this.saving()) return;
-    const input: DishInputRequest = {
-      name: dish.name,
-      description: dish.description ?? null,
-      price,
-      category: dish.category,
-      categoryId: dish.categoryInfo?.id ?? null,
-      imageUrl: dish.imageUrl ?? null,
-      imageUploadKey: null,
-      isFeatured: dish.isFeatured,
-      sortOrder: dish.sortOrder,
-      addonIds: dish.addonIds ?? null,
-    };
+    const input: DishInputRequest = { ...dishInput(dish), price };
     this.saving.set(true);
     this.service
       .saveDish(dish.id, input)
@@ -319,13 +327,20 @@ export class DishesPage {
   }
 
   protected toggleFeatured(dish: DishDto): void {
+    if (this.featuredPending().has(dish.id)) return;
+    this.featuredError.set(null);
+    this.featuredPending.update((ids) => new Set([...ids, dish.id]));
     this.service
       .saveDish(dish.id, {
-        ...dish,
-        categoryId: dish.categoryInfo?.id ?? null,
+        ...dishInput(dish),
         isFeatured: !dish.isFeatured,
       })
-      .pipe(takeUntilDestroyed(this.destroy))
+      .pipe(
+        takeUntilDestroyed(this.destroy),
+        finalize(() => {
+          this.featuredPending.update((ids) => new Set([...ids].filter((id) => id !== dish.id)));
+        }),
+      )
       .subscribe({
         next: (saved) => {
           this.list.resource.update(
@@ -342,7 +357,7 @@ export class DishesPage {
           );
         },
         error: () => {
-          this.message.set(`Không đổi được ${dish.name}. Thử lại.`);
+          this.featuredError.set(`Không đổi được Quán giới thiệu cho ${dish.name}. Thử lại.`);
         },
       });
   }
