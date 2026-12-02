@@ -336,8 +336,10 @@ html.anim cus-dish-page .add .btn.done::after {
 }
 .addon-qty {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 8px;
+  white-space: nowrap;
 }
 .addon-step {
   display: grid;
@@ -357,6 +359,11 @@ html.anim cus-dish-page .add .btn.done::after {
   gap: 12px;
   padding-top: 8px;
   border-top: 1px solid var(--fd-line);
+}
+.addon-sheet__foot .btn {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
 }
 .addr-chips {
   display: flex;

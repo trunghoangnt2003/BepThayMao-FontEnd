@@ -271,16 +271,22 @@ import { DishBranches } from '../ui/dish-branches';
       flex: 1;
       min-width: 0;
     }
-    /* Chữ và giá mỗi phần một dòng; hẹp quá thì cả cụm giá xuống dòng, không vỡ giữa chừng. */
+    /* Điện thoại: chữ và giá xếp hai dòng căn giữa, không vỡ lệch; máy tính đặt cùng một hàng. */
     .add .btn {
       display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
+      flex-direction: column;
+      justify-content: center;
       align-items: center;
-      column-gap: var(--space-sm);
-      padding-inline: var(--space-md);
+      gap: 2px;
+      padding: var(--space-xs) var(--space-md);
       font-size: 0.9375rem;
+      line-height: 1.2;
       white-space: nowrap;
+    }
+    .add-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
     }
     .limit-note,
     .added-note {
@@ -366,6 +372,11 @@ import { DishBranches } from '../ui/dish-branches';
         padding: var(--space-md);
         border-radius: var(--radius-panel);
         box-shadow: var(--fd-shadow);
+      }
+      .add .btn {
+        flex-direction: row;
+        justify-content: space-between;
+        column-gap: var(--space-sm);
       }
       /* Nằm trên ảnh hero dính để cuộn xuống không bị ảnh đè lên "Món khác". */
       cus-dish-suggestions {
