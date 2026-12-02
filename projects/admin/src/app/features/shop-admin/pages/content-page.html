@@ -55,9 +55,32 @@
             track banner.id;
             let index = $index, first = $first, last = $last
           ) {
-            <tr>
+            <tr
+              [class.dragging]="dragFrom() === index"
+              [class.drop-before]="dragOver() === index && (dragFrom() ?? index) > index"
+              [class.drop-after]="dragOver() === index && (dragFrom() ?? index) < index"
+              (dragover)="dragEnter($event, index)"
+              (drop)="dropAt($event, index)"
+            >
               <td>
                 <div class="actions">
+                  <span
+                    class="drag-handle"
+                    draggable="true"
+                    aria-hidden="true"
+                    (dragstart)="dragStart($event, index)"
+                    (dragend)="dragEnd()"
+                    title="Kéo để đổi thứ tự"
+                  >
+                    <svg viewBox="0 0 24 24" focusable="false">
+                      <circle cx="9" cy="6" r="1.5" />
+                      <circle cx="15" cy="6" r="1.5" />
+                      <circle cx="9" cy="12" r="1.5" />
+                      <circle cx="15" cy="12" r="1.5" />
+                      <circle cx="9" cy="18" r="1.5" />
+                      <circle cx="15" cy="18" r="1.5" />
+                    </svg>
+                  </span>
                   <button
                     hlmBtn
                     variant="outline"

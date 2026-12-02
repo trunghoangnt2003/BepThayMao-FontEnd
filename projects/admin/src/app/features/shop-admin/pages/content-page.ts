@@ -11,6 +11,7 @@ import {
   HlmTable,
   ToastService,
 } from '@bepthaymao/ui';
+import { forkJoin } from 'rxjs';
 import { ConfirmDialog } from '../../../shared/dialog/confirm-dialog';
 import { adminList } from '../../../shared/list/admin-list';
 import { DataList } from '../../../shared/list/data-list';
@@ -35,7 +36,7 @@ function toInput(banner: BannerDto, changes: Partial<BannerInputRequest> = {}): 
   imports: [BtmSelect, BtmOption, ReactiveFormsModule, HlmButton, HlmTable, ImagePicker, DataList],
   providers: [ListQuery],
   templateUrl: './content-page.html',
-  styleUrls: ['./shop-admin.css', './filter-detail.css'],
+  styleUrls: ['./shop-admin.css', './filter-detail.css', './content-page.css'],
 })
 export class ContentPage {
   private readonly toasts = inject(ToastService);
@@ -166,14 +167,78 @@ export class ContentPage {
     );
   }
 
-  /** Đổi chỗ với banner kề trên/dưới bằng cách hoán đổi sortOrder (bàn phím dùng được, không kéo thả). */
+  /** Dòng đang kéo và dòng đang được thả lên (kéo thả HTML gốc, chỉ chuột/bút; bàn phím dùng Lên/Xuống). */
+  protected readonly dragFrom = signal<number | null>(null);
+  protected readonly dragOver = signal<number | null>(null);
+
+  protected dragStart(event: DragEvent, index: number): void {
+    this.dragFrom.set(index);
+    const row = event.target instanceof Element ? event.target.closest('tr') : null;
+    if (event.dataTransfer) {
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', String(index));
+      if (row) event.dataTransfer.setDragImage(row, 16, 16);
+    }
+  }
+
+  protected dragEnter(event: DragEvent, index: number): void {
+    if (this.dragFrom() === null) return;
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+    this.dragOver.set(index);
+  }
+
+  protected dropAt(event: DragEvent, index: number): void {
+    event.preventDefault();
+    const from = this.dragFrom();
+    this.dragEnd();
+    if (from !== null) this.reorder(from, index);
+  }
+
+  protected dragEnd(): void {
+    this.dragFrom.set(null);
+    this.dragOver.set(null);
+  }
+
+  /** Đưa banner lên/xuống một bậc; đường thay thế kéo thả cho bàn phím và một chạm. */
   protected move(index: number, step: -1 | 1): void {
-    const list = this.list.rows();
-    const current = list.at(index);
-    const other = list.at(index + step);
-    if (!current || !other || index + step < 0) return;
-    this.update(current, { sortOrder: other.sortOrder }, '');
-    this.update(other, { sortOrder: current.sortOrder }, `Đã đổi thứ tự ${current.title}.`);
+    this.reorder(index, index + step);
+  }
+
+  /**
+   * Chuyển banner từ `from` tới `to` trong trang đang xem: các dòng giữ lại đúng tập giá trị sortOrder
+   * cũ (nên không đụng banner ở trang khác), chỉ lưu dòng đổi giá trị, hiện thứ tự mới ngay rồi tải lại.
+   */
+  private reorder(from: number, to: number): void {
+    const rows = this.list.rows();
+    const current = rows.at(from);
+    if (!current || from === to || to < 0 || to >= rows.length) return;
+    const slots = rows.map((banner) => banner.sortOrder);
+    const distinct = slots.every((value, i) => i === 0 || value > (slots[i - 1] ?? value));
+    const moved = rows.filter((_, i) => i !== from);
+    moved.splice(to, 0, current);
+    const next = moved.map((banner, i) => ({
+      ...banner,
+      sortOrder: distinct ? (slots[i] ?? i) : (slots[0] ?? 0) + i,
+    }));
+    const changed = next.filter((banner, i) => banner.sortOrder !== moved[i]?.sortOrder);
+    this.list.resource.update((page) => page && { ...page, items: next });
+    forkJoin(changed.map((banner) => this.service.saveBanner(banner.id, toInput(banner))))
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: () => {
+          const done = `Đã đổi thứ tự ${current.title}.`;
+          this.messageError.set(false);
+          this.message.set(done);
+          this.toasts.show(done);
+          this.load();
+        },
+        error: () => {
+          this.messageError.set(true);
+          this.message.set('Không lưu được thứ tự banner. Thử lại.');
+          this.load();
+        },
+      });
   }
 
   private update(banner: BannerDto, changes: Partial<BannerInputRequest>, done: string): void {
