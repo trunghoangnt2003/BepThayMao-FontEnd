@@ -1,4 +1,5 @@
 import { Component, computed, inject, input } from '@angular/core';
+import { dishPath } from '../data-access/dish-url';
 import { RouterLink } from '@angular/router';
 import { DishCategory, MenuDishDto } from '@bepthaymao/api-client';
 import { BtmClickSpark } from '@bepthaymao/ui';
@@ -159,7 +160,7 @@ export class QtyStepper {
   imports: [RouterLink, DishThumb, QtyStepper],
   template: `
     <div class="text">
-      <a class="name" [routerLink]="['/mon', dish().id]">{{ dish().name }}</a>
+      <a class="name" [routerLink]="dishPath(dish())">{{ dish().name }}</a>
       @if (dish().description) {
         <p class="desc">{{ dish().description }}</p>
       }
@@ -247,6 +248,7 @@ export class QtyStepper {
   `,
 })
 export class DishRow {
+  protected readonly dishPath = dishPath;
   readonly dish = input.required<MenuDishDto>();
   readonly branchCount = input(0);
   protected readonly price = computed(() => formatVnd(this.dish().price));

@@ -1,4 +1,5 @@
 import { Component, input } from '@angular/core';
+import { dishPath } from '../../shop/data-access/dish-url';
 import { RouterLink } from '@angular/router';
 import { MenuDishDto } from '@bepthaymao/api-client';
 import { formatVnd } from '../../shop/data-access/shop-data';
@@ -18,7 +19,7 @@ import { DishThumb } from '../../shop/ui/shop-ui';
         <ul class="featured__track">
           @for (dish of dishes(); track dish.id) {
             <li class="fcard">
-              <a class="ph" [routerLink]="['/mon', dish.id]" tabindex="-1" aria-hidden="true">
+              <a class="ph" [routerLink]="dishPath(dish)" tabindex="-1" aria-hidden="true">
                 <cus-dish-thumb
                   [name]="dish.name"
                   [category]="dish.category"
@@ -28,7 +29,7 @@ import { DishThumb } from '../../shop/ui/shop-ui';
               </a>
               <div class="bd">
                 <h3>
-                  <a [routerLink]="['/mon', dish.id]">{{ dish.name }}</a>
+                  <a [routerLink]="dishPath(dish)">{{ dish.name }}</a>
                 </h3>
                 @if (dish.description) {
                   <p>{{ dish.description }}</p>
@@ -46,6 +47,7 @@ import { DishThumb } from '../../shop/ui/shop-ui';
   styleUrl: './landing-featured.css',
 })
 export class LandingFeatured {
+  protected readonly dishPath = dishPath;
   readonly dishes = input.required<readonly MenuDishDto[]>();
   protected readonly formatVnd = formatVnd;
 }

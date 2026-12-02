@@ -1,6 +1,7 @@
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { inject, Injectable, InjectionToken, PLATFORM_ID } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
+import { DEFAULT_IMAGE } from './structured-data';
 
 export const SITE_URL = new InjectionToken<string>('SITE_URL', {
   factory: () => {
@@ -18,7 +19,8 @@ export class PageMeta {
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
   private readonly document = inject(DOCUMENT);
-  private readonly siteUrl = inject(SITE_URL);
+  /** Gốc site không có dấu / cuối, dùng cho JSON-LD. */
+  readonly site = inject(SITE_URL).replace(/\/+$/, '');
 
   set(value: {
     title: string;
@@ -30,9 +32,9 @@ export class PageMeta {
     jsonLd?: Record<string, unknown> | null;
   }): void {
     const title = `Bếp Thầy Mao | ${value.title}`;
-    const canonicalUrl = new URL(value.path, this.siteUrl).href;
-    const imagePath = value.image?.trim() ? value.image : '/images/logo-bep-thay-mao.webp';
-    const imageUrl = new URL(imagePath, this.siteUrl).href;
+    const canonicalUrl = new URL(value.path, this.site).href;
+    const imagePath = value.image?.trim() ? value.image : DEFAULT_IMAGE;
+    const imageUrl = new URL(imagePath, this.site).href;
     this.title.setTitle(title);
     this.meta.updateTag({ name: 'description', content: value.description });
     this.meta.updateTag({ name: 'robots', content: value.robots ?? 'index,follow' });

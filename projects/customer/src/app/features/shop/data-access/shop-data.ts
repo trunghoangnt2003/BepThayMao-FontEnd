@@ -10,6 +10,7 @@ import {
 import { MenuService, ShopService } from '@bepthaymao/api-client/endpoints';
 import { ApiError, toApiError } from '@bepthaymao/core';
 import { catchError, forkJoin, map, Observable, of } from 'rxjs';
+import { dishIdFromParam } from './dish-url';
 
 export type Loaded<T> =
   | { readonly kind: 'loaded'; readonly value: T }
@@ -53,7 +54,7 @@ export const menuResolver: ResolveFn<Loaded<readonly MenuDishDto[]>> = () =>
   load(inject(MenuService).getMenu());
 
 export const dishResolver: ResolveFn<Loaded<MenuDishDetailDto>> = (route) =>
-  load(inject(MenuService).getMenuDish(route.paramMap.get('dishId') ?? ''));
+  load(inject(MenuService).getMenuDish(dishIdFromParam(route.paramMap.get('dishId') ?? '')));
 
 export const CATEGORY_LABELS: Record<DishCategory, string> = {
   XoiMan: 'Xôi mặn',

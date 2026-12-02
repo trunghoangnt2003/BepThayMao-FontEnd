@@ -4,6 +4,7 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   inject,
   input,
   PLATFORM_ID,
@@ -12,6 +13,7 @@ import {
 import { MenuDishDto } from '@bepthaymao/api-client';
 import { MotionPreference } from '../../../shared/motion/motion-preference';
 import { PageMeta } from '../../../shared/seo/page-meta';
+import { breadcrumbNode, graph, menuNode } from '../../../shared/seo/structured-data';
 import { cartNotice } from '../data-access/cart-notice';
 import {
   addonsForDish,
@@ -170,18 +172,23 @@ export class HomePage {
   );
 
   constructor() {
-    inject(PageMeta).set({
-      title: 'Đặt món',
-      description:
-        'Chọn món xôi, chọn cơ sở gần bạn, quét mã QR để thanh toán. Phí ship trả riêng khi nhận hàng.',
-      path: '/dat-mon',
-      jsonLd: {
-        '@context': 'https://schema.org',
-        '@type': 'Restaurant',
-        name: 'Bếp Thầy Mao',
-        servesCuisine: 'Vietnamese',
-        priceRange: '20.000₫ - 60.000₫',
-      },
+    const meta = inject(PageMeta);
+    effect(() => {
+      const data = this.data();
+      const dishes = data.kind === 'loaded' ? data.value.menu : [];
+      meta.set({
+        title: 'Thực đơn xôi, đặt món online',
+        description:
+          'Thực đơn xôi nóng Hà Nội của Bếp Thầy Mao: xôi mặn, xôi ngọt, món ăn kèm. Chọn cơ sở gần bạn, quét mã QR để thanh toán, phí ship trả khi nhận hàng.',
+        path: '/dat-mon',
+        jsonLd: graph([
+          menuNode(meta.site, dishes),
+          breadcrumbNode(meta.site, [
+            { name: 'Trang chủ', path: '/' },
+            { name: 'Đặt món', path: '/dat-mon' },
+          ]),
+        ]),
+      });
     });
     if (this.browser) {
       this.loadLastOrder();

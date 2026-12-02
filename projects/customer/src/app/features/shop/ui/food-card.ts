@@ -1,5 +1,6 @@
 import { Component, computed, inject, input, output } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { dishPath } from '../data-access/dish-url';
 import { MenuDishDto } from '@bepthaymao/api-client';
 import { CartStore, formatVnd } from '../data-access/shop-data';
 import { DishThumb } from './shop-ui';
@@ -14,7 +15,7 @@ import { DishThumb } from './shop-ui';
   imports: [RouterLink, DishThumb],
   template: `
     @let d = dish();
-    <a class="fimg" [routerLink]="['/mon', d.id]" tabindex="-1" aria-hidden="true">
+    <a class="fimg" [routerLink]="dishPath(d)" tabindex="-1" aria-hidden="true">
       <cus-dish-thumb [name]="d.name" [category]="d.category" [imageUrl]="d.imageUrl" />
       @if (d.isFeatured) {
         <span class="stamp">Món tủ</span>
@@ -27,7 +28,7 @@ import { DishThumb } from './shop-ui';
     </a>
     <div class="fbd">
       <h3>
-        <a [routerLink]="['/mon', d.id]">{{ d.name }}</a>
+        <a [routerLink]="dishPath(d)">{{ d.name }}</a>
       </h3>
       @if (d.description) {
         <p class="fdesc">{{ d.description }}</p>
@@ -310,6 +311,7 @@ import { DishThumb } from './shop-ui';
   `,
 })
 export class FoodCard {
+  protected readonly dishPath = dishPath;
   readonly dish = input.required<MenuDishDto>();
   readonly hasAddons = input(false);
   /** Có giá trị khi thẻ chọn món kèm cho món chính, thay vì thêm riêng vào giỏ. */

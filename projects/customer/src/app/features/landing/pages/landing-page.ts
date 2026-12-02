@@ -2,6 +2,7 @@ import {
   afterRenderEffect,
   Component,
   computed,
+  effect,
   ElementRef,
   inject,
   input,
@@ -10,6 +11,12 @@ import {
 import { RouterLink } from '@angular/router';
 import { MotionPreference } from '../../../shared/motion/motion-preference';
 import { PageMeta } from '../../../shared/seo/page-meta';
+import {
+  branchNode,
+  graph,
+  organizationNode,
+  websiteNode,
+} from '../../../shared/seo/structured-data';
 import { isMainDish } from '../../shop/data-access/shop-data';
 import { PublicBranchList } from '../../branches/data-access/public-branches.service';
 import { HomeData, Loaded } from '../../shop/data-access/shop-data';
@@ -63,11 +70,19 @@ export class LandingPage {
   private readonly root = viewChild.required<ElementRef<HTMLElement>>('root');
 
   constructor() {
-    inject(PageMeta).set({
-      title: 'Xôi nóng giao tận nơi',
-      description:
-        'Bếp Thầy Mao: thực đơn xôi chung cho mọi cơ sở, chọn cơ sở gần bạn, quét mã QR để thanh toán.',
-      path: '/',
+    const meta = inject(PageMeta);
+    effect(() => {
+      meta.set({
+        title: 'Xôi ngon Hà Nội, giao tận nơi',
+        description:
+          'Bếp Thầy Mao (Chef Mao): xôi nóng Hà Nội, đặt online, chọn cơ sở gần bạn, quét mã QR để thanh toán, giao tận nơi.',
+        path: '/',
+        jsonLd: graph([
+          organizationNode(meta.site),
+          websiteNode(meta.site),
+          ...this.branchList().map((branch) => branchNode(meta.site, branch)),
+        ]),
+      });
     });
     afterRenderEffect((onCleanup) => {
       if (!this.motion.enabled()) return;
