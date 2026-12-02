@@ -21,6 +21,22 @@
         Đã đọc tất cả
       </button>
     </div>
+    <!-- Bật/tắt thông báo hệ điều hành cho đơn mới; trạng thái và quyền trình duyệt do app giữ. -->
+    @if (deviceAlertsAvailable()) {
+      <div class="device">
+        <span aria-hidden="true">Thông báo đơn hàng trên thiết bị</span>
+        <button
+          type="button"
+          role="switch"
+          class="switch"
+          aria-label="Thông báo đơn hàng trên thiết bị"
+          [attr.aria-checked]="deviceAlerts()"
+          (click)="deviceAlertsToggle.emit()"
+        >
+          <span class="switch__knob"></span>
+        </button>
+      </div>
+    }
     @if (alerts.error()) {
       <div class="panel__note">
         <p class="panel__error" role="alert">Không tải được cảnh báo.</p>

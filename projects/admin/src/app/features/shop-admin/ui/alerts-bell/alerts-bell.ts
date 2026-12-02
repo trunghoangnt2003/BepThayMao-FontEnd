@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnInit } from '@angular/core';
+import { Component, computed, inject, input, OnInit, output } from '@angular/core';
 import { NotificationDto } from '@bepthaymao/api-client';
 import { HlmButton } from '@bepthaymao/ui';
 import { BrnPopoverImports } from '@spartan-ng/brain/popover';
@@ -6,7 +6,10 @@ import { LineIconComponent } from '../../../../shared/icon/line-icon';
 import { OperationalAlertsService } from '../../data-access/operational-alerts.service';
 import { formatTime } from '../../data-access/shop-admin.service';
 
-/** Nút chuông ở thanh trên: số cảnh báo chưa đọc, danh sách mở trong popover, đánh dấu đã đọc tất cả. */
+/**
+ * Nút chuông ở thanh trên: số cảnh báo chưa đọc, danh sách mở trong popover, đánh dấu đã đọc tất cả,
+ * và công tắc thông báo đơn hàng trên thiết bị (gộp vào đây để thanh trên chỉ có một chuông).
+ */
 @Component({
   selector: 'adm-alerts-bell',
   imports: [HlmButton, BrnPopoverImports, LineIconComponent],
@@ -15,6 +18,10 @@ import { formatTime } from '../../data-access/shop-admin.service';
 })
 export class AlertsBell implements OnInit {
   protected readonly alerts = inject(OperationalAlertsService);
+  /** Trình duyệt có Notification và người dùng được xem đơn: hiện công tắc thông báo trên thiết bị. */
+  readonly deviceAlertsAvailable = input(false);
+  readonly deviceAlerts = input(false);
+  readonly deviceAlertsToggle = output();
   protected readonly formatTime = formatTime;
   protected readonly label = computed(() => {
     if (this.alerts.error()) return 'Thông báo: không tải được cảnh báo';

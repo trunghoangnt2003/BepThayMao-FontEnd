@@ -343,9 +343,23 @@
     height: 100dvh;
     box-sizing: border-box;
     padding: 14px 12px;
-    overflow-y: auto;
+    overflow: hidden;
     border-right: var(--rule-hair) solid var(--color-rule);
     background: var(--color-sidebar);
+  }
+  /* Chỉ danh sách mục cuộn; logo ở trên và tài khoản ở dưới luôn đứng yên. */
+  .side .nav {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* Chừa chỗ cho viền focus của mục menu, không bị vùng cuộn cắt mất. */
+    margin: -4px;
+    padding: 4px;
+  }
+  .side > adm-account-menu,
+  .side > .account {
+    flex: none;
   }
   .side .brand {
     padding: 4px 6px;
