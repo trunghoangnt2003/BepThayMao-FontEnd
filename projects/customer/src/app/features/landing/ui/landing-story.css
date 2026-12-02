@@ -19,6 +19,56 @@
   text-align: center;
   text-wrap: balance;
 }
+/* Khẩu hiệu viết tay trên, câu đối xứng dưới: lấp khoảng trống của khung ghim trên điện thoại cao. */
+.xr__top,
+.xr__bot {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin: 0;
+  text-align: center;
+}
+.xr__script {
+  color: var(--lp-red-2);
+  font-family: var(--lp-font-script);
+  font-size: clamp(26px, 7.5vw, 34px);
+  font-weight: 700;
+  line-height: 1.1;
+}
+.xr__script--leaf {
+  color: var(--lp-leaf);
+  font-size: clamp(22px, 6.5vw, 30px);
+}
+.swash {
+  width: 120px;
+  height: 10px;
+  background: var(--lp-gold);
+  mask: var(--lp-swash) center / 100% 100% no-repeat;
+}
+.swash--flip {
+  transform: scaleX(-1);
+}
+.xr__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+  color: var(--lp-red);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.xr__meta i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--lp-gold);
+}
+/* Lá chuối mờ ở góc khung, chỉ trang trí; chỉ hiện khi khung ghim (có vùng cắt). */
+.leaf {
+  display: none;
+}
 .art {
   position: relative;
   width: min(92vw, 560px);
@@ -108,13 +158,47 @@
 :host-context(.lp--motion) .xr {
   position: absolute;
   inset: 0;
-  grid-template-rows: auto auto auto;
-  align-content: center;
+  grid-template-rows: minmax(0, 1fr) auto auto auto minmax(0, 1fr);
+  align-content: stretch;
   gap: 12px;
+  overflow: hidden;
   padding-block: 8px 16px;
   /* Ẩn tới khi GSAP hiện lớp này: không để lớp phủ chặn nút Đặt món ngay / Xem cơ sở của hero. */
   visibility: hidden;
   pointer-events: auto;
+}
+:host-context(.lp--motion) .xr__top,
+:host-context(.lp--motion) .xr__bot {
+  position: relative;
+  z-index: 1;
+  align-self: center;
+}
+:host-context(.lp--motion) .leaf {
+  display: block;
+  position: absolute;
+  width: 150px;
+  height: 150px;
+  border-radius: 0 100% 0 100%;
+  background: linear-gradient(135deg, var(--lp-leaf), var(--lp-leaf-2));
+  opacity: 0.14;
+  pointer-events: none;
+}
+:host-context(.lp--motion) .leaf--1 {
+  top: -40px;
+  left: -50px;
+  transform: rotate(20deg);
+}
+:host-context(.lp--motion) .leaf--2 {
+  right: -40px;
+  bottom: -50px;
+  transform: rotate(-15deg);
+}
+:host-context(.lp--motion) .leaf--3 {
+  bottom: 40px;
+  left: -70px;
+  width: 110px;
+  height: 110px;
+  opacity: 0.1;
 }
 :host-context(.lp--motion) .art {
   align-self: center;
@@ -156,6 +240,12 @@
   }
   :host-context(.lp--motion) .xr__h {
     grid-column: 1 / -1;
+  }
+  /* Màn rộng đã dàn hai cột, không có khoảng trống trên dưới: giữ bố cục cũ. */
+  :host-context(.lp--motion) .xr__top,
+  :host-context(.lp--motion) .xr__bot,
+  :host-context(.lp--motion) .leaf {
+    display: none;
   }
   :host-context(.lp--motion) .caps {
     align-self: center;

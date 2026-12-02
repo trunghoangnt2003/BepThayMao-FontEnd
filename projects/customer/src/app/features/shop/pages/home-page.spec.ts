@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { MenuDishDto, ShopContentDto } from '@bepthaymao/api-client';
+import { MenuCategoryDto, MenuDishDto, ShopContentDto } from '@bepthaymao/api-client';
 import { CartStore, formatVnd } from '../data-access/shop-data';
 import { HomePage } from './home-page';
 
@@ -29,6 +29,17 @@ const menu = [
   dish('d3', 'Xôi gấc', { category: 'XoiNgot', isFeatured: true }),
 ];
 
+function group(id: string, name: string, sortOrder: number, isAddon = false): MenuCategoryDto {
+  return { id, name, isAddon, sortOrder, isActive: true };
+}
+
+const categories = [
+  group('XoiMan', 'Xôi mặn', 0),
+  group('XoiNgot', 'Xôi ngọt', 1),
+  group('Chay', 'Chay', 2),
+  group('c-addon', 'Đồ ăn kèm', 3, true),
+];
+
 const banners: ShopContentDto['banners'] = [
   {
     id: 'n1',
@@ -55,7 +66,7 @@ async function render(dishes: readonly MenuDishDto[] = menu) {
   const fixture = TestBed.createComponent(HomePage);
   fixture.componentRef.setInput('data', {
     kind: 'loaded',
-    value: { menu: dishes, content: { about: null, banners } },
+    value: { menu: dishes, categories, content: { about: null, banners } },
   });
   await fixture.whenStable();
   return { fixture, html: fixture.nativeElement as HTMLElement };
@@ -136,13 +147,28 @@ describe('HomePage (Đặt món)', () => {
   });
 });
 
+describe('HomePage menu groups', () => {
+  it('groups dishes by categoryInfo, not the legacy category field, in the owner order', async () => {
+    const info = (g: MenuCategoryDto) => ({ ...g, addonIds: null });
+    const { html } = await render([
+      dish('m1', 'Xôi xéo', { categoryInfo: info(categories[0]) }),
+      dish('n1', 'Xôi xá xíu', { categoryInfo: info(categories[1]) }),
+      dish('c1', 'Xôi đỗ chay', { categoryInfo: info(categories[2]) }),
+    ]);
+    expect(html.querySelector('#g-XoiMan')?.textContent).toContain('Xôi xéo');
+    expect(html.querySelector('#g-XoiMan')?.textContent).not.toContain('Xôi xá xíu');
+    expect(html.querySelector('#g-XoiNgot')?.textContent).toContain('Xôi xá xíu');
+    expect(html.querySelector('#g-Chay')?.textContent).toContain('Xôi đỗ chay');
+  });
+});
+
 async function renderWith(inputs: Record<string, string>) {
   TestBed.configureTestingModule({ providers: [provideRouter([])] });
   TestBed.inject(CartStore).set(menu[0], 99);
   const fixture = TestBed.createComponent(HomePage);
   fixture.componentRef.setInput('data', {
     kind: 'loaded',
-    value: { menu, content: { about: null, banners } },
+    value: { menu, categories, content: { about: null, banners } },
   });
   for (const [name, value] of Object.entries(inputs)) fixture.componentRef.setInput(name, value);
   await fixture.whenStable();
