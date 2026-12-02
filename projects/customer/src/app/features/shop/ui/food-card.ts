@@ -19,6 +19,9 @@ import { DishThumb } from './shop-ui';
       @if (d.isFeatured) {
         <span class="stamp">Món tủ</span>
       }
+      @if (inCartCount(d.id) > 0) {
+        <span class="in-cart num" aria-hidden="true">×{{ inCartCount(d.id) }}</span>
+      }
     </a>
     <div class="fbd">
       <h3>
@@ -27,8 +30,18 @@ import { DishThumb } from './shop-ui';
       @if (d.description) {
         <p class="fdesc">{{ d.description }}</p>
       }
+      @if (d.unavailableBranchIds.length > 0) {
+        <span class="pill num">Hết ở {{ d.unavailableBranchIds.length }} cơ sở</span>
+      }
       <form class="fft" method="post" action="/gio-hang" (submit)="onAdd($event)">
-        <span class="fprice num">{{ formatVnd(d.price) }}</span>
+        <div class="fprice-wrap">
+          <span class="fprice num">{{ formatVnd(d.price) }}</span>
+          @if (hasAddons()) {
+            <button type="button" class="faddon-btn" (click)="pickAddons.emit(d)">
+              + Chọn ăn kèm
+            </button>
+          }
+        </div>
         <input type="hidden" name="returnTo" [attr.value]="returnTo" />
         <button
           class="fadd"
@@ -42,12 +55,6 @@ import { DishThumb } from './shop-ui';
           </svg>
         </button>
       </form>
-      @if (hasAddons()) {
-        <button type="button" class="faddon-btn" (click)="pickAddons.emit(d)">+ Chọn ăn kèm</button>
-      }
-      @if (d.unavailableBranchIds.length > 0) {
-        <span class="pill num">Hết ở {{ d.unavailableBranchIds.length }} cơ sở</span>
-      }
     </div>
   `,
   styles: `
@@ -57,9 +64,17 @@ import { DishThumb } from './shop-ui';
       min-width: 0;
       overflow: hidden;
       border: 1px solid var(--fd-line);
-      border-radius: 18px;
-      background: #fff;
-      box-shadow: var(--fd-shadow);
+      border-radius: 16px;
+      background: var(--color-paper-2);
+      transition:
+        transform 150ms ease,
+        box-shadow 150ms ease;
+    }
+    @media (hover: hover) {
+      :host:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--fd-shadow);
+      }
     }
     .fimg {
       position: relative;
@@ -75,21 +90,46 @@ import { DishThumb } from './shop-ui';
     }
     .stamp {
       position: absolute;
-      top: 6px;
-      right: 6px;
-      display: grid;
-      place-items: center;
-      width: 52px;
-      height: 52px;
-      border-radius: 50%;
+      top: 10px;
+      left: 10px;
+      padding: 4px 10px;
+      border-radius: 999px;
       background: var(--fd-gold);
-      box-shadow: var(--fd-shadow);
       color: var(--fd-on-gold);
-      font:
-        700 12px/1 'Noto Serif',
-        Georgia,
-        serif;
-      transform: rotate(12deg);
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .in-cart {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--fd-red);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .fprice-wrap {
+      display: grid;
+      gap: 2px;
+    }
+    .faddon-btn {
+      justify-self: start;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--fd-ink-2);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+    .faddon-btn:hover {
+      color: var(--fd-red);
     }
     .fbd {
       display: grid;
@@ -235,5 +275,12 @@ export class FoodCard {
     const dish = this.dish();
     this.cart.set(dish, this.cart.quantityOf(dish.id) + 1);
     this.added.emit(dish.name);
+  }
+
+  protected inCartCount(dishId: string): number {
+    return this.cart
+      .lines()
+      .filter((l) => l.dishId === dishId)
+      .reduce((sum, l) => sum + l.quantity, 0);
   }
 }

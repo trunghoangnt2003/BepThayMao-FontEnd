@@ -22,7 +22,17 @@ import { DishThumb, QtyStepper } from './shop-ui';
   selector: 'cus-cart-panel',
   imports: [RouterLink, DishThumb, QtyStepper],
   template: `
-    <h2 id="cart-panel-h">Giỏ hàng</h2>
+    <div class="cart-head">
+      <h2 id="cart-panel-h">
+        Giỏ hàng
+        @if (cart.count() > 0) {
+          <span class="cart-count num">({{ cart.count() }})</span>
+        }
+      </h2>
+      @if (cart.count() > 0) {
+        <button type="button" class="clear-cart" (click)="cart.clear()">Xóa hết</button>
+      }
+    </div>
     @if (cart.count() > 0) {
       <ul class="lines">
         @for (line of cart.lines(); track keyFor(line.dishId, line.addons)) {
@@ -127,6 +137,30 @@ import { DishThumb, QtyStepper } from './shop-ui';
     }
     .btn {
       width: 100%;
+    }
+    .cart-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .cart-count {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--fd-ink-2);
+    }
+    .clear-cart {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--fd-ink-2);
+      font: inherit;
+      font-size: var(--text-xs);
+      text-decoration: underline;
+      cursor: pointer;
+    }
+    .clear-cart:hover {
+      color: var(--fd-red);
     }
     .edit-addons {
       margin-top: 2px;
