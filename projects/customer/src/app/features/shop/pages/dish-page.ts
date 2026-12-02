@@ -112,7 +112,12 @@ import { DishBranches } from '../ui/dish-branches';
         </div>
       </article>
       @if (others().length > 0) {
-        <cus-dish-suggestions [dishes]="others()" />
+        <cus-dish-suggestions
+          [dishes]="others()"
+          [addons]="availableAddons()"
+          [quantities]="addonQuantities()"
+          (addonChanged)="setAddon($event.id, $event.quantity)"
+        />
       }
     }
   `,

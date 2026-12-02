@@ -1,8 +1,9 @@
-import { Component, inject, input } from '@angular/core';
+import { Component, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MenuDishDto } from '@bepthaymao/api-client';
 import { cartLineKey, cartLineTotal, CartStore, formatVnd } from '../data-access/shop-data';
 import { FoodCard } from './food-card';
+import { AddonChange, MAX_ADDON_KINDS } from './dish-addons';
 import { DishThumb, QtyStepper } from './shop-ui';
 
 /**
@@ -77,7 +78,14 @@ export class DishCrumb {
     </div>
     <ul>
       @for (dish of dishes(); track dish.id) {
-        <li><cus-food-card [dish]="dish" /></li>
+        <li>
+          <cus-food-card
+            [dish]="dish"
+            [selectedQuantity]="selectedQuantity(dish.id)"
+            [addDisabled]="addonDisabled(dish.id)"
+            (quantityChange)="addonChanged.emit({ id: dish.id, quantity: $event })"
+          />
+        </li>
       }
     </ul>
   `,
@@ -141,6 +149,23 @@ export class DishCrumb {
 })
 export class DishSuggestions {
   readonly dishes = input.required<readonly MenuDishDto[]>();
+  readonly addons = input<readonly MenuDishDto[]>([]);
+  readonly quantities = input<ReadonlyMap<string, number>>(new Map());
+  readonly addonChanged = output<AddonChange>();
+
+  protected selectedQuantity(id: string): number | undefined {
+    return this.addons().some((dish) => dish.id === id)
+      ? (this.quantities().get(id) ?? 0)
+      : undefined;
+  }
+
+  protected addonDisabled(id: string): boolean {
+    const quantity = this.selectedQuantity(id);
+    return (
+      quantity !== undefined &&
+      (quantity >= 99 || (quantity === 0 && this.quantities().size >= MAX_ADDON_KINDS))
+    );
+  }
 }
 
 /** "Ăn thêm cho đủ vị" ở bước giỏ: dải món chưa có trong giỏ, mỗi món một nút cộng. */

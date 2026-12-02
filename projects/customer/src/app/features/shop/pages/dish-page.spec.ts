@@ -129,39 +129,83 @@ describe('DishPage desktop (bản A)', () => {
   });
 });
 
-describe('DishPage side dishes', () => {
-  it('picks side dishes with their own + button and adds them to the cart line', async () => {
-    const addon: MenuDishDto = {
-      id: 'addon-ga',
-      name: 'Gà xé',
-      description: null,
-      price: 10000,
-      imageUrl: null,
-      category: 'XoiMan',
-      isFeatured: false,
-      orderCount: 0,
-      unavailableBranchIds: [],
-      categoryInfo: { id: 'c-kem', name: 'Đồ ăn kèm', isAddon: true, sortOrder: 9, isActive: true },
-    };
-    const { fixture, html } = await render();
-    fixture.componentRef.setInput('menu', { kind: 'loaded', value: [addon] });
+const ADDON: MenuDishDto = {
+  ...DISH,
+  id: 'addon-ga',
+  name: 'Gà xé',
+  price: 10000,
+  categoryInfo: { id: 'c-kem', name: 'Đồ ăn kèm', isAddon: true, sortOrder: 9, isActive: true },
+};
+
+function element(root: ParentNode, selector: string): HTMLElement {
+  const found = root.querySelector<HTMLElement>(selector);
+  if (!found) throw new Error(`Missing element: ${selector}`);
+  return found;
+}
+
+async function renderAddon() {
+  const result = await render();
+  result.fixture.componentRef.setInput('menu', { kind: 'loaded', value: [ADDON] });
+  await result.fixture.whenStable();
+  return {
+    ...result,
+    row: element(result.html, 'cus-dish-addons li'),
+    card: element(result.html, 'cus-dish-suggestions cus-food-card'),
+    price: element(result.html, 'form.add-form button'),
+    cart: TestBed.inject(CartStore),
+  };
+}
+
+it('syncs addon selection from suggestions to the addon row and back without adding a cart line', async () => {
+  const { fixture, html, row, card, price, cart } = await renderAddon();
+  element(card, 'form').dispatchEvent(
+    new SubmitEvent('submit', { bubbles: true, cancelable: true }),
+  );
+  await fixture.whenStable();
+  expect(element(row, '.qty').textContent.trim()).toBe('1');
+  expect(element(card, '.in-cart').textContent.trim()).toBe('×1');
+  expect(price.textContent).toContain('50.000');
+  expect(cart.lines()).toHaveLength(0);
+  element(row, 'button[aria-label="Bớt một Gà xé"]').click();
+  await fixture.whenStable();
+  expect(card.querySelector('.in-cart')).toBeNull();
+  expect(price.textContent).toContain('40.000');
+  expect(html.querySelector('cus-dish-addons .count')?.textContent).toContain('Đã chọn 0');
+});
+
+it('includes selected addons in the price per portion and saves a single combined cart line', async () => {
+  const { fixture, html, row, card, price, cart } = await renderAddon();
+  for (let click = 0; click < 2; click++) {
+    element(row, 'button[aria-label="Thêm một Gà xé"]').click();
     await fixture.whenStable();
-    const row = html.querySelector('cus-dish-addons li');
-    expect(row?.querySelector('button[aria-label="Bớt một Gà xé"]')).toBeNull();
-    for (let click = 0; click < 2; click++) {
-      row?.querySelector<HTMLButtonElement>('button[aria-label="Thêm một Gà xé"]')?.click();
-      await fixture.whenStable();
-    }
-    await fixture.whenStable();
-    expect(row?.classList).toContain('on');
-    expect(html.querySelector('cus-dish-addons .count')?.textContent).toContain('Đã chọn 1');
-    expect(html.querySelector('form[action="/gio-hang"] button')?.textContent).toContain('60.000');
-    html
-      .querySelector<HTMLFormElement>('form[action="/gio-hang"]')
-      ?.dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true }));
-    await fixture.whenStable();
-    const picked = [{ dishId: 'addon-ga', name: 'Gà xé', price: 10000, quantity: 2 }];
-    expect(TestBed.inject(CartStore).quantityOf(DISH.id, picked)).toBe(1);
-    expect(row?.querySelector('button[aria-label="Bớt một Gà xé"]')).toBeNull();
-  });
+  }
+  expect(row.classList).toContain('on');
+  expect(price.textContent).toContain('60.000');
+  expect(element(card, '.in-cart').textContent.trim()).toBe('×2');
+  element(html, '.stepper [aria-label="Thêm một phần"]').click();
+  await fixture.whenStable();
+  expect(price.textContent).toContain('120.000');
+  element(html, 'form.add-form').dispatchEvent(
+    new SubmitEvent('submit', { bubbles: true, cancelable: true }),
+  );
+  await fixture.whenStable();
+  const picked = [{ dishId: ADDON.id, name: ADDON.name, price: ADDON.price, quantity: 2 }];
+  expect(cart.quantityOf(DISH.id, picked)).toBe(2);
+  expect(cart.lines()).toHaveLength(1);
+  expect(cart.total()).toBe(120000);
+  expect(row.querySelector('button[aria-label="Bớt một Gà xé"]')).toBeNull();
+  expect(card.querySelector('.in-cart')).toBeNull();
+});
+
+it('keeps suggestions outside the allowed addons as separate cart items', async () => {
+  const { fixture, html } = await render();
+  fixture.componentRef.setInput('dish', { kind: 'loaded', value: { ...DISH, addonIds: [] } });
+  fixture.componentRef.setInput('menu', { kind: 'loaded', value: [ADDON] });
+  await fixture.whenStable();
+  element(html, 'cus-dish-suggestions form').dispatchEvent(
+    new SubmitEvent('submit', { bubbles: true, cancelable: true }),
+  );
+  await fixture.whenStable();
+  expect(TestBed.inject(CartStore).quantityOf(ADDON.id)).toBe(1);
+  expect(element(html, 'form.add-form button').textContent).toContain('40.000');
 });
