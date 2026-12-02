@@ -123,3 +123,19 @@ it('shows a safe error with the correlation id and retries', async () => {
   await fixture.whenStable();
   expect(html.querySelectorAll('tbody tr')).toHaveLength(1);
 });
+
+it('switches between table and grid view', async () => {
+  const { fixture, html } = await render([branchFixture({ name: 'Mẫu' })]);
+  const gridBtn = [...html.querySelectorAll<HTMLButtonElement>('button[hlmToggleItem]')].find(
+    (b) => b.textContent.trim() === 'Thẻ lưới',
+  );
+  gridBtn?.click();
+  await fixture.whenStable();
+  expect(html.querySelector('.branch-grid')).not.toBeNull();
+  const tableBtn = [...html.querySelectorAll<HTMLButtonElement>('button[hlmToggleItem]')].find(
+    (b) => b.textContent.trim() === 'Bảng',
+  );
+  tableBtn?.click();
+  await fixture.whenStable();
+  expect(html.querySelector('table')).not.toBeNull();
+});

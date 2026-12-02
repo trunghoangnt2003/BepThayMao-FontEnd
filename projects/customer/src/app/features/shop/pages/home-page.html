@@ -25,6 +25,15 @@
     }
   </nav>
 
+  @if (lastOrder().length > 0) {
+    <div class="reorder-bar">
+      <span>Bạn có đơn gần đây ({{ lastOrder().length }} món).</span>
+      <button type="button" class="search-bar__clear" (click)="reorderLast()">
+        Đặt lại đơn trước
+      </button>
+    </div>
+  }
+
   <div class="search-bar">
     <label class="visually-hidden" for="menu-search">Tìm món trong thực đơn</label>
     <input
@@ -76,7 +85,14 @@
           </div>
           <ul class="fgrid">
             @for (dish of featured(); track dish.id) {
-              <li><cus-food-card [dish]="dish" (added)="announce($event)" /></li>
+              <li>
+                <cus-food-card
+                  [dish]="dish"
+                  [hasAddons]="hasAddons(dish)"
+                  (added)="announce($event)"
+                  (pickAddons)="openAddonPicker($event)"
+                />
+              </li>
             }
           </ul>
         </section>
@@ -96,7 +112,12 @@
             <ul class="fgrid">
               @for (dish of group.dishes; track dish.id) {
                 <li [id]="'m-' + dish.id">
-                  <cus-food-card [dish]="dish" (added)="announce($event)" />
+                  <cus-food-card
+                    [dish]="dish"
+                    [hasAddons]="hasAddons(dish)"
+                    (added)="announce($event)"
+                    (pickAddons)="openAddonPicker($event)"
+                  />
                 </li>
               }
             </ul>
@@ -118,4 +139,79 @@
 
   <p class="visually-hidden" role="status">{{ statusText() }}</p>
   <cus-cart-bar [notice]="warning()" />
+
+  @if (addonPickerDish(); as picked) {
+    <button
+      type="button"
+      class="sheet-scrim"
+      tabindex="-1"
+      aria-label="Đóng chọn món ăn kèm"
+      (click)="closeAddonPicker()"
+    ></button>
+    <div class="addon-sheet" role="dialog" aria-modal="true" aria-labelledby="addon-sheet-title">
+      <div class="addon-sheet__head">
+        <div>
+          <h2 id="addon-sheet-title">{{ picked.name }}</h2>
+          <p class="num">{{ formatVnd(picked.price) }} mỗi suất</p>
+        </div>
+        <button type="button" class="search-bar__clear" (click)="closeAddonPicker()">Đóng</button>
+      </div>
+      <div class="addon-sheet__body">
+        @for (addon of pickerAddons(); track addon.id) {
+          @let qty = addonPickerQty().get(addon.id) ?? 0;
+          <div class="addon-row">
+            <div>
+              <strong>{{ addon.name }}</strong>
+              <span class="num">+{{ formatVnd(addon.price) }}</span>
+            </div>
+            <div class="addon-qty">
+              <button
+                type="button"
+                class="addon-step"
+                [disabled]="qty === 0"
+                [attr.aria-label]="'Bớt ' + addon.name"
+                (click)="setPickerAddonQty(addon.id, qty - 1)"
+              >
+                −
+              </button>
+              <span class="num">{{ qty }}</span>
+              <button
+                type="button"
+                class="addon-step"
+                [attr.aria-label]="'Thêm ' + addon.name"
+                (click)="setPickerAddonQty(addon.id, qty + 1)"
+              >
+                +
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+      <div class="addon-sheet__foot">
+        <div class="addon-qty">
+          <button
+            type="button"
+            class="addon-step"
+            [disabled]="addonPickerServings() <= 1"
+            aria-label="Giảm số suất"
+            (click)="addonPickerServings.set(addonPickerServings() - 1)"
+          >
+            −
+          </button>
+          <span class="num">{{ addonPickerServings() }} suất</span>
+          <button
+            type="button"
+            class="addon-step"
+            aria-label="Tăng số suất"
+            (click)="addonPickerServings.set(addonPickerServings() + 1)"
+          >
+            +
+          </button>
+        </div>
+        <button type="button" class="btn btn--primary" (click)="confirmAddonPicker()">
+          Thêm {{ formatVnd(pickerTotal()) }}
+        </button>
+      </div>
+    </div>
+  }
 }

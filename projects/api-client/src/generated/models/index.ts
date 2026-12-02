@@ -125,6 +125,7 @@ export * from './receiptPrinterDeviceKey';
 export * from './receiptPrinterMode';
 export * from './receiptPrinterSettings';
 export * from './reenableMode';
+export * from './reorderIdsRequest';
 export * from './resetManagerPasswordRequest';
 export * from './resetStaffPasswordRequest';
 export * from './sePayTransfer';

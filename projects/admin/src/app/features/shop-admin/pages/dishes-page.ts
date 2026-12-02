@@ -120,8 +120,12 @@ export class DishesPage {
   });
   protected readonly editing = signal<DishDto | 'new' | null>(null);
   protected readonly saving = signal(false);
+  protected readonly reordering = signal(false);
   protected readonly formError = signal<string | null>(null);
   protected readonly message = signal('');
+  protected readonly addonDishes = signal<readonly DishDto[]>([]);
+  protected readonly addonMode = signal<'inherit' | 'custom'>('inherit');
+  protected readonly selectedAddonIds = signal<readonly string[]>([]);
   /** Ảnh chọn trong biểu mẫu đang mở (ADR-0022): giữ ảnh cũ, ảnh mới ở kho tạm, hoặc bỏ ảnh. */
   protected readonly imageChoice = signal<ImageChoice>({ uploadKey: null, removed: false });
   protected readonly imageBusy = signal(false);
@@ -137,6 +141,17 @@ export class DishesPage {
 
   constructor() {
     this.loadCategories();
+    this.service
+      .dishesPage({ page: 1, pageSize: 100 })
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: (res) => {
+          this.addonDishes.set(res.items.filter((d) => d.categoryInfo?.isAddon));
+        },
+        error: () => {
+          // Bỏ qua nếu không tải được danh sách món ăn kèm.
+        },
+      });
   }
 
   protected load(): void {
@@ -158,7 +173,47 @@ export class DishesPage {
     this.formError.set(null);
     const value = formValue(dish);
     this.form.reset({ ...value, categoryId: value.categoryId || (this.categories()[0]?.id ?? '') });
+    if (dish?.addonIds) {
+      this.addonMode.set('custom');
+      this.selectedAddonIds.set(dish.addonIds);
+    } else {
+      this.addonMode.set('inherit');
+      this.selectedAddonIds.set([]);
+    }
     this.editing.set(dish ?? 'new');
+  }
+
+  protected isEditingAddonDish(): boolean {
+    const id = this.form.getRawValue().categoryId;
+    return this.categories().some((c) => c.id === id && c.isAddon);
+  }
+
+  protected toggleAddon(id: string, event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    this.selectedAddonIds.update((list) =>
+      checked ? (list.includes(id) ? list : [...list, id]) : list.filter((item) => item !== id),
+    );
+  }
+
+  protected move(index: number, delta: -1 | 1): void {
+    const rows = [...this.list.rows()];
+    const target = index + delta;
+    if (target < 0 || target >= rows.length || this.reordering()) return;
+    [rows[index], rows[target]] = [rows[target], rows[index]];
+    this.reordering.set(true);
+    this.service
+      .reorderDishes(rows.map((r) => r.id))
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: () => {
+          this.reordering.set(false);
+          this.list.resource.reload();
+        },
+        error: () => {
+          this.reordering.set(false);
+          this.message.set('Không đổi được thứ tự món.');
+        },
+      });
   }
 
   protected save(): void {
@@ -177,6 +232,10 @@ export class DishesPage {
       imageUploadKey: this.imageChoice().uploadKey,
       isFeatured: value.isFeatured,
       sortOrder: value.sortOrder,
+      addonIds:
+        !this.isEditingAddonDish() && this.addonMode() === 'custom'
+          ? [...this.selectedAddonIds()]
+          : null,
     };
     this.saving.set(true);
     this.service

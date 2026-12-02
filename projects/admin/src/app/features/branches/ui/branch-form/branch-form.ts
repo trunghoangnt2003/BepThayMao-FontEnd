@@ -31,6 +31,19 @@ export class BranchForm {
     const { lat, lng } = this.group().getRawValue();
     return outsideVietnamWarning(lat, lng);
   });
+  protected readonly coords = computed(() => {
+    this.version();
+    const raw = this.group().getRawValue();
+    const lat = Number.parseFloat(raw.lat);
+    const lng = Number.parseFloat(raw.lng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+    if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+    return {
+      lat,
+      lng,
+      mapHref: `https://www.google.com/maps/search/?api=1&query=${String(lat)},${String(lng)}`,
+    };
+  });
 
   /** The note line is referenced when it shows an error, or always when the field has its own help. */
   protected describedBy(key: BranchFieldKey, ...fixed: string[]): string | null {

@@ -10,4 +10,6 @@ export interface CategoryInputRequest {
   name: string;
   sortOrder?: number;
   isActive?: boolean;
+  /** @nullable */
+  addonIds?: string[] | null;
 }

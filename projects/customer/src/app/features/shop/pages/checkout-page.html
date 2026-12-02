@@ -100,6 +100,15 @@
                   errorOf('f-address') ? 'f-address-error f-address-help' : 'f-address-help'
                 "
               ></textarea>
+              @if (addressSuggestions().length > 0) {
+                <div class="addr-chips" aria-label="Địa chỉ đã đặt gần đây">
+                  @for (addr of addressSuggestions(); track addr) {
+                    <button type="button" class="addr-chip" (click)="pickAddress(addr)">
+                      {{ addr }}
+                    </button>
+                  }
+                </div>
+              }
               @if (errorOf('f-address'); as error) {
                 <span class="field__error" id="f-address-error" role="alert">{{ error }}</span>
               }

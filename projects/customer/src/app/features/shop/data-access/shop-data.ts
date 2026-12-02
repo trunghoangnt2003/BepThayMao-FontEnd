@@ -27,6 +27,15 @@ export interface HomeData {
   readonly content: ShopContentDto;
 }
 
+export function addonsForDish(main: MenuDishDto, menu: readonly MenuDishDto[]): MenuDishDto[] {
+  if (main.categoryInfo?.isAddon) return [];
+  const allAddons = menu.filter((d) => d.id !== main.id && d.categoryInfo?.isAddon === true);
+  const allowed = main.addonIds ?? main.categoryInfo?.addonIds ?? null;
+  if (allowed === null) return allAddons;
+  const set = new Set(allowed);
+  return allAddons.filter((d) => set.has(d.id));
+}
+
 export const homeResolver: ResolveFn<Loaded<HomeData>> = () =>
   load(
     forkJoin({

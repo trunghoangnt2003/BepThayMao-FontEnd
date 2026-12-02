@@ -132,7 +132,7 @@
         </tr>
       </thead>
       <tbody>
-        @for (dish of list.rows(); track dish.id) {
+        @for (dish of list.rows(); track dish.id; let idx = $index) {
           <tr [attr.data-state]="isEditing(dish) ? 'selected' : null">
             <th scope="row" data-span="full" class="dishes__main">
               <span class="dish">
@@ -197,6 +197,24 @@
                     (cdkMenuItemTriggered)="open(dish)"
                   >
                     Sửa món
+                  </button>
+                  <button
+                    cdkMenuItem
+                    type="button"
+                    class="hlm-menu__item"
+                    [disabled]="idx === 0 || reordering()"
+                    (cdkMenuItemTriggered)="move(idx, -1)"
+                  >
+                    Chuyển lên
+                  </button>
+                  <button
+                    cdkMenuItem
+                    type="button"
+                    class="hlm-menu__item"
+                    [disabled]="idx === list.rows().length - 1 || reordering()"
+                    (cdkMenuItemTriggered)="move(idx, 1)"
+                  >
+                    Chuyển xuống
                   </button>
                   <div class="hlm-menu__sep" role="separator"></div>
                   <button
@@ -309,6 +327,41 @@
         <label class="check"
           ><input type="checkbox" formControlName="isFeatured" /> Đưa vào mục Quán giới thiệu</label
         >
+        @if (!isEditingAddonDish() && addonDishes().length > 0) {
+          <fieldset class="perm-group">
+            <legend class="field__label">Món ăn kèm cho món này</legend>
+            <label class="check">
+              <input
+                type="radio"
+                name="dish-addon-mode"
+                [checked]="addonMode() === 'inherit'"
+                (change)="addonMode.set('inherit')"
+              />
+              Kế thừa từ danh mục
+            </label>
+            <label class="check">
+              <input
+                type="radio"
+                name="dish-addon-mode"
+                [checked]="addonMode() === 'custom'"
+                (change)="addonMode.set('custom')"
+              />
+              Tùy chỉnh riêng cho món này
+            </label>
+            @if (addonMode() === 'custom') {
+              @for (addon of addonDishes(); track addon.id) {
+                <label class="check">
+                  <input
+                    type="checkbox"
+                    [checked]="selectedAddonIds().includes(addon.id)"
+                    (change)="toggleAddon(addon.id, $event)"
+                  />
+                  {{ addon.name }}
+                </label>
+              }
+            }
+          </fieldset>
+        }
         <section class="dish-preview-box" aria-label="Xem trước thẻ món">
           <span class="field__label">Xem trước hiển thị</span>
           @let draft = form.getRawValue();

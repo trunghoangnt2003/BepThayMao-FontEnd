@@ -43,6 +43,12 @@ const SHEET_QUERY = '(max-width: 59.99rem)';
 /** Khoá localStorage nhớ sidebar đang thu thành thanh icon. */
 const RAIL_KEY = 'adm.sidebar';
 
+function isTypingTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+}
+
 const OWNER_NAV: readonly NavGroup[] = [
   {
     title: 'Vận hành',
@@ -150,12 +156,17 @@ const MANAGER_NAV: readonly NavGroup[] = [
     BtmOption,
   ],
   templateUrl: './app.html',
-  host: { '(document:keydown.escape)': 'closeSheet()' },
+  host: {
+    '(document:keydown.escape)': 'onEscape()',
+    '(document:keydown)': 'onShortcut($event)',
+  },
 })
 export class App {
   protected readonly store = inject(AccessTokenStore);
   protected readonly theme = inject(ThemeService);
   protected readonly staffSession = this.store.session;
+  protected readonly paletteOpen = signal(false);
+  protected readonly paletteQuery = signal('');
   protected readonly nav = computed(() => {
     const access = this.store.access();
     if (!access) return [];
@@ -284,6 +295,50 @@ export class App {
 
   private storage(): Storage | null {
     return this.document.defaultView?.localStorage ?? null;
+  }
+
+  protected readonly navItems = computed(() => this.nav().flatMap((group) => group.items));
+  protected readonly filteredNav = computed(() => {
+    const q = this.paletteQuery().trim().toLocaleLowerCase('vi');
+    const items = this.navItems();
+    return q ? items.filter((item) => item.label.toLocaleLowerCase('vi').includes(q)) : items;
+  });
+
+  protected onEscape(): void {
+    if (this.paletteOpen()) {
+      this.paletteOpen.set(false);
+      return;
+    }
+    this.closeSheet();
+  }
+
+  protected onShortcut(event: KeyboardEvent): void {
+    if (!this.staffSession()) return;
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      this.paletteQuery.set('');
+      this.paletteOpen.update((v) => !v);
+      return;
+    }
+    if (event.key === '/' && !isTypingTarget(event.target)) {
+      const search = this.document.querySelector<HTMLInputElement>(
+        '#main input[type="search"], #main #list-search',
+      );
+      if (search) {
+        event.preventDefault();
+        search.focus();
+      }
+    }
+  }
+
+  protected openPalette(): void {
+    this.paletteQuery.set('');
+    this.paletteOpen.set(true);
+  }
+
+  protected goPalette(path: string): void {
+    this.paletteOpen.set(false);
+    void this.router.navigateByUrl(path);
   }
 
   protected roleLabel(role: string): string {

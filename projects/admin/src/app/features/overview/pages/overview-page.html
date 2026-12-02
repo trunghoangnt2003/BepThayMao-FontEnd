@@ -26,6 +26,9 @@
     >
       {{ autoRefresh() ? 'Tự làm mới: Bật' : 'Tự làm mới: Tắt' }}
     </button>
+    @if (data()) {
+      <button hlmBtn variant="outline" type="button" (click)="exportReport()">Xuất báo cáo</button>
+    }
     <button hlmBtn variant="outline" type="button" (click)="load()">Tải lại</button>
   </div>
 </btm-page-header>

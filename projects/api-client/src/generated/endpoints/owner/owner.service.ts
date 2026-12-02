@@ -91,6 +91,7 @@ import type {
   ReceiptPrinterConfiguration,
   ReceiptPrinterDeviceKey,
   ReceiptPrinterSettings,
+  ReorderIdsRequest,
   ResetManagerPasswordRequest,
   ResetStaffPasswordRequest,
   SetOrderInternalNoteRequest,
@@ -1292,6 +1293,42 @@ export class OwnerService {
     );
   }
 /**
+ * @summary Cập nhật thứ tự hiển thị món
+ */
+ reorderOwnerDishes<TData = void>(reorderIdsRequest: ReorderIdsRequest, options?: HttpClientBodyOptions): Observable<TData>;
+ reorderOwnerDishes<TData = void>(reorderIdsRequest: ReorderIdsRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ reorderOwnerDishes<TData = void>(reorderIdsRequest: ReorderIdsRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  reorderOwnerDishes<TData = void>(
+    reorderIdsRequest: ReorderIdsRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.post<TData>(
+      `/api/v1/owner/dishes/reorder`,
+      reorderIdsRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.post<TData>(
+      `/api/v1/owner/dishes/reorder`,
+      reorderIdsRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.post<TData>(
+      `/api/v1/owner/dishes/reorder`,
+      reorderIdsRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
  * Tình trạng còn món ở một cơ sở của mình
  * @summary Tình trạng còn món ở một cơ sở của mình
  */
@@ -1806,6 +1843,42 @@ export class OwnerService {
 
     return this.http.delete<TData>(
       `/api/v1/owner/menu/categories/${categoryId}`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
+ * @summary Cập nhật thứ tự danh mục
+ */
+ reorderOwnerCategories<TData = void>(reorderIdsRequest: ReorderIdsRequest, options?: HttpClientBodyOptions): Observable<TData>;
+ reorderOwnerCategories<TData = void>(reorderIdsRequest: ReorderIdsRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ reorderOwnerCategories<TData = void>(reorderIdsRequest: ReorderIdsRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  reorderOwnerCategories<TData = void>(
+    reorderIdsRequest: ReorderIdsRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.post<TData>(
+      `/api/v1/owner/menu/categories/reorder`,
+      reorderIdsRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.post<TData>(
+      `/api/v1/owner/menu/categories/reorder`,
+      reorderIdsRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.post<TData>(
+      `/api/v1/owner/menu/categories/reorder`,
+      reorderIdsRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
       }
@@ -3027,6 +3100,7 @@ export type ListOwnerDishesClientResult = NonNullable<DishDto[]>
 export type CreateOwnerDishClientResult = NonNullable<DishDto>
 export type UpdateOwnerDishClientResult = NonNullable<DishDto>
 export type DeleteOwnerDishClientResult = NonNullable<void>
+export type ReorderOwnerDishesClientResult = NonNullable<void>
 export type ListOwnerBranchDishesClientResult = NonNullable<BranchDishDto[]>
 export type SetOwnerDishAvailabilityClientResult = NonNullable<BranchDishDto>
 export type ListOwnerBannersClientResult = NonNullable<BannerDto[]>
@@ -3041,6 +3115,7 @@ export type ListOwnerCategoriesClientResult = NonNullable<MenuCategoryDto[]>
 export type CreateOwnerCategoryClientResult = NonNullable<MenuCategoryDto>
 export type UpdateOwnerCategoryClientResult = NonNullable<MenuCategoryDto>
 export type DeleteOwnerCategoryClientResult = NonNullable<void>
+export type ReorderOwnerCategoriesClientResult = NonNullable<void>
 export type PresignMediaUploadClientResult = NonNullable<PresignedUploadDto>
 export type ListTelegramConnectionsClientResult = NonNullable<TelegramConnectionDto[]>
 export type ListTelegramDiscoveredChatsClientResult = NonNullable<DiscoveredChatDto[]>

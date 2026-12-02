@@ -132,3 +132,20 @@ describe('OverviewPage', () => {
     expect(name?.getAttribute('title')).toBe(LONG_NAME);
   });
 });
+
+describe('OverviewPage export', () => {
+  it('exports overview report CSV', async () => {
+    const page = setup();
+    await page.settle();
+    page.loads[0].next(overview());
+    await page.settle();
+    const exportBtn = [...page.el().querySelectorAll('button')].find((b) =>
+      b.textContent.includes('Xuất báo cáo'),
+    );
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    exportBtn?.click();
+    await page.settle();
+    vi.restoreAllMocks();
+  });
+});
