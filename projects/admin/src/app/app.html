@@ -130,10 +130,13 @@
               class="iconbtn"
               type="button"
               aria-label="Thông báo đơn hàng trên thiết bị"
+              [attr.title]="
+                desktopAlerts() ? 'Đang bật thông báo trên thiết bị' : 'Bật thông báo trên thiết bị'
+              "
               [attr.aria-pressed]="desktopAlerts()"
               (click)="toggleDesktopAlerts()"
             >
-              <adm-line-icon name="bell" />
+              <adm-line-icon name="monitor" />
             </button>
             <span class="sr-only" role="status">{{ desktopAlertStatus() }}</span>
           }

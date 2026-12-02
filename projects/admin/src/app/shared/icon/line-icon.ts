@@ -28,6 +28,7 @@ const shapes = {
   check: 'M5 12.5l4.5 4.5L19 7',
   logout: 'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10',
   volume: 'M3 9v6h4l5 4V5L7 9H3m13 0a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12',
+  monitor: 'M3 5h18a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8 21h8M12 17v4',
   bell: 'M6 9a6 6 0 0 1 12 0c0 6 3 8 3 8H3s3-2 3-8M10.3 21a2 2 0 0 0 3.4 0',
   doc: 'M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5',
   send: 'M21 3L3 10.5l7 2.5 2.5 7zM10 13l11-10',
