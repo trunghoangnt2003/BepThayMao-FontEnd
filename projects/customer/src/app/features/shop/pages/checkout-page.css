@@ -162,6 +162,12 @@ form {
   padding-bottom: var(--space-sm);
   border-bottom: 1px solid var(--color-rule);
 }
+/* Chữ chiếm hết phần còn lại cạnh nút Sửa: không có flex: 1 thì overflow-wrap: anywhere làm khối co
+   về bề rộng tối thiểu và bẻ tên món ("Xôi Thập / Cẩm × 1") dù còn chỗ. */
+.review > div {
+  flex: 1;
+  min-width: 0;
+}
 .review small {
   color: var(--color-muted);
   font-size: 0.75rem;
