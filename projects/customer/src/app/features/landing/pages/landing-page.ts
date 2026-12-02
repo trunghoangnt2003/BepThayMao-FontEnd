@@ -10,6 +10,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { MotionPreference } from '../../../shared/motion/motion-preference';
 import { PageMeta } from '../../../shared/seo/page-meta';
+import { isMainDish } from '../../shop/data-access/shop-data';
 import { PublicBranchList } from '../../branches/data-access/public-branches.service';
 import { HomeData, Loaded } from '../../shop/data-access/shop-data';
 import { LandingBranches } from '../ui/landing-branches';
@@ -42,10 +43,15 @@ export class LandingPage {
     return data.kind === 'loaded' ? data.value : null;
   });
   protected readonly menu = computed(() => this.home()?.menu ?? []);
-  protected readonly featured = computed(() => this.menu().filter((dish) => dish.isFeatured));
+  protected readonly featured = computed(() =>
+    this.menu().filter((dish) => dish.isFeatured && isMainDish(dish)),
+  );
   /** Món xôi gà thật trong thực đơn (nếu có) để thẻ cuối của phần lắp lớp thêm đúng món vào giỏ. */
   protected readonly storyDish = computed(
-    () => this.menu().find((dish) => dish.name.toLocaleLowerCase('vi').includes('gà')) ?? null,
+    () =>
+      this.menu().find(
+        (dish) => isMainDish(dish) && dish.name.toLocaleLowerCase('vi').includes('gà'),
+      ) ?? null,
   );
   protected readonly about = computed(() => this.home()?.content.about?.trim() ?? '');
   protected readonly branchList = computed(() => {

@@ -22,6 +22,7 @@ import {
   CATEGORY_ORDER,
   formatVnd,
   HomeData,
+  isMainDish,
   Loaded,
 } from '../data-access/shop-data';
 import { BannerStrip } from '../ui/banner-strip';
@@ -90,7 +91,7 @@ export class HomePage {
   });
   protected readonly featured = computed(() => {
     if (this.search().trim()) return [];
-    return this.home()?.menu.filter((dish) => dish.isFeatured) ?? [];
+    return this.home()?.menu.filter((dish) => dish.isFeatured && isMainDish(dish)) ?? [];
   });
   protected readonly banners = computed(() => this.home()?.content.banners ?? []);
   /** Mọi nhóm món theo thứ tự cố định; nút nhóm chỉ là chữ, không ảnh. */
@@ -100,6 +101,7 @@ export class HomePage {
     return CATEGORY_ORDER.map((value) => {
       const dishes = menu.filter(
         (dish) =>
+          isMainDish(dish) &&
           dish.category === value &&
           (!term ||
             dish.name.toLocaleLowerCase('vi').includes(term) ||

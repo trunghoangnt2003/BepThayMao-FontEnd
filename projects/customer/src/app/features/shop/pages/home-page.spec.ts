@@ -250,3 +250,29 @@ describe('HomePage desktop (bản A)', () => {
     expect(html.querySelector('.search-empty')).toBeNull();
   });
 });
+
+describe('HomePage addon filtering', () => {
+  it('hides addon-category dishes from groups and favourites while keeping them in the addon picker', async () => {
+    const addonDish = dish('d-addon', 'Trứng ốp la', {
+      category: 'XoiMan',
+      isFeatured: true,
+      price: 9976,
+      categoryInfo: {
+        id: 'c-addon',
+        name: 'Đồ ăn kèm',
+        isAddon: true,
+        sortOrder: 9,
+        isActive: true,
+      },
+    });
+    const { fixture, html } = await render([...menu, addonDish]);
+    expect(html.querySelectorAll('#mon-yeu-thich cus-food-card')).toHaveLength(2);
+    expect(html.querySelectorAll('#g-XoiMan cus-food-card')).toHaveLength(2);
+    expect(html.querySelector('#g-XoiMan li#m-d-addon')).toBeNull();
+    expect(html.querySelector('#g-XoiMan')?.textContent).not.toContain('Trứng ốp la');
+
+    press(html.querySelector('#g-XoiMan cus-food-card button.faddon-btn'));
+    await fixture.whenStable();
+    expect(html.querySelector('.addon-sheet')?.textContent).toContain('Trứng ốp la');
+  });
+});
