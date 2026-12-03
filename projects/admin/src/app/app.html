@@ -179,6 +179,9 @@
       <nav class="nav" aria-label="Điều hướng chính">
         <ng-container [ngTemplateOutlet]="navList" />
       </nav>
+      <a class="nav__link" routerLink="/account/password" (click)="closeSheet()">
+        <adm-line-icon name="lock" /><span class="nav__label">Đổi mật khẩu</span>
+      </a>
       <button class="nav__link sheet__logout" type="button" (click)="logout()">
         <adm-line-icon name="logout" /><span class="nav__label">Đăng xuất</span>
       </button>

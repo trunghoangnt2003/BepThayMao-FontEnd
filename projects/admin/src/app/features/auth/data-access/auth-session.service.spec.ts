@@ -14,7 +14,11 @@ describe('AuthSessionService login and logout', () => {
     role: 'Owner' as const,
     expiresIn: 900,
   };
-  const api = { login: vi.fn(() => of(pair)), logout: vi.fn(() => of(undefined)) };
+  const api = {
+    login: vi.fn(() => of(pair)),
+    logout: vi.fn(() => of(undefined)),
+    changeMyPassword: vi.fn(() => of(undefined)),
+  };
   beforeEach(() => {
     vi.clearAllMocks();
     TestBed.configureTestingModule({
@@ -34,6 +38,32 @@ describe('AuthSessionService login and logout', () => {
     await firstValueFrom(TestBed.inject(AuthSessionService).logout());
     expect(api.logout).toHaveBeenCalledOnce();
     expect(store.session()).toBeNull();
+  });
+  it('clears the local session once the password is changed', async () => {
+    const store = TestBed.inject(AccessTokenStore);
+    store.set(pair);
+    await firstValueFrom(
+      TestBed.inject(AuthSessionService).changePassword('test-password-only', 'new-password-only'),
+    );
+    expect(api.changeMyPassword).toHaveBeenCalledWith({
+      currentPassword: 'test-password-only',
+      newPassword: 'new-password-only',
+    });
+    expect(store.session()).toBeNull();
+  });
+  it('keeps the session when the password change fails', async () => {
+    const store = TestBed.inject(AccessTokenStore);
+    store.set(pair);
+    api.changeMyPassword.mockReturnValueOnce(throwError(() => new Error('400')));
+    await expect(
+      firstValueFrom(
+        TestBed.inject(AuthSessionService).changePassword(
+          'wrong-password-only',
+          'new-password-only',
+        ),
+      ),
+    ).rejects.toThrow('400');
+    expect(store.session()).not.toBeNull();
   });
 });
 

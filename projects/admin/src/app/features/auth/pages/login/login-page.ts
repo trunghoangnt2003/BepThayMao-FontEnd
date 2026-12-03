@@ -29,6 +29,9 @@ export class LoginPage {
   readonly visiblePassword = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly expired = signal(this.route.snapshot.queryParamMap.get('reason') === 'expired');
+  readonly passwordChanged = signal(
+    this.route.snapshot.queryParamMap.get('reason') === 'password-changed',
+  );
   readonly form = new FormGroup({
     identifier: new FormControl('', {
       nonNullable: true,
@@ -52,6 +55,7 @@ export class LoginPage {
     }
     this.errorMessage.set(null);
     this.expired.set(false);
+    this.passwordChanged.set(false);
     this.submitting.set(true);
     const timer = setTimeout(() => {
       this.showProgress.set(true);
