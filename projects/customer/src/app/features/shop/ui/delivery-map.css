@@ -1,0 +1,26 @@
+/* Hallmark · scope: component · theme: hệ token customer hiện hành · signature: ghim vị trí tùy chọn */
+:host {
+  display: block;
+  margin-block: var(--space-md);
+}
+.map {
+  height: 20rem;
+  margin-block: var(--space-sm);
+  border: 1px solid var(--color-rule-2);
+  border-radius: var(--radius-card);
+}
+.map[hidden] {
+  display: none;
+}
+button:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+button:active {
+  opacity: 0.85;
+}
+@media (prefers-reduced-motion: reduce) {
+  :host {
+    scroll-behavior: auto;
+  }
+}

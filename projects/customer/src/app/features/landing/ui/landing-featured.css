@@ -1,0 +1,145 @@
+/* Hallmark · shape: hàng thẻ món nổi bật · theme: Đỏ mận (D, theo bản thử Biển Hiệu Phố 2026-11-16) · signature: nền đỏ mận tràn viền, tiêu đề vàng bật từng chữ, thẻ trắng có tem "Món tủ" · scope: món nổi bật trang giới thiệu */
+/* Hallmark · critique: màu qua token --lp-*, giá và tên là dữ liệu thật, desktop ghim và trượt ngang khi animation bật */
+:host {
+  display: block;
+  margin-inline: calc(50% - 50vw);
+  --color-focus: var(--lp-gold-hi);
+}
+.featured {
+  overflow: hidden;
+  padding-block: 56px;
+  background: var(--lp-red);
+  color: #fff;
+}
+.featured__head {
+  max-width: var(--lp-container);
+  margin-inline: auto;
+  padding-inline: var(--space-md);
+}
+.sec-h {
+  margin: 0 0 8px;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+  color: var(--lp-gold);
+  font-family: var(--lp-font-sign);
+  font-size: clamp(30px, 8vw, 64px);
+  font-weight: 700;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+.sec-lead {
+  max-width: 52ch;
+  margin: 0 0 24px;
+  color: var(--lp-cream-2);
+}
+.featured__wrap {
+  padding-inline: var(--space-md) 0;
+  padding-bottom: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+}
+:host-context(.lp--hs) .featured__wrap {
+  overflow: visible;
+}
+.featured__track {
+  display: flex;
+  gap: 16px;
+  width: max-content;
+  margin: 0;
+  padding: 0 16px 0 0;
+  list-style: none;
+}
+.fcard {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  width: min(78vw, 300px);
+  overflow: hidden;
+  border: 1px solid var(--lp-line);
+  border-radius: 16px;
+  background: var(--lp-surface);
+  box-shadow: var(--lp-shadow);
+  color: var(--lp-ink);
+  scroll-snap-align: start;
+}
+.ph {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 3;
+  background: var(--lp-tile);
+}
+.ph cus-dish-thumb {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+.stamp {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: var(--lp-gold);
+  box-shadow: var(--lp-shadow);
+  color: var(--lp-on-gold);
+  font-family: var(--lp-font-sign);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  transform: rotate(12deg);
+}
+.bd {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 14px;
+}
+h3 {
+  margin: 0;
+  font-family: var(--lp-font-sign);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+h3 a {
+  color: var(--lp-ink);
+  text-decoration: none;
+}
+p {
+  margin: 0;
+  color: var(--lp-ink-2);
+  font-size: 14px;
+}
+.ft {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+.price {
+  color: var(--lp-red);
+  font-family: var(--lp-font-sign);
+  font-size: 20px;
+  font-weight: 700;
+}
+a:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  h3 a:hover {
+    color: var(--lp-red);
+  }
+}
+@media (min-width: 56.25rem) {
+  .featured__head,
+  .featured__wrap {
+    padding-inline-start: var(--space-xl);
+  }
+}

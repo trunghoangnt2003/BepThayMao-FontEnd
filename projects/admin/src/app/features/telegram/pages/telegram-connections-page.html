@@ -1,0 +1,146 @@
+<h1 tabindex="-1">Liên kết bên thứ 3</h1>
+<p class="lead">
+  Mỗi cơ sở nhận tin đơn mới trong một group Telegram và có nút Nhận đơn, Hủy ngay dưới tin. Liên
+  kết xong là bật, ngắt liên kết là tắt.
+</p>
+<section class="block" aria-labelledby="mine-title">
+  <h2 id="mine-title">Telegram của tôi</h2>
+  <adm-telegram-account-link />
+</section>
+@if (loading()) {
+  <p role="status" aria-busy="true">Đang tải cấu hình Telegram…</p>
+} @else if (loadFailure()) {
+  <adm-banner kind="error">{{ loadMessage() }}</adm-banner>
+  <button hlmBtn variant="outline" type="button" (click)="load()">Thử lại</button>
+} @else {
+  @if (failure()) {
+    <adm-banner kind="error">{{ failureMessage() }}</adm-banner>
+  }
+  @if (notice()) {
+    <adm-banner kind="info">{{ notice() }}</adm-banner>
+  }
+  <section class="block" aria-labelledby="steps-title">
+    <h2 id="steps-title">Cách liên kết một group</h2>
+    <ol>
+      <li>Thêm bot vào group Telegram của cơ sở.</li>
+      <li>Cấp cho bot quyền gửi tin trong group.</li>
+      <li>Chọn group trong danh sách bên dưới rồi bấm Liên kết.</li>
+    </ol>
+    <p class="muted" role="status">
+      @if (hasWaitingGroups()) {
+        Có {{ discovered().length }} group đang chờ liên kết.
+      } @else {
+        Chưa thấy group nào. Danh sách tự cập nhật sau khi bạn thêm bot.
+      }
+    </p>
+  </section>
+  <section aria-labelledby="branches-title">
+    <h2 id="branches-title">Cơ sở</h2>
+    <ul class="cards">
+      @for (connection of connections(); track connection.branchId) {
+        <li hlmCard class="card">
+          <div class="card__head">
+            <h3>{{ connection.branchName }}</h3>
+            <span
+              hlmBadge
+              class="badge"
+              [variant]="statusVariant(connection)"
+              [attr.data-state]="connection.chatId === null ? 'none' : connection.status"
+              >{{ statusLabel(connection) }}</span
+            >
+          </div>
+          @if (connection.chatId !== null) {
+            <p>
+              Group: <b>{{ connection.chatTitle || 'Không có tên' }}</b>
+            </p>
+            @if (connection.status === 'Error' && connection.lastError) {
+              <adm-banner kind="error">{{ connection.lastError }}</adm-banner>
+            }
+            <div class="actions">
+              <button
+                hlmBtn
+                variant="outline"
+                type="button"
+                [disabled]="busyBranch() === connection.branchId"
+                (click)="test(connection.branchId)"
+              >
+                Gửi tin thử
+              </button>
+              <button
+                hlmBtn
+                variant="danger"
+                type="button"
+                [disabled]="busyBranch() === connection.branchId"
+                (click)="unlink(connection)"
+              >
+                Ngắt liên kết
+              </button>
+            </div>
+          } @else {
+            <div class="field">
+              <label hlmLabel [for]="'group-' + connection.branchId">Chọn group</label>
+              <btm-select
+                [inputId]="'group-' + connection.branchId"
+                [value]="selection()[connection.branchId] ?? ''"
+                [disabled]="!hasWaitingGroups() || busyBranch() === connection.branchId"
+                (valueChange)="select(connection.branchId, $event)"
+              >
+                <btm-option value="">
+                  {{ hasWaitingGroups() ? 'Chọn một group' : 'Chưa có group chờ liên kết' }}
+                </btm-option>
+                @for (chat of discovered(); track chat.chatId) {
+                  <btm-option [value]="chat.chatId">
+                    {{ chat.title || 'Group không tên' }}
+                  </btm-option>
+                }
+              </btm-select>
+            </div>
+            <button
+              hlmBtn
+              type="button"
+              [disabled]="!selection()[connection.branchId] || busyBranch() === connection.branchId"
+              [attr.aria-busy]="busyBranch() === connection.branchId"
+              (click)="link(connection.branchId)"
+            >
+              Liên kết
+            </button>
+          }
+        </li>
+      } @empty {
+        <li class="muted">Chưa có cơ sở nào. Tạo cơ sở trước khi liên kết Telegram.</li>
+      }
+    </ul>
+  </section>
+  <section aria-labelledby="users-title">
+    <h2 id="users-title">Tài khoản đã liên kết</h2>
+    @if (users().length) {
+      <ul class="cards">
+        @for (user of users(); track user.userId) {
+          <li hlmCard class="card">
+            <div class="card__head">
+              <h3>{{ user.userName }}</h3>
+              <span class="muted">{{ user.role === 'Owner' ? 'Chủ sở hữu' : 'Quản lý' }}</span>
+            </div>
+            <p class="muted">
+              {{ user.branchName || 'Tất cả cơ sở' }}
+              @if (user.telegramUsername) {
+                · &#64;{{ user.telegramUsername }}
+              }
+            </p>
+            <button
+              hlmBtn
+              variant="outline"
+              type="button"
+              [disabled]="busyBranch() === user.userId"
+              (click)="removeUser(user)"
+            >
+              Gỡ liên kết
+            </button>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="muted">Chưa có tài khoản nào liên kết Telegram.</p>
+    }
+  </section>
+}

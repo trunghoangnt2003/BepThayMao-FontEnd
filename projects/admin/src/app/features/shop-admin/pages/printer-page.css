@@ -1,0 +1,158 @@
+/* Hallmark · shape: app screen · theme: shadcn neutral (admin) · scope: trang cấu hình máy in phiếu */
+/* Hallmark · critique: hai cột cân đối với thẻ cài đặt viền mảnh và khung giấy in nhiệt thực tế; nút chính duy nhất Lưu cấu hình */
+.branch-picker {
+  display: grid;
+  gap: var(--space-xs);
+  min-width: 14rem;
+}
+.status-banner {
+  margin: 0;
+  padding: var(--space-sm) var(--space-md);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-control);
+  background: var(--color-ok-bg);
+  color: var(--color-success);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.status-banner--error {
+  border-color: var(--color-error);
+  background: var(--color-err-bg);
+  color: var(--color-error);
+}
+.printer-layout {
+  display: grid;
+  gap: var(--space-lg);
+  align-items: start;
+}
+.printer-settings {
+  display: grid;
+  gap: var(--space-md);
+  min-width: 0;
+}
+.bridge-card {
+  display: grid;
+  gap: var(--space-md);
+}
+.bridge-card__head {
+  display: grid;
+  gap: 4px;
+}
+.bridge-card__title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+}
+.bridge-card__head h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  text-wrap: balance;
+}
+.key-box {
+  display: grid;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-control);
+  background: var(--color-warn-bg);
+}
+.key-box__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+.key-box__label {
+  min-width: 5.5rem;
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.key-box__code {
+  flex: 1 1 12rem;
+  min-width: 0;
+  padding: 4px 8px;
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-item);
+  background: var(--color-paper);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+.key-box__hint {
+  margin: 0;
+  color: var(--color-warn);
+  font-size: var(--text-sm);
+}
+.printer-preview {
+  display: grid;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+.printer-preview__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+.printer-preview__head h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  text-wrap: balance;
+}
+.printer-preview .meta {
+  margin: 4px 0 0;
+}
+.preview-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-control);
+  background: var(--color-paper-3);
+  width: fit-content;
+}
+.preview-tab {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-item);
+  background: transparent;
+  color: var(--color-ink-2);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-micro) var(--ease-out),
+    color var(--dur-micro) var(--ease-out);
+}
+.preview-tab:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.preview-tab--active {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-card);
+}
+@media (min-width: 64rem) {
+  .printer-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
+  }
+  .printer-preview {
+    position: sticky;
+    top: calc(56px + var(--space-md));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .preview-tab {
+    transition: none;
+  }
+}

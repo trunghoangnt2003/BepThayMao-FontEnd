@@ -1,0 +1,133 @@
+/* Hallmark · shape: app screen · theme: shadcn neutral (admin) · signature: hàng thẻ chỉ số có đường vùng nhỏ, đơn theo giờ, dòng hoạt động thật của quán · scope: Tổng quan */
+/* Hallmark · critique: thẻ chỉ số không ô icon, số tabular; mỗi biểu đồ một chuỗi, có bảng thay thế; trạng thái luôn kèm chữ */
+:host {
+  display: grid;
+  gap: var(--space-md);
+}
+btm-page-header {
+  margin-bottom: 0;
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+}
+.updated-at {
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+.select {
+  width: auto;
+  max-width: 100%;
+}
+.stats {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: var(--space-md);
+}
+.skel-card {
+  display: grid;
+  gap: 10px;
+  padding: 18px 20px;
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-card);
+}
+.alert-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: 0;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--space-md);
+}
+.card {
+  display: grid;
+  align-content: start;
+  gap: var(--space-md);
+  min-width: 0;
+  padding: 20px;
+}
+.card h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.card-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+.card-h small {
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+.c4 {
+  grid-column: span 4;
+}
+.c5 {
+  grid-column: span 5;
+}
+.c7 {
+  grid-column: span 7;
+}
+.c8 {
+  grid-column: span 8;
+}
+.link {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-ink-2);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--color-rule-2);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.link:hover {
+  color: var(--color-ink);
+  text-decoration-color: currentColor;
+}
+.spark {
+  margin: auto -20px -18px;
+}
+
+@media (max-width: 75rem) {
+  .c4,
+  .c5,
+  .c7,
+  .c8 {
+    grid-column: span 12;
+  }
+}
+@media (min-width: 56.01rem) and (max-width: 75rem) {
+  .c4 {
+    grid-column: span 6;
+  }
+}
+@media (max-width: 47.99rem) {
+  .card {
+    padding: var(--space-md);
+  }
+}

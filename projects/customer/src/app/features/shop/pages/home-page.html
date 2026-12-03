@@ -1,0 +1,348 @@
+@let state = data();
+@if (state.kind === 'error') {
+  <section class="card">
+    <h1 tabindex="-1">Không tải được thực đơn</h1>
+    <p>Kiểm tra kết nối mạng rồi tải lại trang.</p>
+    <a class="btn btn--primary" href="/dat-mon">Tải lại trang</a>
+  </section>
+} @else {
+  <h1 id="lead-h" class="visually-hidden" tabindex="-1">Đặt món</h1>
+
+  @if (banners().length > 0) {
+    <cus-banner-strip [banners]="banners()" (browse)="browse()" />
+  }
+
+  <nav #cats class="cats" aria-label="Nhóm món">
+    @for (group of groups(); track group.value) {
+      <button
+        type="button"
+        class="cat"
+        [attr.data-target]="'g-' + group.value"
+        [class.is-active]="activeId() === 'g-' + group.value"
+        (click)="scrollTo('g-' + group.value)"
+      >
+        {{ group.label }}
+      </button>
+    }
+  </nav>
+
+  <div class="menu-a">
+    <nav class="rail" aria-label="Nhóm món">
+      <h2>Thực đơn</h2>
+      @if (featured().length > 0) {
+        <button
+          type="button"
+          [class.is-active]="activeId() === 'mon-yeu-thich'"
+          (click)="scrollTo('mon-yeu-thich')"
+        >
+          Món được yêu thích<span class="num">{{ featured().length }}</span>
+        </button>
+      }
+      @for (group of visibleGroups(); track group.value) {
+        <button
+          type="button"
+          [class.is-active]="activeId() === 'g-' + group.value"
+          [class.is-empty]="group.dishes.length === 0"
+          (click)="scrollTo('g-' + group.value)"
+        >
+          {{ group.label }}<span class="num">{{ group.dishes.length }}</span>
+        </button>
+      }
+    </nav>
+    <div class="menu-main">
+      @if (!reorderDismissed() && lastOrder().length > 0) {
+        <div class="reorder-bar">
+          <span>Bạn có đơn gần đây ({{ lastOrder().length }} món).</span>
+          <div class="reorder-bar__actions">
+            <button type="button" class="search-bar__clear" (click)="reorderLast()">
+              Đặt lại đơn trước
+            </button>
+            <button
+              type="button"
+              class="reorder-bar__close"
+              aria-label="Đóng gợi ý đặt lại đơn"
+              (click)="dismissReorder()"
+            >
+              ×
+            </button>
+          </div>
+        </div>
+      }
+
+      <div class="search-row" brnDialog aria-labelledby="filter-title" autoFocus="[data-autofocus]">
+        <brn-dialog-overlay class="hlm-dialog-backdrop" />
+        <div class="search-bar">
+          <label class="visually-hidden" for="menu-search">Tìm món trong thực đơn</label>
+          <svg class="search-bar__icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" />
+          </svg>
+          <input
+            id="menu-search"
+            type="search"
+            class="search-bar__input"
+            placeholder="Tìm món ăn (ví dụ: xôi xéo, gà xé…)"
+            [value]="search()"
+            (input)="search.set($any($event.target).value)"
+          />
+          @if (search().trim()) {
+            <button type="button" class="search-bar__clear" (click)="search.set('')">Xóa</button>
+          }
+        </div>
+        <button
+          brnDialogTrigger
+          class="filter-btn"
+          [class.is-active]="activeFilterCount() > 0"
+          [attr.aria-label]="
+            activeFilterCount() > 0
+              ? 'Bộ lọc và sắp xếp, đang bật ' + activeFilterCount()
+              : 'Bộ lọc và sắp xếp'
+          "
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" />
+            <circle cx="16" cy="6" r="2" />
+            <circle cx="10" cy="12" r="2" />
+            <circle cx="18" cy="18" r="2" />
+          </svg>
+          @if (activeFilterCount() > 0) {
+            <span class="filter-btn__badge num" aria-hidden="true">{{ activeFilterCount() }}</span>
+          }
+        </button>
+
+        <ng-template brnDialogContent class="hlm-dialog-pane filter-pane">
+          <div class="filter-sheet">
+            <div class="filter-sheet__head">
+              <h2 id="filter-title" brnDialogTitle>Bộ lọc</h2>
+              <button
+                type="button"
+                class="filter-sheet__close"
+                brnDialogClose
+                aria-label="Đóng bộ lọc"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+              </button>
+            </div>
+
+            <div class="filter-sheet__body">
+              <fieldset class="filter-group">
+                <legend>Sắp xếp</legend>
+                <div class="filter-seg">
+                  @for (opt of sortOptions; track opt.value; let first = $first) {
+                    <label class="filter-seg__item">
+                      <input
+                        type="radio"
+                        name="menu-sort"
+                        [value]="opt.value"
+                        [checked]="sortBy() === opt.value"
+                        [attr.data-autofocus]="first ? '' : null"
+                        (change)="setSort(opt.value)"
+                      />
+                      <span>{{ opt.label }}</span>
+                    </label>
+                  }
+                </div>
+              </fieldset>
+
+              <fieldset class="filter-group">
+                <legend>Lọc món</legend>
+                <label class="filter-switch">
+                  <span>Món tủ<small>Món quán gợi ý, khách gọi nhiều</small></span>
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    [checked]="onlyFeatured()"
+                    (change)="onlyFeatured.set($any($event.target).checked)"
+                  />
+                </label>
+                <label class="filter-switch">
+                  <span>Còn món<small>Ẩn món đang hết ở một cơ sở</small></span>
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    [checked]="onlyInStock()"
+                    (change)="onlyInStock.set($any($event.target).checked)"
+                  />
+                </label>
+                <label class="filter-switch">
+                  <span>Dưới 35.000₫<small>Giá mỗi suất, chưa gồm món ăn kèm</small></span>
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    [checked]="under35k()"
+                    (change)="under35k.set($any($event.target).checked)"
+                  />
+                </label>
+              </fieldset>
+            </div>
+
+            <div class="filter-sheet__foot">
+              <button
+                type="button"
+                class="filter-sheet__reset"
+                [disabled]="activeFilterCount() === 0"
+                (click)="clearFilters()"
+              >
+                Xóa lọc
+              </button>
+              <button type="button" class="btn btn--primary filter-sheet__apply" brnDialogClose>
+                Xem {{ filteredDishCount() }} món
+              </button>
+            </div>
+          </div>
+        </ng-template>
+      </div>
+      @if (featured().length > 0) {
+        <section class="fsec" id="mon-yeu-thich" aria-labelledby="fav-h">
+          <div class="fhead">
+            <svg class="star" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"
+              />
+            </svg>
+            <h2 id="fav-h">Món được yêu thích</h2>
+            <span class="fline" aria-hidden="true"></span>
+          </div>
+          <ul class="fgrid">
+            @for (dish of featured(); track dish.id) {
+              <li>
+                <cus-food-card
+                  [dish]="dish"
+                  [hasAddons]="hasAddons(dish)"
+                  (added)="announce($event)"
+                  (pickAddons)="openAddonPicker($event)"
+                />
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      @for (group of visibleGroups(); track group.value) {
+        <section
+          class="fsec"
+          [id]="'g-' + group.value"
+          [attr.aria-labelledby]="'gh-' + group.value"
+        >
+          <div class="fhead">
+            <h2 [id]="'gh-' + group.value">{{ group.label }}</h2>
+            <span class="fline" aria-hidden="true"></span>
+          </div>
+          @if (group.dishes.length > 0) {
+            <ul class="fgrid">
+              @for (dish of group.dishes; track dish.id) {
+                <li [id]="'m-' + dish.id">
+                  <cus-food-card
+                    [dish]="dish"
+                    [hasAddons]="hasAddons(dish)"
+                    (added)="announce($event)"
+                    (pickAddons)="openAddonPicker($event)"
+                  />
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="fempty">Quán đang cập nhật thực đơn {{ group.lower }}.</p>
+          }
+        </section>
+      } @empty {
+        <div class="fempty search-empty">
+          <p>
+            @if (search().trim()) {
+              Không tìm thấy món phù hợp với "{{ search().trim() }}".
+            } @else {
+              Không có món nào khớp bộ lọc đang chọn.
+            }
+          </p>
+          <button type="button" class="search-bar__clear" (click)="resetFilters()">
+            Xem tất cả món
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+
+  <p class="visually-hidden" role="status">{{ statusText() }}</p>
+  <cus-cart-bar [notice]="warning()" />
+
+  @if (addonPickerDish(); as picked) {
+    <button
+      type="button"
+      class="sheet-scrim"
+      tabindex="-1"
+      aria-label="Đóng chọn món ăn kèm"
+      (click)="closeAddonPicker()"
+    ></button>
+    <div
+      class="addon-sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="addon-sheet-title"
+      (keydown.escape)="closeAddonPicker()"
+    >
+      <div class="addon-sheet__head">
+        <div>
+          <h2 id="addon-sheet-title">{{ picked.name }}</h2>
+          <p class="num">{{ formatVnd(picked.price) }} mỗi suất</p>
+        </div>
+        <button type="button" class="search-bar__clear" (click)="closeAddonPicker()">Đóng</button>
+      </div>
+      <div class="addon-sheet__body">
+        @for (addon of pickerAddons(); track addon.id) {
+          @let qty = addonPickerQty().get(addon.id) ?? 0;
+          <div class="addon-row">
+            <div>
+              <strong>{{ addon.name }}</strong>
+              <span class="num">+{{ formatVnd(addon.price) }}</span>
+            </div>
+            <div class="addon-qty">
+              <button
+                type="button"
+                class="addon-step"
+                [disabled]="qty === 0"
+                [attr.aria-label]="'Bớt ' + addon.name"
+                (click)="setPickerAddonQty(addon.id, qty - 1)"
+              >
+                −
+              </button>
+              <span class="num">{{ qty }}</span>
+              <button
+                type="button"
+                class="addon-step"
+                [attr.aria-label]="'Thêm ' + addon.name"
+                (click)="setPickerAddonQty(addon.id, qty + 1)"
+              >
+                +
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+      <div class="addon-sheet__foot">
+        <div class="addon-qty">
+          <button
+            type="button"
+            class="addon-step"
+            [disabled]="addonPickerServings() <= 1"
+            aria-label="Giảm số suất"
+            (click)="addonPickerServings.set(addonPickerServings() - 1)"
+          >
+            −
+          </button>
+          <span class="num">{{ addonPickerServings() }} suất</span>
+          <button
+            type="button"
+            class="addon-step"
+            aria-label="Tăng số suất"
+            (click)="addonPickerServings.set(addonPickerServings() + 1)"
+          >
+            +
+          </button>
+        </div>
+        <button type="button" class="btn btn--primary" (click)="confirmAddonPicker()">
+          Thêm {{ formatVnd(pickerTotal()) }}
+        </button>
+      </div>
+    </div>
+  }
+}

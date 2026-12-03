@@ -1,0 +1,135 @@
+<div class="head">
+  <div>
+    <h1 tabindex="-1">Vai trò</h1>
+    <p>Mỗi vai trò là một bộ quyền. Tài khoản chỉ làm được việc vai trò của nó cho phép.</p>
+  </div>
+  <button hlmBtn type="button" (click)="open(null)">
+    <adm-line-icon name="plus" />Thêm vai trò
+  </button>
+</div>
+
+<adm-data-list
+  [list]="list"
+  searchLabel="Tìm vai trò hoặc quyền"
+  emptyHeading="Chưa có vai trò"
+  emptyBody="Thêm vai trò để giao quyền cho tài khoản."
+>
+  <table hlmTable [stack]="true">
+    <thead>
+      <tr>
+        <th scope="col">Vai trò</th>
+        <th scope="col">Quyền</th>
+        <th scope="col" class="right">Đang dùng</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (role of list.rows(); track role.id) {
+        <tr [attr.data-state]="isEditing(role) ? 'selected' : null">
+          <th scope="row" data-span="full">
+            @if (role.isProtected) {
+              <span class="strong">{{ role.name }}</span>
+            } @else {
+              <button type="button" class="rowlink" (click)="open(role)">
+                {{ role.name }}
+              </button>
+            }
+          </th>
+          <td data-label="Quyền">
+            @if (role.isProtected) {
+              <span hlmBadge variant="info">Toàn quyền</span>
+            } @else {
+              {{ role.permissions.length }} quyền
+            }
+          </td>
+          <td class="right num" data-label="Đang dùng">{{ role.assignedAccounts }} tài khoản</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</adm-data-list>
+
+@if (editing(); as current) {
+  <div class="hlm-sheet-overlay" aria-hidden="true" (click)="close()"></div>
+  <div
+    class="hlm-sheet"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="role-form-h"
+    cdkTrapFocus
+    [cdkTrapFocusAutoCapture]="true"
+  >
+    <div class="hlm-sheet__header">
+      <div>
+        <h2 id="role-form-h" class="hlm-sheet__title">
+          {{ current === 'new' ? 'Thêm vai trò' : 'Sửa vai trò' }}
+        </h2>
+        <p class="hlm-sheet__desc">
+          Quyền thay đổi tự kèm quyền xem cùng loại. Đổi quyền áp dụng ngay cho mọi tài khoản đang
+          dùng vai trò này.
+        </p>
+      </div>
+      <button hlmBtn variant="ghost" size="icon" type="button" (click)="close()">
+        <adm-line-icon name="close" /><span class="visually-hidden">Đóng</span>
+      </button>
+    </div>
+    <div class="hlm-sheet__body">
+      <form id="role-form" class="form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+        @if (formError()) {
+          <p class="error" role="alert">{{ formError() }}</p>
+        }
+        <div class="field">
+          <label class="field__label" for="r-name">Tên vai trò</label>
+          <input
+            id="r-name"
+            class="field__input"
+            cdkFocusInitial
+            formControlName="name"
+            maxlength="80"
+          />
+        </div>
+        @for (group of groups(); track group.name) {
+          <fieldset class="perm-group">
+            <legend class="field__label perm-group__head">
+              <span>{{ group.name }}</span>
+              <button type="button" class="link" (click)="toggleGroup(group)">
+                {{ isGroupAllSelected(group) ? 'Bỏ chọn nhóm' : 'Chọn tất cả' }}
+              </button>
+            </legend>
+            @for (item of group.items; track item.key) {
+              <label class="check">
+                <input
+                  type="checkbox"
+                  [attr.value]="item.key"
+                  [checked]="selected().includes(item.key)"
+                  (change)="toggle(item.key, $event)"
+                />
+                {{ item.label }}
+                @if (item.sensitive) {
+                  <span hlmBadge variant="warning">Quyền nhạy cảm</span>
+                }
+              </label>
+            }
+          </fieldset>
+        }
+      </form>
+    </div>
+    <div class="hlm-sheet__footer">
+      @if (editingRole()) {
+        <button
+          hlmBtn
+          variant="danger"
+          type="button"
+          class="sheet-delete"
+          [disabled]="saving()"
+          (click)="remove()"
+        >
+          Xóa vai trò
+        </button>
+      }
+      <button hlmBtn variant="outline" type="button" (click)="close()">Hủy</button>
+      <button hlmBtn type="submit" form="role-form" [disabled]="saving()">
+        {{ saving() ? 'Đang lưu…' : current === 'new' ? 'Thêm vai trò' : 'Lưu vai trò' }}
+      </button>
+    </div>
+  </div>
+}

@@ -1,0 +1,218 @@
+/* Hallmark · shape: food ordering (khách) · theme: Đỏ mận (D, theo bản thử Biển Hiệu Phố 2026-11-16) · scope: đầu trang, thanh dưới và khung */
+/* Hallmark · critique: đầu trang đỏ mận dính trên cùng, logo thật, giỏ vàng có huy hiệu; mobile có thanh điều hướng dưới, mọi mục ≥ 44px */
+:host {
+  --shell-red: #7b1725;
+  --shell-red-2: #5e101b;
+  --shell-gold: #d7ad62;
+  --shell-gold-hi: #e6c27e;
+  --shell-on-gold: #392817;
+  --shell-cream: #f9e9d4;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  padding-bottom: var(--bnav-h);
+}
+header {
+  position: sticky;
+  z-index: 50;
+  top: 0;
+  background: var(--shell-red);
+  box-shadow: 0 1px 0 var(--shell-red-2);
+  color: #fff;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--header-h);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: #fff;
+  text-decoration: none;
+}
+.logo {
+  display: block;
+  width: auto;
+  height: 58px;
+  filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff)
+    drop-shadow(0 -2px 0 #fff);
+}
+.name {
+  font-family: 'Noto Serif', Georgia, serif;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.main-nav {
+  display: none;
+  gap: 24px;
+  margin-left: auto;
+  font-weight: 700;
+}
+.main-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #fff;
+  text-decoration: none;
+}
+.main-nav a.active {
+  text-decoration: underline 3px var(--shell-gold);
+  text-underline-offset: 8px;
+}
+.account {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+}
+.account:disabled {
+  opacity: 0.85;
+  cursor: default;
+}
+.account svg,
+.bnav svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.badge {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--shell-gold);
+  color: var(--shell-on-gold);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+}
+.order {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px 0 16px;
+  border-radius: 999px;
+  background: var(--shell-gold);
+  color: var(--shell-on-gold);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.order svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.order-n {
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 11px;
+  background: var(--shell-on-gold);
+  color: var(--shell-gold-hi);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 22px;
+  text-align: center;
+}
+main {
+  flex: 1;
+  width: 100%;
+  padding-block: var(--space-md) var(--space-2xl);
+}
+.bnav {
+  position: fixed;
+  z-index: 55;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 6px max(6px, env(safe-area-inset-right, 0px))
+    calc(6px + env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px));
+  border-top: 1px solid var(--shell-red-2);
+  background: var(--shell-red);
+}
+.bnav a {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 2px;
+  min-height: 48px;
+  color: var(--shell-cream);
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.bnav a.active {
+  color: var(--shell-gold);
+}
+.bnav a.active::after {
+  content: '';
+  width: 22px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--shell-gold);
+}
+.bnav .badge {
+  right: calc(50% - 26px);
+}
+.brand:focus-visible,
+.main-nav a:focus-visible,
+.account:focus-visible,
+.order:focus-visible,
+.bnav a:focus-visible {
+  outline: 2px solid var(--shell-gold-hi);
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  .main-nav a:hover {
+    color: var(--shell-gold);
+  }
+  .order:hover {
+    background: var(--shell-gold-hi);
+  }
+}
+@media (min-width: 56.25rem) {
+  .name {
+    font-size: 17px;
+  }
+  .main-nav {
+    display: flex;
+  }
+  .account {
+    margin-left: 0;
+  }
+  .order {
+    display: inline-flex;
+  }
+  .bnav {
+    display: none;
+  }
+}

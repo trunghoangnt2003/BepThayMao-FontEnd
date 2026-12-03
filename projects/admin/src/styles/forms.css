@@ -1,0 +1,20 @@
+/* Hallmark · shape: app screen · theme: shadcn neutral (admin) · scope: nhóm trường của form admin (.block) */
+/* Hallmark · critique: mỗi nhóm một thẻ viền mảnh, tiêu đề 16px, form không rộng quá --measure-form */
+.block {
+  padding: var(--space-lg);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
+}
+.block > h2,
+.block > legend {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+@media (max-width: 47.99rem) {
+  .block {
+    padding: var(--space-md);
+  }
+}

@@ -1,0 +1,291 @@
+/* Hallmark · shape: màn Đặt món · theme: Đỏ mận (D, theo bản thử Biển Hiệu Phố 2026-11-17) · signature: banner ảnh đỏ mận chữ vàng nghiêng, ô nhóm món có ảnh, lưới thẻ nút + tròn · scope: /dat-mon */
+/* Hallmark · critique: màu qua token --fd-*, giá và ảnh là dữ liệu thật, mọi nút ≥ 44px, focus rõ trên nền sáng */
+:host {
+  display: block;
+  padding-top: 12px;
+}
+
+@media (max-width: 63.999rem) {
+  :host:has(cus-cart-bar .bar) {
+    padding-bottom: 8rem;
+  }
+}
+
+/* Nhóm món: hàng nút chữ, không ảnh, dính dưới header khi cuộn (ui-ux-pro-max: Sticky Navigation, mục tiêu chạm 44px). */
+/* Điện thoại: thấy 3 nhóm, nhóm còn lại trượt ngang; chữ một dòng, tên dài thì chip rộng ra, không bóp nhỏ hay cắt chữ.
+   Padding ngang 6px (bù bằng margin âm) để vòng focus không bị cắt bởi overflow. */
+.cats {
+  --cats-gap: 8px;
+  position: sticky;
+  top: var(--header-h);
+  z-index: 5;
+  display: flex;
+  gap: var(--cats-gap);
+  margin: 8px -6px;
+  padding: 8px 6px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 6px;
+  scrollbar-width: none;
+  background: var(--color-paper);
+}
+
+.cats::-webkit-scrollbar {
+  display: none;
+}
+
+.cat {
+  display: block;
+  min-height: 44px;
+  padding: 0 12px;
+  flex: none;
+  min-width: calc((100% - 2 * var(--cats-gap)) / 3);
+  scroll-snap-align: start;
+  white-space: nowrap;
+  border: 1px solid var(--fd-line-2);
+  border-radius: 999px;
+  background: var(--color-paper-2);
+  color: var(--fd-red);
+  font: 700 14px/42px var(--font-body);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease-out,
+    color 150ms ease-out;
+}
+
+/* Chỉ chip của nhóm đang xem tô đỏ. Hover chỉ cho thiết bị có chuột: trên điện thoại :hover dính lại
+   sau khi chạm, làm hai chip cùng đỏ khi cuộn sang nhóm khác. */
+.cat.is-active {
+  background: var(--fd-red);
+  color: var(--color-paper-2);
+}
+
+@media (hover: hover) {
+  .cat:hover {
+    background: var(--fd-red);
+    color: var(--color-paper-2);
+  }
+}
+
+.rail button.is-active {
+  background: var(--fd-red);
+  color: var(--color-paper-2);
+}
+
+.rail button.is-empty {
+  opacity: 0.45;
+}
+
+.search-empty {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.search-empty p {
+  margin: 0;
+}
+
+/* Thanh nhóm tự cuộn ngang theo nhóm đang xem (home-page.ts); mượt trừ khi người dùng giảm chuyển động. */
+@media (prefers-reduced-motion: no-preference) {
+  .cats {
+    scroll-behavior: smooth;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cat {
+    transition: none;
+  }
+}
+
+.fsec {
+  margin-top: 24px;
+  scroll-margin-top: calc(var(--header-h) + 72px);
+}
+
+.fhead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.fhead h2 {
+  min-width: 0;
+  margin: 0;
+  color: var(--fd-red);
+  font: 700 clamp(20px, 5vw, 30px) / 1.15 var(--font-food-heading);
+  white-space: nowrap;
+}
+
+.star {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: var(--fd-gold);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.fline {
+  flex: 1;
+  min-width: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--fd-gold);
+  opacity: 0.7;
+}
+
+.fgrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fgrid li {
+  scroll-margin-top: calc(var(--header-h) + 72px);
+  display: grid;
+  min-width: 0;
+}
+
+.fempty {
+  margin: 0;
+  padding: 16px;
+  border: 1px dashed var(--fd-line-2);
+  border-radius: 16px;
+  color: var(--fd-ink-2);
+  text-align: center;
+}
+
+.cat:focus-visible {
+  outline: 2px solid var(--fd-red);
+  outline-offset: 3px;
+}
+
+@media (min-width: 47.5rem) {
+  .fgrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
+@media (min-width: 56.25rem) {
+  .cats {
+    --cats-gap: 16px;
+    max-width: 760px;
+    margin-inline: auto;
+  }
+
+  .cat {
+    min-width: 140px;
+    font-size: 16px;
+  }
+}
+
+@media (min-width: 68.75rem) {
+  .fgrid {
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  }
+}
+
+/* Bản A máy tính: danh mục dính bên trái, lưới món 4 cột bên phải; giỏ xem qua nút ở header. Điện thoại giữ bố cục cũ. */
+.rail {
+  display: none;
+}
+
+@media (min-width: 64rem) {
+  .cats {
+    display: none;
+  }
+
+  .menu-a {
+    display: grid;
+    grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+    margin-top: 24px;
+  }
+
+  .menu-main .search-row {
+    margin: 0 0 16px;
+  }
+
+  .menu-main .fsec:first-of-type {
+    margin-top: 0;
+  }
+
+  .rail {
+    position: sticky;
+    top: calc(var(--header-h) + 24px);
+    display: grid;
+    gap: 2px;
+    padding: 12px;
+    border-radius: 20px;
+    background: var(--color-paper-2);
+    box-shadow: var(--fd-shadow);
+  }
+
+  .rail h2 {
+    margin: 0;
+    padding: 6px 10px 10px;
+    color: var(--fd-red);
+    font: 700 18px/1.2 var(--font-food-heading);
+  }
+
+  .rail button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--fd-ink-2);
+    font: 700 15px/1.25 var(--font-body);
+    text-align: left;
+    cursor: pointer;
+    transition:
+      background-color 150ms ease-out,
+      color 150ms ease-out;
+  }
+
+  .rail button:hover {
+    background: var(--fd-tile);
+    color: var(--fd-red);
+  }
+
+  .rail button:focus-visible {
+    outline: 2px solid var(--fd-red);
+    outline-offset: 2px;
+  }
+
+  .rail .num {
+    font-weight: 600;
+    opacity: 0.8;
+  }
+
+  .fgrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  cus-cart-bar {
+    display: none;
+  }
+}
+
+@media (min-width: 64rem) and (prefers-reduced-motion: reduce) {
+  .rail button {
+    transition: none;
+  }
+}

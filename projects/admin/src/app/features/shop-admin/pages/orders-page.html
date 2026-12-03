@@ -1,0 +1,657 @@
+<div class="head">
+  <div>
+    <h1 tabindex="-1">Đơn hàng</h1>
+    <p>Theo dõi thanh toán và đơn hàng của cơ sở.</p>
+  </div>
+  <div class="head__actions">
+    <button
+      hlmBtn
+      variant="outline"
+      type="button"
+      [attr.aria-pressed]="sound.enabled()"
+      (click)="toggleSound()"
+    >
+      {{ sound.enabled() ? 'Tắt âm báo' : 'Bật âm báo' }}
+    </button>
+    <button hlmBtn type="button" [disabled]="busy()" (click)="load()">Tải lại</button>
+  </div>
+</div>
+
+<div class="summary-strip" aria-label="Tóm tắt đơn hàng">
+  <div class="summary-pill">
+    <span class="summary-pill__label">Tổng đơn theo bộ lọc</span>
+    <span class="summary-pill__value">{{ summary().total }}</span>
+  </div>
+  <div class="summary-pill summary-pill--warn">
+    <span class="summary-pill__label">Chờ thanh toán (trang này)</span>
+    <span class="summary-pill__value">{{ summary().pending }}</span>
+  </div>
+  <div class="summary-pill summary-pill--ok">
+    <span class="summary-pill__label">Đang xử lý (trang này)</span>
+    <span class="summary-pill__value">{{ summary().inProgress }}</span>
+  </div>
+  <div class="summary-pill summary-pill--brand">
+    <span class="summary-pill__label">Tiền món (trang này)</span>
+    <span class="summary-pill__value">{{ formatVnd(summary().amount) }}</span>
+  </div>
+</div>
+
+<div class="filterbar">
+  <div hlmToggleGroup class="chips" data-look="underline" aria-label="Lọc nhanh theo ngày">
+    <button
+      hlmToggleItem
+      class="chip"
+      [pressed]="datePreset() === 'all'"
+      [disabled]="busy()"
+      (click)="setDatePreset('all')"
+    >
+      Mọi ngày
+    </button>
+    <button
+      hlmToggleItem
+      class="chip"
+      [pressed]="datePreset() === 'today'"
+      [disabled]="busy()"
+      (click)="setDatePreset('today')"
+    >
+      Hôm nay
+    </button>
+    <button
+      hlmToggleItem
+      class="chip"
+      [pressed]="datePreset() === 'yesterday'"
+      [disabled]="busy()"
+      (click)="setDatePreset('yesterday')"
+    >
+      Hôm qua
+    </button>
+    <button
+      hlmToggleItem
+      class="chip"
+      [pressed]="datePreset() === '7days'"
+      [disabled]="busy()"
+      (click)="setDatePreset('7days')"
+    >
+      7 ngày
+    </button>
+  </div>
+  <div hlmToggleGroup class="chips" data-look="underline" aria-label="Lọc nhanh trạng thái đơn">
+    <button
+      hlmToggleItem
+      class="chip"
+      [pressed]="status === ''"
+      [disabled]="busy()"
+      (click)="setStatusChip('')"
+    >
+      Tất cả
+    </button>
+    @for (item of statuses; track item) {
+      <button
+        hlmToggleItem
+        class="chip"
+        [pressed]="status === item"
+        [disabled]="busy()"
+        (click)="setStatusChip(item)"
+      >
+        {{ labels[item] }}
+        @if (statusCounts()[item]; as count) {
+          ({{ count }})
+        }
+        @if (statusCounts()[item]; as count) {
+          ({{ count }})
+        }
+      </button>
+    }
+  </div>
+</div>
+
+@if (selectedOrders().length > 0) {
+  <div class="hlm-bulk" role="region" aria-label="Thao tác hàng loạt">
+    <span role="status">Đã chọn {{ selectedOrders().length }} đơn</span>
+    <span class="hlm-bulk__actions">
+      <button hlmBtn size="sm" type="button" [disabled]="busy()" (click)="advanceSelected()">
+        {{ busy() ? 'Đang chuyển…' : 'Chuyển bước tiếp' }}
+      </button>
+      <button
+        hlmBtn
+        variant="ghost"
+        size="sm"
+        type="button"
+        class="hlm-bulk__clear"
+        [disabled]="busy()"
+        (click)="clearSelection()"
+      >
+        Bỏ chọn
+      </button>
+    </span>
+  </div>
+}
+@if (bulkError()) {
+  <p class="error" role="alert">{{ bulkError() }}</p>
+}
+
+<adm-data-list
+  [list]="list"
+  searchLabel="Tìm mã đơn, tên hoặc số điện thoại khách"
+  [hasFilters]="true"
+  [active]="active()"
+  emptyHeading="Chưa có đơn nào"
+  emptyBody="Đơn mới sẽ hiện ở đây khi khách đặt hàng."
+>
+  @if (service.isOwner()) {
+    <label filters class="list-filter">
+      Cơ sở
+      <btm-select
+        [value]="list.query.value('branchId')"
+        [disabled]="busy()"
+        (valueChange)="list.query.set({ branchId: $event })"
+      >
+        <btm-option value="">Tất cả cơ sở</btm-option>
+        @for (branch of branches(); track branch.id) {
+          <btm-option [value]="branch.id">{{ branch.name }}</btm-option>
+        }
+      </btm-select>
+    </label>
+  }
+  <label filters class="list-filter">
+    Trạng thái
+    <btm-select
+      [value]="list.query.value('status')"
+      [disabled]="busy()"
+      (valueChange)="list.query.set({ status: $event })"
+    >
+      <btm-option value="">Mọi trạng thái</btm-option>
+      @for (item of statuses; track item) {
+        <btm-option [value]="item">{{ labels[item] }}</btm-option>
+      }
+    </btm-select>
+  </label>
+  <label filters class="list-filter">
+    Thanh toán
+    <btm-select
+      [value]="list.query.value('paymentStatus')"
+      [disabled]="busy()"
+      (valueChange)="list.query.set({ paymentStatus: $event })"
+    >
+      <btm-option value="">Mọi thanh toán</btm-option>
+      <btm-option value="Unpaid">Chưa thanh toán</btm-option>
+      <btm-option value="Paid">Đã thanh toán</btm-option>
+    </btm-select>
+  </label>
+  <label filters class="list-filter">
+    Đặt từ ngày
+    <input
+      type="date"
+      [value]="list.query.value('from')"
+      (change)="list.query.set({ from: $any($event.target).value })"
+    />
+  </label>
+  <label filters class="list-filter">
+    Đến ngày
+    <input
+      type="date"
+      [value]="list.query.value('to')"
+      (change)="list.query.set({ to: $any($event.target).value })"
+    />
+  </label>
+  <table hlmTable [stack]="true" class="orders">
+    <thead>
+      <tr>
+        <th scope="col" class="w-check">
+          @if (selectableOrders().length > 0) {
+            <input
+              type="checkbox"
+              class="hlm-checkbox"
+              aria-label="Chọn tất cả đơn có bước tiếp"
+              [checked]="selectedOrders().length === selectableOrders().length"
+              [indeterminate]="
+                selectedOrders().length > 0 && selectedOrders().length < selectableOrders().length
+              "
+              [disabled]="busy()"
+              (change)="toggleAll()"
+            />
+          }
+        </th>
+        <th scope="col">Đơn</th>
+        @if (service.isOwner() && !branchId) {
+          <th scope="col">Cơ sở</th>
+        }
+        <th scope="col">Khách</th>
+        <th scope="col">Món</th>
+        <th scope="col" class="right">Tiền món</th>
+        <th scope="col">Trạng thái</th>
+        <th scope="col" class="w-act"><span class="visually-hidden">Thao tác</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (order of visibleOrders(); track order.id) {
+        <tr
+          [class.row--alert]="isPinned(order)"
+          [class.row--new]="isFresh(order)"
+          [attr.data-state]="isSelected(order) ? 'selected' : null"
+        >
+          <td class="w-check">
+            @if (nextStep(order)) {
+              <input
+                type="checkbox"
+                class="hlm-checkbox"
+                [attr.aria-label]="'Chọn đơn ' + order.code"
+                [checked]="isSelected(order)"
+                [disabled]="busy()"
+                (change)="toggleSelected(order)"
+              />
+            }
+          </td>
+          <th scope="row" class="orders__main">
+            <button
+              type="button"
+              class="rowlink num"
+              [disabled]="busy()"
+              (click)="selectOrder(order)"
+            >
+              {{ order.code }}
+            </button>
+            <span class="meta num nowrap">{{ formatTime(order.createdAt) }}</span>
+            @if (isFresh(order)) {
+              <span hlmBadge variant="accent" class="pill--new">Mới</span>
+            }
+            @if (isPinned(order)) {
+              <span hlmBadge variant="warning">Chờ nhận quá hạn</span>
+            }
+            @if (order.isNextDay) {
+              <span class="meta">Giao ngày {{ order.deliveryDate }}</span>
+            }
+          </th>
+          @if (service.isOwner() && !branchId) {
+            <td data-label="Cơ sở">{{ order.branchName }}</td>
+          }
+          <td data-label="Khách">
+            {{ order.customerName }}<span class="meta num">{{ order.customerPhone }}</span>
+          </td>
+          <td data-label="Món" data-span="full" class="orders__items">
+            {{ items(order) }}
+          </td>
+          <td class="right num strong" data-label="Tiền món">
+            {{ formatVnd(order.itemsTotal) }}
+          </td>
+          <td data-label="Trạng thái">
+            <span hlmBadge [variant]="statusVariant(order)">{{ labels[order.status] }}</span>
+          </td>
+          <td class="w-act">
+            <button
+              hlmBtn
+              variant="ghost"
+              size="icon"
+              type="button"
+              [disabled]="busy()"
+              [cdkMenuTriggerFor]="rowMenu"
+              [attr.aria-label]="'Thao tác cho đơn ' + order.code"
+            >
+              <adm-line-icon name="more" />
+            </button>
+            <ng-template #rowMenu>
+              <div cdkMenu class="hlm-menu">
+                <button
+                  cdkMenuItem
+                  type="button"
+                  class="hlm-menu__item"
+                  (cdkMenuItemTriggered)="selectOrder(order)"
+                >
+                  Xem chi tiết
+                </button>
+                @if (nextStep(order); as step) {
+                  <button
+                    cdkMenuItem
+                    type="button"
+                    class="hlm-menu__item"
+                    (cdkMenuItemTriggered)="advanceOrder(order)"
+                  >
+                    {{ step.label }}
+                  </button>
+                }
+                @if (canCancel(order)) {
+                  <div class="hlm-menu__sep" role="separator"></div>
+                  <button
+                    cdkMenuItem
+                    type="button"
+                    class="hlm-menu__item hlm-menu__item--danger"
+                    (cdkMenuItemTriggered)="startCancel(order)"
+                  >
+                    Hủy đơn…
+                  </button>
+                }
+              </div>
+            </ng-template>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</adm-data-list>
+
+@if (selected(); as order) {
+  <div class="hlm-sheet-overlay" aria-hidden="true" (click)="closeSheet()"></div>
+  <div
+    class="hlm-sheet"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="order-detail-h"
+    aria-describedby="order-detail-d"
+    cdkTrapFocus
+    [cdkTrapFocusAutoCapture]="true"
+  >
+    <div class="hlm-sheet__header">
+      <div>
+        <h2 id="order-detail-h" class="hlm-sheet__title">Đơn {{ order.code }}</h2>
+        <p id="order-detail-d" class="hlm-sheet__desc">
+          {{ order.branchName }}, đặt lúc {{ formatTime(order.createdAt) }}
+        </p>
+      </div>
+      <button
+        hlmBtn
+        variant="ghost"
+        size="icon"
+        type="button"
+        cdkFocusInitial
+        [disabled]="busy()"
+        (click)="selectOrder(null)"
+      >
+        <adm-line-icon name="close" /><span class="visually-hidden">Đóng</span>
+      </button>
+    </div>
+
+    <div class="hlm-sheet__body">
+      <div class="head__actions">
+        <label class="list-filter">
+          Khổ giấy in
+          <btm-select
+            inputId="receipt-width"
+            [value]="receiptWidth() === 58 ? '58' : '80'"
+            (valueChange)="receiptWidth.set($event === '58' ? 58 : 80)"
+          >
+            <btm-option value="58">58 mm</btm-option>
+            <btm-option value="80">80 mm</btm-option>
+          </btm-select>
+        </label>
+        <button hlmBtn variant="outline" type="button" (click)="printOrder(order, 'customer')">
+          In phiếu khách
+        </button>
+        <button hlmBtn variant="outline" type="button" (click)="printOrder(order, 'kitchen')">
+          In phiếu bếp
+        </button>
+      </div>
+      @if (canProcess()) {
+        <div class="head__actions">
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            [disabled]="busy()"
+            (click)="queueReceipt(order, 'Both')"
+          >
+            Gửi tới máy in cơ sở
+          </button>
+          <p role="status">{{ receiptFeedback() }}</p>
+        </div>
+      }
+      @if (canProcess()) {
+        <div class="form">
+          <label class="field__label" for="order-internal-note">Ghi chú nội bộ</label>
+          <textarea
+            id="order-internal-note"
+            maxlength="500"
+            #staffNote
+            rows="2"
+            [value]="internalNote()"
+            (input)="internalNote.set(staffNote.value)"
+          ></textarea>
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            [disabled]="busy() || internalNote().trim() === (order.internalNote ?? '')"
+            (click)="saveInternalNote(order)"
+          >
+            Lưu ghi chú
+          </button>
+          <p role="status">{{ internalNoteMessage() }}</p>
+        </div>
+      } @else if (order.internalNote) {
+        <p><strong>Ghi chú nội bộ:</strong> {{ order.internalNote }}</p>
+      }
+      <div class="sheet-status">
+        <span hlmBadge [variant]="statusVariant(order)">{{ labels[order.status] }}</span>
+        @if (isPinned(order)) {
+          <span hlmBadge variant="warning">Chờ nhận quá hạn, ưu tiên xử lý</span>
+        }
+      </div>
+      @if (stepIndex(order); as step) {
+        <div>
+          <div
+            class="hlm-steps"
+            role="img"
+            [attr.aria-label]="
+              'Bước ' + step + ' trên ' + flow.length + ': ' + labels[order.status]
+            "
+          >
+            @for (item of flow; track item) {
+              <i [class.on]="$index < step"></i>
+            }
+          </div>
+          <p class="meta hlm-steps__label">Bước {{ step }} trên {{ flow.length }}</p>
+        </div>
+      }
+      <dl class="kv">
+        <div>
+          <dt>Khách</dt>
+          <dd>{{ order.customerName }}</dd>
+        </div>
+        <div>
+          <dt>Điện thoại</dt>
+          <dd class="num">{{ order.customerPhone }}</dd>
+        </div>
+        <div>
+          <dt>Giao tới</dt>
+          <dd>{{ order.deliveryAddress }}</dd>
+        </div>
+        @if (order.isNextDay) {
+          <div>
+            <dt>Ngày giao</dt>
+            <dd class="num">{{ order.deliveryDate }}</dd>
+          </div>
+        }
+        @if (order.note) {
+          <div>
+            <dt>Ghi chú</dt>
+            <dd>{{ order.note }}</dd>
+          </div>
+        }
+      </dl>
+      <ul class="sheet-items">
+        @for (item of order.items; track $index) {
+          <li>
+            <span
+              >{{ item.quantity }} × {{ item.dishName }}
+              @for (addon of item.addons ?? []; track addon.dishId) {
+                <small><br />+ {{ addon.quantity }} × {{ addon.dishName }} mỗi suất</small>
+              }
+            </span>
+            <span class="num">{{ formatVnd(item.lineTotal) }}</span>
+          </li>
+        }
+        <li class="strong">
+          <span>Tiền món</span><span class="num">{{ formatVnd(order.itemsTotal) }}</span>
+        </li>
+      </ul>
+      <p class="meta">Phí ship khách trả riêng khi nhận hàng.</p>
+      @if (order.overpaidAmount) {
+        <p class="meta">Tiền dư cần xử lý: {{ formatVnd(order.overpaidAmount) }}</p>
+      }
+      @if (order.cancelReasonCode) {
+        <p class="meta">
+          Lý do hủy: {{ cancelLabels[order.cancelReasonCode] }}
+          @if (order.cancelReason) {
+            — {{ order.cancelReason }}
+          }
+        </p>
+      }
+      @if (canConfirm(order)) {
+        <div class="form">
+          <label class="field__label" for="payment-note">Ghi chú thanh toán (không bắt buộc)</label>
+          <textarea
+            id="payment-note"
+            class="field__input"
+            maxlength="500"
+            [disabled]="busy()"
+            [(ngModel)]="paymentNote"
+          ></textarea>
+          <button hlmBtn type="button" [disabled]="busy()" (click)="confirmPayment(order)">
+            {{ busy() ? 'Đang xác nhận…' : 'Xác nhận đã thanh toán' }}
+          </button>
+        </div>
+      }
+      @if (paymentError()) {
+        <p class="error" role="alert">{{ paymentError() }}</p>
+      }
+      @if (canCancel(order)) {
+        <div class="form sheet-cancel">
+          <label class="field__label" for="cancel-code">Lý do hủy đơn</label>
+          <btm-select
+            #cancelSelect
+            inputId="cancel-code"
+            [disabled]="busy()"
+            [(ngModel)]="cancelCode"
+          >
+            @for (code of cancelCodes; track code) {
+              <btm-option [value]="code">{{ cancelLabels[code] }}</btm-option>
+            }
+          </btm-select>
+          <label class="field__label" for="cancel-reason"
+            >Ghi chú hủy (bắt buộc nếu chọn Lý do khác)</label
+          >
+          <input
+            id="cancel-reason"
+            class="field__input"
+            type="text"
+            maxlength="200"
+            [disabled]="busy()"
+            [(ngModel)]="cancelReason"
+          />
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            class="sheet-cancel__btn"
+            [disabled]="busy()"
+            (click)="cancelOrder(order)"
+          >
+            Hủy đơn
+          </button>
+        </div>
+      }
+      @if (actionError()) {
+        <p class="error" role="alert">{{ actionError() }}</p>
+      }
+    </div>
+
+    @if (nextStep(order); as step) {
+      <div class="hlm-sheet__footer">
+        <button hlmBtn size="lg" type="button" [disabled]="busy()" (click)="advanceOrder(order)">
+          {{ busy() ? 'Đang cập nhật…' : step.label }}
+        </button>
+      </div>
+    }
+  </div>
+}
+
+<section class="panel ledger hlm-card" aria-labelledby="ledger-h">
+  <div class="ledger__head">
+    <div>
+      <h2 id="ledger-h">Giao dịch thanh toán</h2>
+      <p class="meta">Tiền chuyển khoản đã nhận và kết quả đối chiếu với đơn.</p>
+    </div>
+    <button hlmBtn variant="outline" type="button" (click)="loadPayments()">
+      Tải lại giao dịch
+    </button>
+  </div>
+  @if (ledgerError()) {
+    <p class="error" role="alert">Không tải được giao dịch. Hãy thử tải lại.</p>
+  } @else if (payments().length === 0) {
+    <p class="empty">Chưa có giao dịch ở trang này.</p>
+  } @else {
+    <div hlmTableContainer>
+      <table hlmTable [stack]="true" class="ledger__table">
+        <caption class="visually-hidden">
+          Giao dịch thanh toán
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Đơn / Giao dịch</th>
+            <th scope="col" class="right">Số tiền</th>
+            <th scope="col">Kết quả đối chiếu</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (payment of payments(); track payment.id) {
+            <tr [class.row--alert]="payment.actionRequired">
+              <th scope="row" class="ledger__order" data-span="full">
+                <span class="ledger__code">{{ payment.orderCode || 'Chưa xác định đơn' }}</span>
+                @if (payment.transactionId) {
+                  <span class="meta">Giao dịch {{ payment.transactionId }}</span>
+                }
+                <span class="meta">{{ formatTime(payment.receivedAt) }}</span>
+              </th>
+              <td class="right ledger__amount" data-label="Số tiền">
+                {{ formatVnd(payment.amount) }}
+                @if (payment.overpaidAmount) {
+                  <span class="meta">Dư {{ formatVnd(payment.overpaidAmount) }}</span>
+                }
+              </td>
+              <td data-label="Kết quả">
+                <div class="ledger__result">
+                  <span hlmBadge [variant]="reasonTone(payment.reason)">
+                    {{
+                      payment.reason === 'owner_confirmed'
+                        ? confirmedLabel(payment)
+                        : reasonLabel(payment.reason)
+                    }}
+                  </span>
+                  @if (payment.actionRequired) {
+                    <strong class="ledger__flag">Cần kiểm tra</strong>
+                  }
+                  @if (confirmerLine(payment); as confirmer) {
+                    <span class="meta">{{ confirmer }}</span>
+                  }
+                  @if (paymentHistoryNote(payment); as note) {
+                    <span class="meta">{{ note }}</span>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <nav class="ledger__pager" aria-label="Phân trang giao dịch">
+    <button
+      hlmBtn
+      variant="outline"
+      type="button"
+      [disabled]="ledgerPage() === 1"
+      (click)="loadPayments(ledgerPage() - 1)"
+    >
+      Trang trước
+    </button>
+    <span class="meta" role="status">Trang {{ ledgerPage() }}</span>
+    <button
+      hlmBtn
+      variant="outline"
+      type="button"
+      [disabled]="payments().length < 10"
+      (click)="loadPayments(ledgerPage() + 1)"
+    >
+      Trang sau
+    </button>
+  </nav>
+</section>

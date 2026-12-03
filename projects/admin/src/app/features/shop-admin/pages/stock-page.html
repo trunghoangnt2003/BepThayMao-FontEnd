@@ -1,0 +1,181 @@
+<div class="head">
+  <div>
+    <h1 tabindex="-1">Còn món</h1>
+    <p>Tắt món đã hết. Khách thấy "Hết món" ở cơ sở này và vẫn đặt được ở cơ sở khác.</p>
+  </div>
+  @if (canUpdate()) {
+    <button hlmBtn variant="outline" type="button" (click)="showBulk.set(!showBulk())">
+      {{ showBulk() ? 'Đóng cập nhật hàng loạt' : 'Cập nhật hàng loạt' }}
+    </button>
+  }
+</div>
+
+<div class="summary-strip" aria-label="Tóm tắt tình trạng món">
+  <div class="summary-pill">
+    <span class="summary-pill__label">Tổng món theo bộ lọc</span>
+    <span class="summary-pill__value">{{ summary().total }}</span>
+  </div>
+  <div class="summary-pill summary-pill--ok">
+    <span class="summary-pill__label">Đang bán (trang này)</span>
+    <span class="summary-pill__value">{{ summary().available }}</span>
+  </div>
+  <div class="summary-pill summary-pill--warn">
+    <span class="summary-pill__label">Đang hết (trang này)</span>
+    <span class="summary-pill__value">{{ summary().soldOut }}</span>
+  </div>
+</div>
+
+<div hlmToggleGroup class="chips" data-look="underline" aria-label="Lọc nhanh tình trạng còn món">
+  <button
+    hlmToggleItem
+    class="chip"
+    [pressed]="list.query.value('isAvailable') === ''"
+    (click)="list.query.set({ isAvailable: '' })"
+  >
+    Tất cả
+  </button>
+  <button
+    hlmToggleItem
+    class="chip"
+    [pressed]="list.query.value('isAvailable') === 'true'"
+    (click)="list.query.set({ isAvailable: 'true' })"
+  >
+    Còn món
+  </button>
+  <button
+    hlmToggleItem
+    class="chip"
+    [pressed]="list.query.value('isAvailable') === 'false'"
+    (click)="list.query.set({ isAvailable: 'false' })"
+  >
+    Đang hết
+  </button>
+</div>
+
+@if (canUpdate() && showBulk()) {
+  <fieldset class="form" [disabled]="bulkBusy() || !!busy() || (service.isOwner() && !branchId())">
+    <legend>Cập nhật hàng loạt</legend>
+    <label class="list-filter">
+      Phạm vi
+      <btm-select
+        inputId="bulk-category"
+        [value]="bulkCategory()"
+        (valueChange)="bulkCategory.set($event)"
+      >
+        <btm-option value="">Tất cả món tại cơ sở</btm-option>
+        @for (item of categories(); track item.id) {
+          <btm-option [value]="item.id">{{ item.name }}</btm-option>
+        }
+      </btm-select>
+    </label>
+    <label class="list-filter">
+      Khi tắt món, tự bật lại
+      <btm-select inputId="bulk-schedule" [value]="schedule()" (valueChange)="setSchedule($event)">
+        <btm-option value="None">Không tự bật</btm-option>
+        <btm-option value="NextOpening">Giờ mở cửa kế tiếp</btm-option>
+        <btm-option value="At">Chọn ngày giờ</btm-option>
+      </btm-select>
+    </label>
+    @if (schedule() === 'At') {
+      <label class="list-filter">
+        Ngày giờ bật lại (giờ Việt Nam)
+        <input
+          type="datetime-local"
+          #scheduled
+          [value]="scheduleTime()"
+          (change)="scheduleTime.set(scheduled.value)"
+        />
+      </label>
+    }
+    <div class="head__actions">
+      <button hlmBtn variant="outline" type="button" (click)="updateBulk(true)">Bật món</button>
+      <button hlmBtn type="button" (click)="updateBulk(false)">Tắt món</button>
+    </div>
+    @if (scheduleError()) {
+      <p role="alert">{{ scheduleError() }}</p>
+    }
+  </fieldset>
+}
+<p role="status">{{ message() }}</p>
+
+<adm-data-list
+  [list]="list"
+  searchLabel="Tìm món"
+  [hasFilters]="true"
+  [active]="active()"
+  emptyHeading="Chưa có món nào"
+  emptyBody="Chủ quán thêm món ở mục Thực đơn."
+>
+  @if (service.isOwner()) {
+    <label filters class="list-filter">
+      Cơ sở
+      <btm-select [value]="branchId() ?? ''" (valueChange)="list.query.set({ branchId: $event })">
+        @for (branch of branches(); track branch.id) {
+          <btm-option [value]="branch.id">{{ branch.name }}</btm-option>
+        }
+      </btm-select>
+    </label>
+  }
+  <label filters class="list-filter">
+    Nhóm món
+    <btm-select
+      [value]="list.query.value('categoryId')"
+      (valueChange)="list.query.set({ categoryId: $event })"
+    >
+      <btm-option value="">Tất cả</btm-option>
+      @for (item of categories(); track item.id) {
+        <btm-option [value]="item.id">{{ item.name }}</btm-option>
+      }
+    </btm-select>
+  </label>
+  <label filters class="list-filter">
+    Tình trạng
+    <btm-select
+      [value]="list.query.value('isAvailable')"
+      (valueChange)="list.query.set({ isAvailable: $event })"
+    >
+      <btm-option value="">Tất cả</btm-option>
+      <btm-option value="true">Còn món</btm-option>
+      <btm-option value="false">Hết món</btm-option>
+    </btm-select>
+  </label>
+  <table hlmTable [stack]="true">
+    <thead>
+      <tr>
+        <th scope="col">Món</th>
+        <th scope="col" class="right">Giá</th>
+        <th scope="col">Còn món</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (dish of list.rows(); track dish.dishId) {
+        <tr>
+          <th scope="row" data-span="full">
+            <span class="strong">{{ dish.name }}</span>
+            <span class="meta">{{ dish.categoryInfo?.name ?? categoryLabels[dish.category] }}</span>
+          </th>
+          <td class="right num" data-label="Giá">{{ formatVnd(dish.price) }}</td>
+          <td data-label="Còn món">
+            <button
+              type="button"
+              class="switch"
+              role="switch"
+              [attr.aria-checked]="dish.isAvailable"
+              [attr.aria-label]="dish.name + ' còn món'"
+              [disabled]="!canUpdate() || !!busy() || bulkBusy()"
+              (click)="toggle(dish)"
+            >
+              <span class="track" aria-hidden="true"></span>
+              <span>{{ dish.isAvailable ? 'Còn món' : 'Hết món' }}</span>
+            </button>
+            @if (dish.reenableAt) {
+              <span class="meta"
+                >Tự bật {{ dish.reenableAt | date: 'dd/MM/yyyy HH:mm' : '+0700' }}</span
+              >
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</adm-data-list>

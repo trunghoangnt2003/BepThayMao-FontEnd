@@ -1,0 +1,14 @@
+/* Hallmark · shape: app section · theme: Chanh muối · scope: admin Telegram own-account link */
+/* Hallmark · critique: one primary action per state, token-only */
+:host {
+  display: grid;
+  gap: var(--space-md);
+}
+button {
+  justify-self: start;
+}
+@media (max-width: 40rem) {
+  button {
+    justify-self: stretch;
+  }
+}

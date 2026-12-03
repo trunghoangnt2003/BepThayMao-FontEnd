@@ -1,0 +1,219 @@
+<div class="head">
+  <div>
+    <h1 tabindex="-1">Giới thiệu quán</h1>
+    <p>
+      Banner và đoạn giới thiệu hiện ở trang chủ khách. Không ghi số liệu hay khuyến mãi chưa có
+      thật.
+    </p>
+  </div>
+  <button hlmBtn type="button" (click)="open(null)">Thêm banner</button>
+</div>
+@if (message()) {
+  <p
+    class="status"
+    [class.error]="messageError()"
+    [attr.role]="messageError() ? 'alert' : 'status'"
+  >
+    {{ message() }}
+  </p>
+}
+
+<div class="layout" [class.layout--split]="editing() !== null">
+  <section aria-labelledby="banners-h">
+    <h2 id="banners-h" class="visually-hidden">Banner trang chủ</h2>
+    <adm-data-list
+      [list]="list"
+      searchLabel="Tìm banner"
+      [hasFilters]="true"
+      [active]="active()"
+      emptyHeading="Chưa có banner nào"
+      emptyBody="Thêm banner giới thiệu quán hoặc món quán giới thiệu."
+    >
+      <label filters class="list-filter">
+        Hiển thị
+        <btm-select
+          [value]="list.query.value('isActive')"
+          (valueChange)="list.query.set({ isActive: $event })"
+        >
+          <btm-option value="">Tất cả</btm-option>
+          <btm-option value="true">Đang hiện</btm-option>
+          <btm-option value="false">Đang ẩn</btm-option>
+        </btm-select>
+      </label>
+      <table hlmTable>
+        <thead>
+          <tr>
+            <th scope="col">Thứ tự</th>
+            <th scope="col">Banner</th>
+            <th scope="col">Hiện</th>
+            <th scope="col"><span class="visually-hidden">Thao tác</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (
+            banner of list.rows();
+            track banner.id;
+            let index = $index, first = $first, last = $last
+          ) {
+            <tr
+              [class.dragging]="dragFrom() === index"
+              [class.drop-before]="dragOver() === index && (dragFrom() ?? index) > index"
+              [class.drop-after]="dragOver() === index && (dragFrom() ?? index) < index"
+              (dragover)="dragEnter($event, index)"
+              (drop)="dropAt($event, index)"
+            >
+              <td>
+                <div class="actions">
+                  <span
+                    class="drag-handle"
+                    draggable="true"
+                    aria-hidden="true"
+                    (dragstart)="dragStart($event, index)"
+                    (dragend)="dragEnd()"
+                    title="Kéo để đổi thứ tự"
+                  >
+                    <svg viewBox="0 0 24 24" focusable="false">
+                      <circle cx="9" cy="6" r="1.5" />
+                      <circle cx="15" cy="6" r="1.5" />
+                      <circle cx="9" cy="12" r="1.5" />
+                      <circle cx="15" cy="12" r="1.5" />
+                      <circle cx="9" cy="18" r="1.5" />
+                      <circle cx="15" cy="18" r="1.5" />
+                    </svg>
+                  </span>
+                  <button
+                    hlmBtn
+                    variant="outline"
+                    type="button"
+                    (click)="move(index, -1)"
+                    [disabled]="first"
+                    [attr.aria-label]="'Đưa ' + banner.title + ' lên'"
+                  >
+                    Lên
+                  </button>
+                  <button
+                    hlmBtn
+                    variant="outline"
+                    type="button"
+                    (click)="move(index, 1)"
+                    [disabled]="last"
+                    [attr.aria-label]="'Đưa ' + banner.title + ' xuống'"
+                  >
+                    Xuống
+                  </button>
+                </div>
+              </td>
+              <th scope="row">
+                <button type="button" class="rowlink" (click)="open(banner)">
+                  {{ banner.title }}
+                </button>
+                @if (banner.body) {
+                  <span class="meta">{{ banner.body }}</span>
+                }
+              </th>
+              <td>
+                <button
+                  type="button"
+                  class="switch"
+                  role="switch"
+                  [attr.aria-checked]="banner.isActive"
+                  [attr.aria-label]="'Hiện banner ' + banner.title"
+                  (click)="toggle(banner)"
+                >
+                  <span class="track" aria-hidden="true"></span>
+                  <span>{{ banner.isActive ? 'Hiện' : 'Ẩn' }}</span>
+                </button>
+              </td>
+              <td class="right">
+                <button
+                  hlmBtn
+                  variant="outline"
+                  type="button"
+                  (click)="remove(banner)"
+                  [attr.aria-label]="'Xóa banner ' + banner.title"
+                >
+                  Xóa
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </adm-data-list>
+  </section>
+
+  @if (editing(); as current) {
+    <aside class="detail hlm-card" aria-labelledby="banner-form-h">
+      <div class="detail-head">
+        <h2 id="banner-form-h">{{ current === 'new' ? 'Thêm banner' : 'Sửa banner' }}</h2>
+        <button hlmBtn variant="outline" type="button" (click)="close()">Đóng</button>
+      </div>
+      <form class="form" [formGroup]="bannerForm" (ngSubmit)="saveBanner()" novalidate>
+        @if (formError()) {
+          <p class="error" role="alert">{{ formError() }}</p>
+        }
+        <div class="field">
+          <label class="field__label" for="b-title">Tiêu đề</label>
+          <input
+            id="b-title"
+            class="field__input"
+            formControlName="title"
+            maxlength="40"
+            aria-describedby="b-title-help"
+          />
+          <span class="field__help" id="b-title-help">Tối đa 40 ký tự, hiện chữ lớn.</span>
+        </div>
+        <div class="field">
+          <label class="field__label" for="b-body">Dòng phụ (không bắt buộc)</label>
+          <input id="b-body" class="field__input" formControlName="body" maxlength="80" />
+        </div>
+        <div class="field">
+          <label class="field__label" for="b-dish">Món liên kết (không bắt buộc)</label>
+          <btm-select inputId="b-dish" formControlName="linkDishId">
+            <btm-option value="">Không liên kết</btm-option>
+            @for (dish of dishes(); track dish.id) {
+              <btm-option [value]="dish.id">{{ dish.name }}</btm-option>
+            }
+          </btm-select>
+          <span class="field__help">Banner hiện nút "Đặt món ngay" dẫn tới món này.</span>
+        </div>
+        <adm-image-picker
+          idPrefix="b-img"
+          label="Ảnh banner (không bắt buộc)"
+          [current]="currentImage()"
+          (changed)="imageChoice.set($event)"
+          (busy)="imageBusy.set($event)"
+        />
+        <label class="check"
+          ><input type="checkbox" formControlName="isActive" /> Hiện ở trang chủ</label
+        >
+        <div class="actions">
+          <button hlmBtn type="submit" [disabled]="imageBusy()">Lưu banner</button>
+        </div>
+      </form>
+    </aside>
+  }
+</div>
+
+<section class="detail block" aria-labelledby="about-h">
+  <h2 id="about-h">Đoạn giới thiệu quán</h2>
+  <form class="form" [formGroup]="aboutForm" (ngSubmit)="saveAbout()" novalidate>
+    <div class="field">
+      <label class="field__label" for="a-about">Nội dung</label>
+      <textarea
+        id="a-about"
+        class="field__input"
+        rows="3"
+        maxlength="300"
+        formControlName="about"
+        aria-describedby="a-about-help"
+      ></textarea>
+      <span class="field__help" id="a-about-help"
+        >Tối đa 300 ký tự: nguồn gốc, cách nấu, điều làm quán khác biệt.</span
+      >
+    </div>
+    <div class="actions">
+      <button hlmBtn variant="outline" type="submit">Lưu đoạn giới thiệu</button>
+    </div>
+  </form>
+</section>

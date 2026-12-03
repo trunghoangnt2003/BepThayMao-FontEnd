@@ -1,1 +1,245 @@
-<router-outlet />
+<a class="skip-link" href="#main" (click)="focusMain($event)">Bỏ qua tới nội dung chính</a>
+<ng-template #navList>
+  @for (group of nav(); track group.title) {
+    <div class="nav__group">
+      <p class="nav__title">{{ group.title }}</p>
+      @for (item of group.items; track item.path) {
+        <a
+          class="nav__link"
+          [routerLink]="item.path"
+          routerLinkActive="nav__link--active"
+          ariaCurrentWhenActive="page"
+          [attr.title]="rail() ? item.label : null"
+          ><adm-line-icon [name]="item.icon" /><span class="nav__label">{{ item.label }}</span></a
+        >
+      }
+    </div>
+  }
+</ng-template>
+<div class="app" [class.app--bare]="!staffSession()" [class.app--rail]="rail()">
+  @if (staffSession(); as session) {
+    <aside id="side" class="side" aria-label="Thanh điều hướng quản trị">
+      <span class="brand"
+        ><img
+          class="brand__logo"
+          src="images/logo-bep-thay-mao.webp"
+          alt=""
+          width="44"
+          height="33"
+        /><span class="brand__text"
+          ><b class="brand__name">Bếp Thầy Mao</b><small>{{ roleLabel(session.role) }}</small></span
+        ></span
+      >
+      <nav class="nav" aria-label="Điều hướng chính">
+        <ng-container [ngTemplateOutlet]="navList" />
+      </nav>
+      @defer (on idle) {
+        <adm-account-menu
+          [identifier]="session.identifier"
+          [role]="roleLabel(session.role)"
+          (logout)="logout()"
+        />
+      } @placeholder {
+        <span class="account" aria-hidden="true">
+          <span class="account__avatar">{{ session.identifier.charAt(0).toUpperCase() }}</span>
+        </span>
+      }
+    </aside>
+  }
+  <div class="column" [attr.inert]="sheetOpen() ? '' : null">
+    @if (staffSession(); as session) {
+      <header class="top">
+        <button
+          #sheetButton
+          class="iconbtn top__menu"
+          type="button"
+          aria-label="Mở điều hướng"
+          aria-controls="sheet"
+          [attr.aria-expanded]="sheetOpen()"
+          (click)="openSheet()"
+        >
+          <adm-line-icon name="burger" />
+        </button>
+        <button
+          class="iconbtn top__rail"
+          type="button"
+          aria-controls="side"
+          [attr.aria-expanded]="!rail()"
+          [attr.aria-label]="rail() ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'"
+          (click)="toggleRail()"
+        >
+          <adm-line-icon name="sidebar" />
+        </button>
+        <span class="top__sep" aria-hidden="true"></span>
+        <nav class="crumbs" aria-label="Đường dẫn">
+          <span class="crumbs__root">{{ roleLabel(session.role) }}</span>
+          @if (current(); as page) {
+            <span aria-hidden="true">/</span>
+            <span class="crumbs__page" aria-current="page">{{ page.label }}</span>
+          }
+        </nav>
+        <div class="top__right">
+          <button
+            class="palette-trigger"
+            type="button"
+            aria-label="Đi nhanh tới màn hình khác (Ctrl+K)"
+            (click)="openPalette()"
+          >
+            <span>Đi nhanh…</span>
+            <kbd>Ctrl+K</kbd>
+          </button>
+          @if (store.branches().length > 1) {
+            <!-- Bộ chọn kéo CDK overlay/listbox: nạp chậm như chuông thông báo. -->
+            @defer (on idle) {
+              <btm-select
+                class="top__branch"
+                ariaLabel="Cơ sở đang làm việc"
+                [value]="store.branchId() ?? ''"
+                (valueChange)="switchBranch($event)"
+              >
+                @for (branch of store.branches(); track branch.id) {
+                  <btm-option [value]="branch.id">{{ branch.name }}</btm-option>
+                }
+              </btm-select>
+            }
+          }
+          <button
+            class="iconbtn theme-toggle"
+            type="button"
+            [attr.aria-label]="
+              theme.dark() ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'
+            "
+            [attr.aria-pressed]="theme.dark()"
+            (click)="theme.toggle()"
+          >
+            <adm-line-icon [name]="theme.dark() ? 'sun' : 'moon'" />
+          </button>
+          @if (canReadOrders()) {
+            <button
+              class="iconbtn"
+              type="button"
+              aria-label="Âm báo đơn hàng"
+              [attr.aria-pressed]="orderSound.enabled()"
+              (click)="toggleOrderSound()"
+            >
+              <adm-line-icon name="volume" />
+            </button>
+          }
+          @if (canReceiveOrderAlerts()) {
+            <span class="sr-only" role="status">{{ desktopAlertStatus() }}</span>
+          }
+          <!-- Chuông kéo theo popover và overlay của CDK: nạp chậm để giữ bundle khởi tạo trong ngân sách. -->
+          @defer (on idle) {
+            <adm-alerts-bell
+              [deviceAlertsAvailable]="canReceiveOrderAlerts()"
+              [deviceAlerts]="desktopAlerts()"
+              (deviceAlertsToggle)="toggleDesktopAlerts()"
+            />
+          } @placeholder {
+            <span class="iconbtn" aria-hidden="true"></span>
+          }
+        </div>
+      </header>
+    }
+    <main id="main" class="main" [class.main--bare]="!staffSession()" tabindex="-1">
+      <router-outlet />
+    </main>
+  </div>
+  @if (staffSession() && sheetOpen()) {
+    <button
+      class="sheet-scrim"
+      type="button"
+      tabindex="-1"
+      aria-label="Đóng điều hướng"
+      (click)="closeSheet()"
+    ></button>
+    <div
+      id="sheet"
+      class="sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Điều hướng"
+      cdkTrapFocus
+      [cdkTrapFocusAutoCapture]="true"
+    >
+      <div class="sheet__head">
+        <span class="brand"
+          ><img
+            class="brand__logo"
+            src="images/logo-bep-thay-mao.webp"
+            alt=""
+            width="44"
+            height="33"
+          /><b class="brand__name">Bếp Thầy Mao</b></span
+        >
+        <button class="iconbtn" type="button" aria-label="Đóng điều hướng" (click)="closeSheet()">
+          <adm-line-icon name="close" />
+        </button>
+      </div>
+      <nav class="nav" aria-label="Điều hướng chính">
+        <ng-container [ngTemplateOutlet]="navList" />
+      </nav>
+      <a class="nav__link" routerLink="/account/password" (click)="closeSheet()">
+        <adm-line-icon name="lock" /><span class="nav__label">Đổi mật khẩu</span>
+      </a>
+      <button class="nav__link sheet__logout" type="button" (click)="logout()">
+        <adm-line-icon name="logout" /><span class="nav__label">Đăng xuất</span>
+      </button>
+    </div>
+  }
+  @if (staffSession() && paletteOpen()) {
+    <button
+      class="sheet-scrim"
+      type="button"
+      tabindex="-1"
+      aria-label="Đóng bảng đi nhanh"
+      (click)="paletteOpen.set(false)"
+    ></button>
+    <div
+      class="palette"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Đi nhanh tới màn hình"
+      cdkTrapFocus
+      [cdkTrapFocusAutoCapture]="true"
+    >
+      <div class="palette__head">
+        <label class="visually-hidden" for="palette-q">Tìm màn hình</label>
+        <input
+          id="palette-q"
+          class="palette__input"
+          type="search"
+          cdkFocusInitial
+          placeholder="Gõ tên màn hình (Đơn hàng, Bếp, Thực đơn…)"
+          [value]="paletteQuery()"
+          (input)="onPaletteInput($any($event.target).value)"
+          (keydown)="onPaletteKey($event)"
+        />
+        <button class="iconbtn" type="button" aria-label="Đóng" (click)="paletteOpen.set(false)">
+          <adm-line-icon name="close" />
+        </button>
+      </div>
+      <div class="palette__list" role="menu">
+        @for (item of filteredNav(); track item.path; let i = $index) {
+          <button
+            type="button"
+            role="menuitem"
+            class="palette__item"
+            [class.palette__item--active]="i === paletteIndex()"
+            (mouseenter)="paletteIndex.set(i)"
+            (click)="goPalette(item.path)"
+          >
+            <adm-line-icon [name]="item.icon" />
+            <span>{{ item.label }}</span>
+          </button>
+        } @empty {
+          <p class="palette__empty">Không có màn hình phù hợp.</p>
+        }
+      </div>
+    </div>
+  }
+</div>
+<!-- Toaster nạp chậm: import từ @bepthaymao/ui kéo cả dialog/overlay của CDK vào bundle khởi tạo. -->
+@defer (on idle) {
+  <hlm-toaster />
+}

@@ -1,0 +1,306 @@
+@if (cart.count() === 0 && !submitting()) {
+  <section class="card empty">
+    <h1 tabindex="-1">Giỏ hàng đang trống</h1>
+    @if (cart.missingCount() > 0) {
+      <p role="status">
+        Có {{ cart.missingCount() }} món trong giỏ không còn trong thực đơn và đã được bỏ ra.
+      </p>
+    }
+    <p>Chọn món từ thực đơn để bắt đầu đặt hàng.</p>
+    <a class="btn btn--primary" routerLink="/dat-mon">Xem thực đơn</a>
+  </section>
+} @else if (!enhanced()) {
+  <cus-checkout-nojs-form
+    [lines]="cart.lines()"
+    [total]="cart.total()"
+    [options]="serverOptions"
+    [missingCount]="cart.missingCount()"
+    [idempotencyKey]="idempotencyKey"
+    [context]="failure"
+    [cartNotice]="cartNotice"
+  />
+} @else {
+  <cus-step-progress
+    [labels]="stepLabels"
+    [current]="step()"
+    [reached]="reached()"
+    (pick)="goTo($any($event))"
+  />
+  <div class="head">
+    <span class="kicker num">Bước {{ step() + 1 }} trên 4</span>
+    <h1 #heading tabindex="-1">{{ steps[step()].title }}</h1>
+    <p>{{ steps[step()].hint }}</p>
+  </div>
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="col">
+      @if (serverError(); as message) {
+        <div class="summary" #summary tabindex="-1" role="alert">
+          <p>{{ message }}</p>
+        </div>
+      }
+
+      @switch (step()) {
+        @case (0) {
+          <section class="card step" aria-label="Món đã chọn">
+            <div class="cart-tools">
+              <span class="meta num">{{ cart.count() }} món</span>
+              <button type="button" class="clear-all" (click)="clearCart()">Xóa tất cả</button>
+            </div>
+            <cus-checkout-lines [dishes]="loadedMenu()" />
+            <div class="total">
+              <span>Tiền món</span><span class="num">{{ formatVnd(cart.total()) }}</span>
+            </div>
+            <p class="note">Phí ship trả riêng khi nhận hàng.</p>
+          </section>
+          @if (suggestions().length > 0) {
+            <cus-checkout-upsell [dishes]="suggestions()" />
+          }
+        }
+        @case (1) {
+          <section class="card step" aria-label="Người nhận">
+            <div class="field">
+              <label class="field__label" for="f-name">Họ và tên</label>
+              <input
+                id="f-name"
+                class="field__input"
+                formControlName="name"
+                autocomplete="name"
+                maxlength="120"
+                [attr.aria-invalid]="errorOf('f-name') ? 'true' : null"
+                [attr.aria-describedby]="errorOf('f-name') ? 'f-name-error' : null"
+              />
+              @if (errorOf('f-name'); as error) {
+                <span class="field__error" id="f-name-error" role="alert">{{ error }}</span>
+              }
+            </div>
+            <div class="field">
+              <label class="field__label" for="f-phone">Số điện thoại</label>
+              <input
+                id="f-phone"
+                class="field__input"
+                type="tel"
+                inputmode="tel"
+                formControlName="phone"
+                autocomplete="tel-national"
+                [attr.aria-invalid]="errorOf('f-phone') ? 'true' : null"
+                [attr.aria-describedby]="errorOf('f-phone') ? 'f-phone-error' : null"
+              />
+              @if (errorOf('f-phone'); as error) {
+                <span class="field__error" id="f-phone-error" role="alert">{{ error }}</span>
+              }
+            </div>
+            <div class="field">
+              <label class="field__label" for="f-address">Địa chỉ giao hàng</label>
+              <textarea
+                id="f-address"
+                class="field__input"
+                rows="2"
+                formControlName="address"
+                autocomplete="street-address"
+                maxlength="300"
+                [attr.aria-invalid]="errorOf('f-address') ? 'true' : null"
+                [attr.aria-describedby]="
+                  errorOf('f-address') ? 'f-address-error f-address-help' : 'f-address-help'
+                "
+              ></textarea>
+              @if (addressSuggestions().length > 0) {
+                <div class="addr-chips" aria-label="Địa chỉ đã đặt gần đây">
+                  @for (addr of addressSuggestions(); track addr) {
+                    <span class="addr-chip-wrap">
+                      <button type="button" class="addr-chip" (click)="pickAddress(addr)">
+                        {{ addr }}
+                      </button>
+                      <button
+                        type="button"
+                        class="addr-chip__del"
+                        [attr.aria-label]="'Xóa địa chỉ ' + addr"
+                        (click)="removeAddress(addr)"
+                      >
+                        ×
+                      </button>
+                    </span>
+                  }
+                </div>
+              }
+              @if (errorOf('f-address'); as error) {
+                <span class="field__error" id="f-address-error" role="alert">{{ error }}</span>
+              }
+              <span class="field__help" id="f-address-help"
+                >Số nhà, đường, phường để cơ sở giao đúng chỗ.</span
+              >
+            </div>
+            <div class="field">
+              <label class="field__label" for="f-note">Ghi chú cho bếp (không bắt buộc)</label>
+              <input
+                id="f-note"
+                class="field__input"
+                formControlName="note"
+                maxlength="500"
+                aria-describedby="f-note-help"
+              />
+              <span class="field__help" id="f-note-help">Ví dụ: ít hành, gọi trước khi tới.</span>
+            </div>
+            @if (hasSavedRecipient()) {
+              <div>
+                <button type="button" class="btn" (click)="clearSavedRecipient()">
+                  Xóa thông tin đã lưu
+                </button>
+              </div>
+            }
+          </section>
+        }
+        @case (2) {
+          <section class="card step" aria-label="Chọn cơ sở">
+            <cus-delivery-map [position]="location()" (picked)="location.set($event)" />
+            <button
+              type="button"
+              class="btn locate"
+              (click)="locate()"
+              [disabled]="locating() === 'busy'"
+            >
+              {{
+                locating() === 'busy'
+                  ? 'Đang lấy vị trí…'
+                  : 'Dùng vị trí hiện tại để gợi ý cơ sở gần nhất'
+              }}
+            </button>
+            <p class="note" role="status">
+              @switch (locating()) {
+                @case ('done') {
+                  Đã sắp cơ sở theo khoảng cách và chọn cơ sở gần nhất. Bạn vẫn đổi được.
+                }
+                @case ('denied') {
+                  Không lấy được vị trí. Bạn chọn cơ sở trong danh sách bên dưới.
+                }
+              }
+            </p>
+            @if (optionsError()) {
+              <p>Không tải được danh sách cơ sở. Kiểm tra mạng rồi tải lại trang.</p>
+            } @else if (options() === null) {
+              <cus-kitchen-loader size="sm" label="Đang tìm cơ sở gần bạn…" />
+            } @else {
+              <fieldset class="branches">
+                <legend class="visually-hidden">Cơ sở nhận đơn</legend>
+                @for (option of options(); track option.branchId; let first = $first) {
+                  <label class="branch" [class.branch--off]="!option.acceptsOrders">
+                    <input
+                      type="radio"
+                      formControlName="branchId"
+                      [value]="option.branchId"
+                      [attr.disabled]="option.acceptsOrders ? null : ''"
+                      [id]="first ? 'branch-first' : 'branch-' + option.branchId"
+                    />
+                    <span class="branch-text">
+                      <span class="branch-top">
+                        <strong>{{ option.name }}</strong>
+                        @if (option.isSuggested) {
+                          <span class="tag">Gần nhất</span>
+                        } @else if (!option.isOpenNow && option.acceptsOrders) {
+                          <span class="tag tag--next">Hôm sau</span>
+                        }
+                      </span>
+                      <span class="meta">{{ option.address }}</span>
+                      <span class="meta num">
+                        @if (option.distanceKm !== null && option.distanceKm !== undefined) {
+                          {{ option.distanceKm }} km ·
+                        }
+                        @if (!option.acceptsOrders) {
+                          Tạm chưa nhận đơn
+                        } @else if (option.isOpenNow) {
+                          Đang nhận đơn, {{ option.openTime }} đến {{ option.closeTime }}
+                        } @else {
+                          Ngoài giờ ({{ option.openTime }} đến {{ option.closeTime }}), giao ngày
+                          hôm sau
+                        }
+                      </span>
+                      @if (option.unavailableDishIds.length > 0) {
+                        <span class="meta warn"
+                          >Đang hết {{ option.unavailableDishIds.length }} món trong giỏ</span
+                        >
+                      }
+                    </span>
+                  </label>
+                }
+              </fieldset>
+              @if (errorOf('branch-first'); as error) {
+                <p class="field__error" id="branch-error" role="alert">{{ error }}</p>
+              }
+            }
+            @if (selected(); as option) {
+              @if (missingNames().length > 0) {
+                <div class="notice" role="status">
+                  <p>
+                    {{ option.name }} đang hết {{ missingNames().join(', ') }}. Bỏ món đó hoặc chọn
+                    cơ sở khác.
+                  </p>
+                  <button type="button" class="btn" id="drop-missing" (click)="dropMissing()">
+                    Bỏ món đang hết
+                  </button>
+                  @if (errorOf('drop-missing'); as error) {
+                    <p class="field__error" role="alert">{{ error }}</p>
+                  }
+                </div>
+              }
+              @if (!option.isOpenNow && option.acceptsOrders) {
+                <div class="notice">
+                  <p>
+                    {{ option.name }} đang ngoài giờ nhận đơn ({{ option.openTime }} đến
+                    {{ option.closeTime }}). Đơn này sẽ được giao vào ngày hôm sau.
+                  </p>
+                  <label class="check">
+                    <input
+                      type="checkbox"
+                      id="f-ack"
+                      formControlName="acknowledged"
+                      [attr.aria-invalid]="errorOf('f-ack') ? 'true' : null"
+                      [attr.aria-describedby]="errorOf('f-ack') ? 'f-ack-error' : null"
+                    />
+                    Tôi đồng ý nhận đơn vào ngày hôm sau
+                  </label>
+                  @if (errorOf('f-ack'); as error) {
+                    <p class="field__error" id="f-ack-error" role="alert">{{ error }}</p>
+                  }
+                </div>
+              }
+            }
+          </section>
+        }
+        @default {
+          @let value = form.getRawValue();
+          <section class="card step" aria-label="Xem lại đơn">
+            <cus-checkout-review
+              [recipient]="value"
+              [branchName]="selected()?.name"
+              [nextDay]="selected()?.isOpenNow === false"
+              (edit)="goTo($event)"
+            />
+            <div class="sum">
+              <div>
+                <span>Tiền món</span><span class="num">{{ formatVnd(cart.total()) }}</span>
+              </div>
+              <div><span>Phí ship</span><span>Trả khi nhận</span></div>
+              <div class="grand">
+                <span>Thanh toán QR</span><span class="num">{{ formatVnd(cart.total()) }}</span>
+              </div>
+            </div>
+          </section>
+        }
+      }
+    </div>
+    <cus-checkout-summary>
+      <div class="stepbar">
+        <button type="button" class="btn btn--soft" (click)="back()">
+          {{ step() === 0 ? 'Thêm món' : 'Quay lại' }}
+        </button>
+        <button type="submit" class="btn btn--primary" [disabled]="submitting()">
+          @if (step() < 3) {
+            Tiếp tục
+          } @else {
+            {{ submitting() ? 'Đang gửi đơn…' : 'Đặt đơn và lấy mã QR' }}
+          }
+        </button>
+      </div>
+    </cus-checkout-summary>
+  </form>
+}

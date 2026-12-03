@@ -1,0 +1,63 @@
+<brn-popover align="end" sideOffset="8">
+  <button brnPopoverTrigger class="iconbtn bell" [attr.aria-label]="label()" [attr.title]="label()">
+    <adm-line-icon name="bell" />
+    @if (alerts.error()) {
+      <span class="bell__badge" aria-hidden="true">!</span>
+    } @else if (alerts.unreadCount() > 0) {
+      <span class="bell__badge num" aria-hidden="true">{{ alerts.unreadCount() }}</span>
+    }
+  </button>
+  <section *brnPopoverContent class="panel" role="dialog" aria-labelledby="alerts-h">
+    <div class="panel__bar">
+      <h2 id="alerts-h" class="panel__title">Cảnh báo vận hành</h2>
+      <button
+        hlmBtn
+        variant="outline"
+        type="button"
+        class="panel__action"
+        [disabled]="alerts.unreadCount() === 0"
+        (click)="alerts.markAllRead()"
+      >
+        Đã đọc tất cả
+      </button>
+    </div>
+    <!-- Bật/tắt thông báo hệ điều hành cho đơn mới; trạng thái và quyền trình duyệt do app giữ. -->
+    @if (deviceAlertsAvailable()) {
+      <div class="device">
+        <span aria-hidden="true">Thông báo đơn hàng trên thiết bị</span>
+        <button
+          type="button"
+          role="switch"
+          class="switch"
+          aria-label="Thông báo đơn hàng trên thiết bị"
+          [attr.aria-checked]="deviceAlerts()"
+          (click)="deviceAlertsToggle.emit()"
+        >
+          <span class="switch__knob"></span>
+        </button>
+      </div>
+    }
+    @if (alerts.error()) {
+      <div class="panel__note">
+        <p class="panel__error" role="alert">Không tải được cảnh báo.</p>
+        <button hlmBtn variant="outline" type="button" (click)="alerts.load()">Thử lại</button>
+      </div>
+    } @else if (alerts.visible().length === 0) {
+      <p class="panel__note panel__note--muted">Chưa có cảnh báo nào.</p>
+    } @else {
+      <ul class="list">
+        @for (note of alerts.visible(); track note.id) {
+          <li class="list__item" [class.list__item--unread]="alerts.isUnread(note)">
+            <span>
+              @if (alerts.isUnread(note)) {
+                <span class="visually-hidden">Chưa đọc: </span>
+              }
+              {{ text(note) }}
+            </span>
+            <span class="meta num">{{ formatTime(note.createdAt) }}</span>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+</brn-popover>

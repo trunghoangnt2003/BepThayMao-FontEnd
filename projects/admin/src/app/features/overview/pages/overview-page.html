@@ -1,0 +1,188 @@
+<btm-page-header
+  heading="Tổng quan"
+  [description]="
+    'Hôm nay, ' + (admin.isOwner() ? scope() || 'tất cả cơ sở' : 'cơ sở của bạn') + ', giờ Việt Nam'
+  "
+>
+  <div actions class="tools">
+    @if (lastUpdatedAt()) {
+      <small class="updated-at">Cập nhật lúc {{ lastUpdatedAt() }}</small>
+    }
+    @if (admin.isOwner()) {
+      <label class="visually-hidden" for="ov-branch">Cơ sở</label>
+      <btm-select inputId="ov-branch" [value]="branchId()" (valueChange)="selectBranch($event)">
+        <btm-option value="">Tất cả cơ sở</btm-option>
+        @for (branch of branches(); track branch.id) {
+          <btm-option [value]="branch.id">{{ branch.name }}</btm-option>
+        }
+      </btm-select>
+    }
+    <button
+      hlmBtn
+      variant="outline"
+      type="button"
+      [attr.aria-pressed]="autoRefresh()"
+      (click)="toggleAutoRefresh()"
+    >
+      {{ autoRefresh() ? 'Tự làm mới: Bật' : 'Tự làm mới: Tắt' }}
+    </button>
+    @if (data()) {
+      <button hlmBtn variant="outline" type="button" (click)="exportReport()">Xuất báo cáo</button>
+    }
+    <button hlmBtn variant="outline" type="button" (click)="load()">Tải lại</button>
+  </div>
+</btm-page-header>
+
+@switch (state()) {
+  @case ('loading') {
+    @if (!data()) {
+      <p class="visually-hidden" role="status">Đang tải tổng quan…</p>
+      <div class="stats" aria-hidden="true">
+        @for (slot of [1, 2, 3, 4]; track slot) {
+          <div class="skel-card">
+            <btm-skeleton width="45%" height="14px" />
+            <btm-skeleton width="65%" height="28px" />
+            <btm-skeleton width="80%" height="12px" />
+          </div>
+        }
+      </div>
+      <btm-skeleton height="260px" />
+    }
+  }
+  @case ('error') {
+    <btm-alert heading="Không tải được tổng quan">
+      <p class="alert-row">
+        Kiểm tra mạng rồi thử lại.
+        <button hlmBtn variant="outline" size="sm" type="button" (click)="load()">Thử lại</button>
+      </p>
+    </btm-alert>
+  }
+}
+
+@if (data(); as data) {
+  <div class="grid" [attr.aria-busy]="state() === 'loading'">
+    <section class="stats" aria-label="Chỉ số hôm nay">
+      <btm-stat-card
+        btmSpotlight
+        label="Đơn hôm nay"
+        [value]="'' + data.ordersToday"
+        [hint]="orderHint()"
+      >
+        <adm-sparkline class="spark" [values]="orderTrend()" />
+      </btm-stat-card>
+      <btm-stat-card
+        btmSpotlight
+        label="Tiền món đã thanh toán"
+        [value]="formatVnd(data.paidAmountToday)"
+        [hint]="paidHint()"
+      >
+        <adm-sparkline class="spark" [values]="paidTrend()" />
+      </btm-stat-card>
+      <btm-stat-card
+        btmSpotlight
+        label="Đơn chờ thanh toán"
+        [value]="'' + data.pendingPayment"
+        hint="Đơn hôm nay khách chưa chuyển khoản"
+      >
+        <a class="link" [routerLink]="base + '/orders'" [queryParams]="{ status: 'PendingPayment' }"
+          >Xem đơn chờ thanh toán</a
+        >
+      </btm-stat-card>
+      <btm-stat-card
+        btmSpotlight
+        label="Món đang hết"
+        [value]="'' + data.soldOut.length"
+        [hint]="soldOutNote(data)"
+      >
+        <a class="link" [routerLink]="base + '/stock'">Mở Còn món</a>
+      </btm-stat-card>
+    </section>
+
+    <section hlmCard class="card c8" aria-labelledby="h-hours">
+      <div class="card-h">
+        <div>
+          <h2 id="h-hours">Đơn theo giờ</h2>
+          <small>Hôm nay, theo giờ đặt</small>
+        </div>
+        <button class="link" type="button" (click)="hoursAsTable.set(!hoursAsTable())">
+          {{ hoursAsTable() ? 'Xem biểu đồ' : 'Xem dạng bảng' }}
+        </button>
+      </div>
+      <adm-trend-chart
+        [points]="hours()"
+        kind="area"
+        unit="count"
+        label="Đơn theo giờ hôm nay"
+        [asTable]="hoursAsTable()"
+        [format]="formatOrders"
+      />
+    </section>
+
+    <section hlmCard class="card c4" aria-labelledby="h-activity">
+      <div class="card-h">
+        <h2 id="h-activity">Hoạt động hôm nay</h2>
+        <small>Mới nhất trước</small>
+      </div>
+      <adm-activity-timeline [items]="data.activity" />
+    </section>
+
+    <section hlmCard class="card c4" aria-labelledby="h-ring">
+      <div class="card-h">
+        <h2 id="h-ring">Đơn đã thanh toán</h2>
+        <small>Hôm nay</small>
+      </div>
+      <adm-paid-ring [paid]="data.paidOrdersToday" [total]="data.ordersToday" />
+    </section>
+
+    <section hlmCard class="card c4" aria-labelledby="h-top">
+      <div class="card-h">
+        <h2 id="h-top">Món đặt nhiều</h2>
+        <small>Hôm nay, số phần</small>
+      </div>
+      <adm-top-dishes [dishes]="data.topDishes" />
+    </section>
+
+    <section hlmCard class="card c4" aria-labelledby="h-branches">
+      <div class="card-h">
+        <h2 id="h-branches">Cơ sở</h2>
+        @if (admin.isOwner()) {
+          <a class="link" routerLink="/owner/branches">Quản lý cơ sở</a>
+        }
+      </div>
+      <adm-branch-list [branches]="data.branches" />
+    </section>
+
+    <section hlmCard class="card c7" aria-labelledby="h-week">
+      <div class="card-h">
+        <div>
+          <h2 id="h-week">Tiền món {{ daysWindow() }} ngày</h2>
+          <small>Đơn đã thanh toán, cột đậm là hôm nay</small>
+        </div>
+        <div class="card-actions">
+          <button class="link" type="button" (click)="setDays(daysWindow() === 7 ? 30 : 7)">
+            {{ daysWindow() === 7 ? 'Xem 30 ngày' : 'Xem 7 ngày' }}
+          </button>
+          <button class="link" type="button" (click)="weekAsTable.set(!weekAsTable())">
+            {{ weekAsTable() ? 'Xem biểu đồ' : 'Xem dạng bảng' }}
+          </button>
+        </div>
+      </div>
+      <adm-trend-chart
+        [points]="week()"
+        kind="bar"
+        unit="money"
+        label="Tiền món đã thanh toán 7 ngày"
+        [asTable]="weekAsTable()"
+        [format]="formatVnd"
+      />
+    </section>
+
+    <section hlmCard class="card c5" aria-labelledby="h-latest">
+      <div class="card-h">
+        <h2 id="h-latest">Đơn mới nhất</h2>
+        <a class="link" [routerLink]="base + '/orders'">Xem tất cả</a>
+      </div>
+      <adm-latest-orders [orders]="latest()" [basePath]="base" />
+    </section>
+  </div>
+}

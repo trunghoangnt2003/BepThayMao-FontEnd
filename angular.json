@@ -17,25 +17,39 @@
         "build": {
           "builder": "@angular/build:application",
           "options": {
+            "outputPath": { "base": "dist/customer", "media": "static-fonts" },
             "browser": "projects/customer/src/main.ts",
             "tsConfig": "projects/customer/tsconfig.app.json",
             "assets": [
               {
                 "glob": "**/*",
                 "input": "projects/customer/public"
+              },
+              {
+                "glob": "maplibre-gl.css",
+                "input": "node_modules/maplibre-gl/dist",
+                "output": "/map-assets/"
               }
             ],
             "styles": [
-              "node_modules/@fontsource/vollkorn/latin-600.css",
-              "node_modules/@fontsource/vollkorn/latin-ext-600.css",
-              "node_modules/@fontsource/vollkorn/vietnamese-600.css",
-              "node_modules/@fontsource/hanken-grotesk/latin-400.css",
-              "node_modules/@fontsource/hanken-grotesk/latin-ext-400.css",
-              "node_modules/@fontsource/hanken-grotesk/vietnamese-400.css",
-              "node_modules/@fontsource/hanken-grotesk/latin-600.css",
-              "node_modules/@fontsource/hanken-grotesk/latin-ext-600.css",
-              "node_modules/@fontsource/hanken-grotesk/vietnamese-600.css",
-              "projects/ui/src/styles/index.css"
+              "node_modules/@fontsource/be-vietnam-pro/latin-400.css",
+              "node_modules/@fontsource/be-vietnam-pro/latin-ext-400.css",
+              "node_modules/@fontsource/be-vietnam-pro/vietnamese-400.css",
+              "node_modules/@fontsource/be-vietnam-pro/latin-600.css",
+              "node_modules/@fontsource/be-vietnam-pro/latin-ext-600.css",
+              "node_modules/@fontsource/be-vietnam-pro/vietnamese-600.css",
+              "node_modules/@fontsource/be-vietnam-pro/latin-700.css",
+              "node_modules/@fontsource/be-vietnam-pro/latin-ext-700.css",
+              "node_modules/@fontsource/be-vietnam-pro/vietnamese-700.css",
+              "node_modules/@fontsource/be-vietnam-pro/latin-800.css",
+              "node_modules/@fontsource/be-vietnam-pro/latin-ext-800.css",
+              "node_modules/@fontsource/be-vietnam-pro/vietnamese-800.css",
+              "node_modules/@fontsource/cormorant-garamond/600-italic.css",
+              "node_modules/@fontsource/dancing-script/700.css",
+              "node_modules/@fontsource/noto-serif/700.css",
+              "node_modules/@fontsource/noto-serif/700-italic.css",
+              "projects/ui/src/styles/index.css",
+              "projects/customer/src/styles.css"
             ],
             "server": "projects/customer/src/main.server.ts",
             "outputMode": "server",
@@ -82,7 +96,8 @@
           },
           "defaultConfiguration": "development",
           "options": {
-            "proxyConfig": "proxy.conf.json"
+            "proxyConfig": "proxy.conf.json",
+            "allowedHosts": ["localhost", "127.0.0.1"]
           }
         },
         "test": {
@@ -95,7 +110,15 @@
               "functions": 80,
               "lines": 80
             },
-            "coverageExclude": ["**/*.spec.ts", "**/main.ts", "**/main.server.ts", "**/server.ts"]
+            "coverageExclude": [
+              "**/*.spec.ts",
+              "**/main.ts",
+              "**/main.server.ts",
+              "**/server.ts",
+              "projects/ui/**",
+              "projects/core/**",
+              "projects/api-client/**"
+            ]
           }
         }
       }
@@ -119,16 +142,20 @@
               }
             ],
             "styles": [
-              "node_modules/@fontsource/vollkorn/latin-600.css",
-              "node_modules/@fontsource/vollkorn/latin-ext-600.css",
-              "node_modules/@fontsource/vollkorn/vietnamese-600.css",
-              "node_modules/@fontsource/hanken-grotesk/latin-400.css",
-              "node_modules/@fontsource/hanken-grotesk/latin-ext-400.css",
-              "node_modules/@fontsource/hanken-grotesk/vietnamese-400.css",
-              "node_modules/@fontsource/hanken-grotesk/latin-600.css",
-              "node_modules/@fontsource/hanken-grotesk/latin-ext-600.css",
-              "node_modules/@fontsource/hanken-grotesk/vietnamese-600.css",
-              "projects/ui/src/styles/index.css"
+              "node_modules/@fontsource/inter/latin-400.css",
+              "node_modules/@fontsource/inter/latin-ext-400.css",
+              "node_modules/@fontsource/inter/vietnamese-400.css",
+              "node_modules/@fontsource/inter/latin-500.css",
+              "node_modules/@fontsource/inter/latin-ext-500.css",
+              "node_modules/@fontsource/inter/vietnamese-500.css",
+              "node_modules/@fontsource/inter/latin-600.css",
+              "node_modules/@fontsource/inter/latin-ext-600.css",
+              "node_modules/@fontsource/inter/vietnamese-600.css",
+              "node_modules/@fontsource/inter/latin-700.css",
+              "node_modules/@fontsource/inter/latin-ext-700.css",
+              "node_modules/@fontsource/inter/vietnamese-700.css",
+              "projects/ui/src/styles/index.css",
+              "projects/admin/src/styles.css"
             ],
             "baseHref": "/admin/"
           },
@@ -182,7 +209,15 @@
               "functions": 80,
               "lines": 80
             },
-            "coverageExclude": ["**/*.spec.ts", "**/main.ts", "**/main.server.ts", "**/server.ts"]
+            "coverageExclude": [
+              "**/*.spec.ts",
+              "**/main.ts",
+              "**/main.server.ts",
+              "**/server.ts",
+              "projects/ui/**",
+              "projects/core/**",
+              "projects/api-client/**"
+            ]
           }
         }
       }

@@ -1,0 +1,54 @@
+/* Mẫu A: thanh lọc gồm nhóm tab phân đoạn (helm toggle-group) và bộ lọc phụ; panel chi tiết là helm card. Dùng chung cho Đơn hàng và Thực đơn. */
+.filterbar {
+  display: grid;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+.chips {
+  justify-self: start;
+}
+.detail {
+  display: grid;
+  align-content: start;
+  gap: var(--space-md);
+  padding: var(--space-md);
+}
+@media (min-width: 48rem) {
+  .detail {
+    position: sticky;
+    top: calc(60px + var(--space-md));
+    padding: var(--space-lg);
+  }
+}
+.detail h2 {
+  margin: 0;
+  font-size: var(--text-md);
+}
+.detail__status {
+  justify-self: start;
+  margin: 0;
+}
+.detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+.kv {
+  display: grid;
+  gap: var(--space-xs);
+  margin: 0;
+}
+.kv div {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: var(--space-sm);
+}
+.kv dt {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+.kv dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

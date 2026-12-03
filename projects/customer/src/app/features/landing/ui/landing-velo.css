@@ -1,0 +1,44 @@
+/* Hallmark · shape: dải tên món chạy ngang · theme: Đỏ mận (D, theo bản thử Biển Hiệu Phố 2026-11-16) · signature: dải đỏ chữ vàng nghiêng nhẹ trên dải vàng chữ đen, nối bằng sao · scope: phần trang trí giữa trang giới thiệu */
+/* Hallmark · critique: chỉ trang trí (aria-hidden), chạy bằng transform do GSAP, đứng yên khi tắt animation */
+:host {
+  display: block;
+  min-width: 0;
+  margin-inline: calc(50% - 50vw);
+}
+.velo {
+  display: grid;
+  gap: 10px;
+  padding-block: 8px 20px;
+  overflow: hidden;
+}
+.band {
+  overflow: hidden;
+}
+.band:first-child {
+  margin-inline: -20px;
+  transform: rotate(-2deg);
+}
+.velo__run {
+  display: flex;
+  width: max-content;
+  background: var(--lp-red);
+  color: var(--lp-gold);
+  font-family: var(--lp-font-sign);
+  font-size: clamp(28px, 8vw, 64px);
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.velo__run.r2 {
+  background: var(--lp-gold);
+  color: var(--lp-ink);
+}
+span {
+  padding: 4px 18px;
+}
+span::after {
+  content: '\2605';
+  margin-left: 36px;
+  font-size: 0.55em;
+  vertical-align: middle;
+}

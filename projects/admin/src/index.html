@@ -2,12 +2,22 @@
 <html lang="vi">
   <head>
     <meta charset="utf-8" />
-    <title>Admin</title>
+    <title>Quản trị Bếp Thầy Mao</title>
     <base href="/" />
+    <script>
+      // Áp chế độ sáng/tối trước khi vẽ để không nháy màu (cùng khóa với ThemeService).
+      try {
+        // Mặc định sáng; tối chỉ khi người dùng đã chọn.
+        document.documentElement.dataset.theme =
+          localStorage.getItem('btm-admin-theme') === 'dark' ? 'dark' : 'light';
+      } catch (e) {}
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <link rel="icon" type="image/webp" href="images/logo-bep-thay-mao.webp" />
+    <meta name="robots" content="noindex,nofollow" />
   </head>
   <body>
+    <noscript>Trang quản trị cần bật JavaScript để hoạt động.</noscript>
     <adm-root></adm-root>
   </body>
 </html>

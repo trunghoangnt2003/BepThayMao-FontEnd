@@ -1,0 +1,281 @@
+<div class="head">
+  <div>
+    <h1 tabindex="-1">Máy in phiếu</h1>
+    <p>Cấu hình máy in nhiệt ESC/POS hoặc in qua trình duyệt và xem trước mẫu phiếu.</p>
+  </div>
+  @if (branches.hasValue()) {
+    <label class="branch-picker">
+      <span class="field__label">Cơ sở</span>
+      <btm-select
+        inputId="printer-branch"
+        [disabled]="busy()"
+        [value]="branchId() ?? ''"
+        (valueChange)="selectBranch($event)"
+      >
+        @for (branch of branches.value(); track branch.id) {
+          <btm-option [value]="branch.id">{{ branch.name }}</btm-option>
+        }
+      </btm-select>
+    </label>
+  }
+</div>
+
+@if (feedback()) {
+  <p
+    class="status-banner"
+    [class.status-banner--error]="feedbackError()"
+    [attr.role]="feedbackError() ? 'alert' : 'status'"
+  >
+    {{ feedback() }}
+  </p>
+}
+
+@if (data.error() || branches.error()) {
+  <div class="block error" role="alert">
+    <p>Không tải được cấu hình máy in.</p>
+  </div>
+}
+@if (data.isLoading() || branches.isLoading()) {
+  <div class="block" role="status">
+    <p class="meta">Đang tải cấu hình máy in…</p>
+  </div>
+}
+
+@if (data.hasValue()) {
+  <div class="printer-layout">
+    <div class="printer-settings">
+      <fieldset class="block form" [disabled]="busy()">
+        <legend>Cấu hình máy in</legend>
+        <div class="grid2">
+          <label class="field">
+            <span class="field__label">Kiểu máy in</span>
+            <btm-select
+              inputId="printer-mode"
+              [value]="draft().mode"
+              (valueChange)="setMode($event)"
+            >
+              <btm-option value="Browser">Trình duyệt</btm-option>
+              <btm-option value="Lan">ESC/POS LAN</btm-option>
+              <btm-option value="Usb">ESC/POS USB (Windows)</btm-option>
+            </btm-select>
+          </label>
+          <label class="field">
+            <span class="field__label">Khổ giấy</span>
+            <btm-select
+              inputId="printer-width"
+              [value]="draft().width === 58 ? '58' : '80'"
+              (valueChange)="patch({ width: $event === '58' ? 58 : 80 })"
+            >
+              <btm-option value="58">58 mm</btm-option>
+              <btm-option value="80">80 mm</btm-option>
+            </btm-select>
+          </label>
+        </div>
+
+        <label class="field">
+          <span class="field__label">Loại phiếu khi in</span>
+          <btm-select inputId="printer-copy" [value]="draft().copy" (valueChange)="setCopy($event)">
+            <btm-option value="Customer">Phiếu khách</btm-option>
+            <btm-option value="Kitchen">Phiếu bếp</btm-option>
+            <btm-option value="Both">Cả hai (khách và bếp)</btm-option>
+          </btm-select>
+        </label>
+
+        @if (draft().mode !== 'Browser') {
+          <label class="field">
+            <span class="field__label">
+              {{ draft().mode === 'Lan' ? 'IPv4 máy in (cổng 9100)' : 'Tên máy in trong Windows' }}
+            </span>
+            <input
+              hlmInput
+              type="text"
+              maxlength="250"
+              [placeholder]="draft().mode === 'Lan' ? 'Ví dụ: 192.168.1.50' : 'Ví dụ: POS-80'"
+              #target
+              [value]="draft().target ?? ''"
+              (input)="patch({ target: target.value })"
+            />
+          </label>
+          <label class="check">
+            <input
+              type="checkbox"
+              #auto
+              [checked]="draft().printOnPayment"
+              (change)="patch({ printOnPayment: auto.checked })"
+            />
+            <span>Tự in khi đơn được thanh toán</span>
+          </label>
+        }
+
+        <div class="actions">
+          <button hlmBtn type="button" (click)="save()">Lưu cấu hình</button>
+          <button
+            hlmBtn
+            type="button"
+            variant="outline"
+            [disabled]="busy() || !branchId()"
+            (click)="refreshPreview()"
+          >
+            Xem trước phiếu
+          </button>
+        </div>
+      </fieldset>
+
+      @if (draft().mode !== 'Browser') {
+        <section class="block bridge-card" aria-labelledby="bridge-h">
+          <div class="bridge-card__head">
+            <div class="bridge-card__title-row">
+              <h2 id="bridge-h">Cầu nối &amp; thiết bị in</h2>
+              @if (hasKey()) {
+                <span hlmBadge [variant]="bridgeOnline() ? 'success' : 'outline'">
+                  {{ bridgeStatusLabel() }}
+                </span>
+              }
+            </div>
+            <span class="meta">
+              Cài cầu nối trên máy tính cùng mạng với máy in, rồi nhập mã cơ sở và mã thiết bị.
+            </span>
+          </div>
+          <div class="actions">
+            <button hlmBtn type="button" variant="outline" [disabled]="busy()" (click)="download()">
+              Tải cầu nối Windows
+            </button>
+            <button
+              hlmBtn
+              type="button"
+              variant="outline"
+              [disabled]="busy()"
+              (click)="rotateKey()"
+            >
+              {{ hasKey() ? 'Đổi mã thiết bị' : 'Tạo mã thiết bị' }}
+            </button>
+            <button
+              hlmBtn
+              type="button"
+              variant="outline"
+              [disabled]="busy() || !hasKey()"
+              (click)="testPrint()"
+            >
+              In thử
+            </button>
+          </div>
+
+          @if (deviceKey(); as key) {
+            <div class="key-box" role="region" aria-label="Thông tin kết nối thiết bị">
+              <div class="key-box__row">
+                <span class="key-box__label">Mã cơ sở</span>
+                <code class="key-box__code">{{ branchId() }}</code>
+                <button
+                  hlmBtn
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  (click)="copyValue(branchId() ?? '', 'mã cơ sở')"
+                >
+                  Sao chép
+                </button>
+              </div>
+              <div class="key-box__row">
+                <span class="key-box__label">Mã thiết bị</span>
+                <code class="key-box__code">{{ key }}</code>
+                <button
+                  hlmBtn
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  (click)="copyValue(key, 'mã thiết bị')"
+                >
+                  Sao chép
+                </button>
+              </div>
+              <p class="key-box__hint">
+                Sao chép mã vào cầu nối ngay. Sau khi rời trang, chỉ xem lại được bằng cách tạo mã
+                mới.
+              </p>
+            </div>
+          }
+        </section>
+      }
+    </div>
+
+    @if (branchId(); as id) {
+      <section class="block printer-preview" aria-labelledby="preview-h">
+        <div class="printer-preview__head">
+          <div>
+            <h2 id="preview-h">Xem trước phiếu</h2>
+            <p class="meta">
+              Đơn mẫu, khổ {{ draft().width === 58 ? '58 mm' : '80 mm' }} (chưa cần lưu).
+              {{
+                draft().mode === 'Browser'
+                  ? 'Bản in qua trình duyệt.'
+                  : 'Ảnh dựng từ đúng dữ liệu ESC/POS gửi máy in.'
+              }}
+            </p>
+          </div>
+          <div class="actions">
+            @if (draft().mode === 'Browser') {
+              <button
+                hlmBtn
+                type="button"
+                variant="outline"
+                size="sm"
+                [disabled]="busy()"
+                (click)="browserTestPrint()"
+              >
+                In thử trình duyệt
+              </button>
+            }
+            <button
+              hlmBtn
+              type="button"
+              variant="outline"
+              size="sm"
+              [disabled]="busy()"
+              (click)="refreshPreview()"
+            >
+              Tải lại mẫu
+            </button>
+          </div>
+        </div>
+
+        <div class="preview-tabs" role="group" aria-label="Chọn mẫu phiếu xem trước">
+          <button
+            type="button"
+            class="preview-tab"
+            [class.preview-tab--active]="previewCopy() === 'Customer'"
+            [attr.aria-pressed]="previewCopy() === 'Customer'"
+            (click)="setPreviewCopy('Customer')"
+          >
+            Phiếu khách
+          </button>
+          <button
+            type="button"
+            class="preview-tab"
+            [class.preview-tab--active]="previewCopy() === 'Kitchen'"
+            [attr.aria-pressed]="previewCopy() === 'Kitchen'"
+            (click)="setPreviewCopy('Kitchen')"
+          >
+            Phiếu bếp
+          </button>
+          <button
+            type="button"
+            class="preview-tab"
+            [class.preview-tab--active]="previewCopy() === 'Both'"
+            [attr.aria-pressed]="previewCopy() === 'Both'"
+            (click)="setPreviewCopy('Both')"
+          >
+            Cả hai
+          </button>
+        </div>
+
+        <adm-receipt-preview
+          [branchId]="id"
+          [mode]="draft().mode"
+          [width]="draft().width === 58 ? 58 : 80"
+          [copy]="previewCopy()"
+          [refreshKey]="previewNonce()"
+        />
+      </section>
+    }
+  </div>
+}

@@ -1,0 +1,218 @@
+/* Hallmark · shape: payment and tracking · theme: Chanh muối · scope: customer order page */
+/* Hallmark · critique: QR and amount first, countdown is text (no spinner), cancel separated from the primary path */
+:host {
+  display: grid;
+  gap: var(--space-sm);
+  max-width: var(--measure-form);
+  width: 100%;
+  margin-inline: auto;
+}
+.card {
+  display: grid;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  border-radius: var(--radius-panel);
+  background: var(--color-paper-2);
+  box-shadow: var(--shadow-card);
+}
+.card h2 {
+  font-size: var(--text-md);
+  text-wrap: balance;
+}
+.status {
+  display: grid;
+  gap: var(--space-sm);
+  padding: var(--space-lg) var(--space-md);
+  border-radius: var(--radius-panel);
+  background: var(--cocoa);
+  color: var(--on-cocoa);
+}
+.status .small,
+.status .note {
+  color: var(--on-cocoa-2);
+}
+.status .timer .small,
+.status .timer .note {
+  color: var(--color-ink-2);
+}
+.big {
+  font-size: var(--text-display);
+  font-weight: var(--weight-heavy);
+  line-height: 1.1;
+}
+.small,
+.note {
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+}
+.steps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-2xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.6875rem;
+  line-height: 1.2;
+}
+.steps li {
+  padding-top: var(--space-xs);
+  border-top: 4px solid var(--color-order-rule);
+  color: var(--on-cocoa-2);
+  overflow-wrap: anywhere;
+}
+.steps li.on {
+  border-color: var(--gold);
+  color: var(--on-cocoa);
+  font-weight: var(--weight-strong);
+}
+.timer {
+  color: var(--color-ink);
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+}
+.timer [role='timer'] {
+  font-size: var(--text-display);
+  font-weight: var(--weight-heavy);
+}
+/* Không JavaScript: số đếm ngược không chạy nên ẩn đi, chỉ giữ giờ hết hạn tuyệt đối. */
+@media (scripting: none) {
+  .timer .count {
+    display: none;
+  }
+}
+.qr {
+  justify-items: center;
+  text-align: center;
+}
+.qr img {
+  width: min(16rem, 100%);
+  height: auto;
+  padding: var(--space-sm);
+  background: var(--color-paper-2);
+}
+dl {
+  display: grid;
+  gap: var(--space-xs);
+  width: 100%;
+  margin: 0;
+  text-align: left;
+}
+dl div {
+  display: grid;
+  gap: var(--space-2xs);
+  padding-block: var(--space-xs);
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
+dt {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+dd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  margin: 0;
+  font-weight: var(--weight-heavy);
+}
+dd .val {
+  min-width: 0;
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+/* Nút sao chép cần JavaScript (clipboard): không JS thì ẩn, khách tự chọn chữ trong ô. */
+@media (scripting: none) {
+  dd .btn {
+    display: none;
+  }
+}
+.lines {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lines li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding-block: var(--space-xs);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+.total {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-heavy);
+}
+.danger {
+  margin-top: var(--space-xl);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+.error {
+  color: var(--color-error);
+}
+
+/* Hủy đơn: có JS dùng nút và hộp xác nhận; không JS dùng form có ô tick bắt buộc. */
+@media (scripting: none) {
+  .cancel-js {
+    display: none;
+  }
+}
+@media (scripting: enabled) {
+  .cancel-nojs {
+    display: none;
+  }
+}
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  min-height: 44px;
+  font-weight: var(--weight-strong);
+  cursor: pointer;
+}
+.check input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--cocoa);
+}
+.cancel-nojs .btn:active {
+  transform: translateY(1px);
+}
+.check:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+/* Bản A máy tính: mã QR và món bên trái, trạng thái đơn dính bên phải. */
+@media (min-width: 64rem) {
+  :host {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+    column-gap: 32px;
+    row-gap: var(--space-md);
+    align-items: start;
+    max-width: 1180px;
+  }
+  h1 {
+    grid-column: 1 / -1;
+    color: var(--fd-red);
+    font: 700 2.5rem/1.1 var(--font-food-heading);
+  }
+  .status {
+    position: sticky;
+    top: calc(var(--header-h) + 24px);
+    grid-column: 2;
+    grid-row: 2 / span 6;
+  }
+}

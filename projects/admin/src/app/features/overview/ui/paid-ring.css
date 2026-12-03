@@ -1,0 +1,76 @@
+/* Hallmark · scope: thẻ trong Tổng quan · theme: shadcn neutral (admin) */
+:host {
+  display: block;
+  min-width: 0;
+}
+.ring-wrap {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-md);
+}
+.donut {
+  width: 168px;
+  height: 168px;
+}
+.ring__track,
+.ring__val {
+  fill: none;
+  stroke-width: 14;
+}
+.ring__track {
+  stroke: var(--color-paper-3);
+}
+.ring__val {
+  stroke: var(--color-chart-1);
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: 50% 50%;
+}
+.ring__pct {
+  fill: var(--color-ink);
+  font-size: 34px;
+  font-weight: var(--display-weight);
+}
+.ring__sub {
+  fill: var(--color-muted);
+  font-size: 12px;
+}
+.ring-legend {
+  display: grid;
+  gap: var(--space-xs);
+  width: 100%;
+  margin: 0;
+  font-size: var(--text-sm);
+}
+.ring-legend div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+.ring-legend dt {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  color: var(--color-ink-2);
+}
+.ring-legend dd {
+  margin: 0;
+  font-weight: var(--weight-strong);
+}
+.sw {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.sw--main {
+  background: var(--color-chart-1);
+}
+.sw--tint {
+  background: var(--color-paper-3);
+  box-shadow: inset 0 0 0 1px var(--color-rule);
+}
+
+.ring__pct,
+.ring-legend dd {
+  font-variant-numeric: tabular-nums;
+}

@@ -1,0 +1,259 @@
+<div class="head">
+  <div>
+    <h1 tabindex="-1">Tài khoản</h1>
+    <p>Người làm việc ở các cơ sở. Mỗi tài khoản có một vai trò và chỉ thấy cơ sở được giao.</p>
+  </div>
+  <button hlmBtn type="button" (click)="create()">
+    <adm-line-icon name="plus" />Thêm tài khoản
+  </button>
+</div>
+
+<adm-data-list
+  [list]="list"
+  searchLabel="Tìm theo tên, tên đăng nhập, vai trò, cơ sở"
+  [hasFilters]="true"
+  [active]="active()"
+  emptyHeading="Chưa có tài khoản"
+  emptyBody="Thêm tài khoản cho người làm ở các cơ sở."
+>
+  <label filters class="list-filter">
+    Vai trò
+    <btm-select
+      [value]="list.query.value('roleId')"
+      (valueChange)="list.query.set({ roleId: $event })"
+    >
+      <btm-option value="">Tất cả</btm-option>
+      @for (role of roles(); track role.id) {
+        <btm-option [value]="role.id">{{ role.name }}</btm-option>
+      }
+    </btm-select>
+  </label>
+  <label filters class="list-filter">
+    Cơ sở
+    <btm-select
+      [value]="list.query.value('branchId')"
+      (valueChange)="list.query.set({ branchId: $event })"
+    >
+      <btm-option value="">Tất cả</btm-option>
+      @for (branch of branches(); track branch.id) {
+        <btm-option [value]="branch.id">{{ branch.name }}</btm-option>
+      }
+    </btm-select>
+  </label>
+  <label filters class="list-filter">
+    Trạng thái
+    <btm-select
+      [value]="list.query.value('isActive')"
+      (valueChange)="list.query.set({ isActive: $event })"
+    >
+      <btm-option value="">Tất cả</btm-option>
+      <btm-option value="true">Đang hoạt động</btm-option>
+      <btm-option value="false">Đã khoá</btm-option>
+    </btm-select>
+  </label>
+  <table hlmTable [stack]="true">
+    <thead>
+      <tr>
+        <th scope="col">Tài khoản</th>
+        <th scope="col">Vai trò</th>
+        <th scope="col">Cơ sở</th>
+        <th scope="col">Trạng thái</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (account of list.rows(); track account.id) {
+        <tr [attr.data-state]="isOpen(account) ? 'selected' : null">
+          <th scope="row" data-span="full">
+            @if (account.isAdmin) {
+              <span class="strong">{{ account.displayName }}</span>
+            } @else {
+              <button type="button" class="rowlink" (click)="edit(account)">
+                {{ account.displayName }}
+              </button>
+            }
+            <span class="meta">{{ account.identifier }}</span>
+          </th>
+          <td data-label="Vai trò">{{ account.roleName }}</td>
+          <td data-label="Cơ sở">{{ branchNames(account) }}</td>
+          <td data-label="Trạng thái">
+            @if (account.isActive) {
+              <span hlmBadge variant="success">Đang hoạt động</span>
+            } @else {
+              <span hlmBadge variant="neutral">Đã khoá</span>
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</adm-data-list>
+
+@if (mode(); as current) {
+  <div class="hlm-sheet-overlay" aria-hidden="true" (click)="close()"></div>
+  <div
+    class="hlm-sheet"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="staff-form-h"
+    cdkTrapFocus
+    [cdkTrapFocusAutoCapture]="true"
+  >
+    <div class="hlm-sheet__header">
+      <div>
+        <h2 id="staff-form-h" class="hlm-sheet__title">
+          @switch (current.kind) {
+            @case ('create') {
+              Thêm tài khoản
+            }
+            @case ('edit') {
+              Sửa tài khoản
+            }
+            @case ('reset') {
+              Đặt lại mật khẩu
+            }
+          }
+        </h2>
+        <p class="hlm-sheet__desc">
+          @if (current.kind === 'create') {
+            Gửi tên đăng nhập và mật khẩu cho nhân viên qua kênh riêng.
+          } @else {
+            {{ current.account.displayName }} ({{ current.account.identifier }}). Lưu thay đổi sẽ
+            đăng xuất phiên đang mở của tài khoản này.
+          }
+        </p>
+      </div>
+      <button hlmBtn variant="ghost" size="icon" type="button" (click)="close()">
+        <adm-line-icon name="close" /><span class="visually-hidden">Đóng</span>
+      </button>
+    </div>
+    <div class="hlm-sheet__body">
+      <form id="staff-form" class="form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+        @if (formError()) {
+          <p class="error" role="alert">{{ formError() }}</p>
+        }
+        @if (current.kind === 'reset') {
+          <div class="field">
+            <label class="field__label" for="s-new-password">Mật khẩu mới</label>
+            <input
+              id="s-new-password"
+              class="field__input"
+              type="password"
+              autocomplete="new-password"
+              cdkFocusInitial
+              formControlName="newPassword"
+              aria-describedby="s-password-help"
+            />
+            <span class="field__help" id="s-password-help">Từ 10 đến 128 ký tự.</span>
+          </div>
+        } @else {
+          @if (current.kind === 'create') {
+            <div class="field">
+              <label class="field__label" for="s-identifier">Tên đăng nhập</label>
+              <input
+                id="s-identifier"
+                class="field__input"
+                autocomplete="off"
+                autocapitalize="none"
+                spellcheck="false"
+                cdkFocusInitial
+                formControlName="identifier"
+                maxlength="64"
+                aria-describedby="s-identifier-help"
+              />
+              <span class="field__help" id="s-identifier-help"
+                >3 đến 64 ký tự không dấu, không khoảng trắng.</span
+              >
+            </div>
+          }
+          <div class="field">
+            <label class="field__label" for="s-name">Tên hiển thị</label>
+            <input id="s-name" class="field__input" formControlName="displayName" maxlength="120" />
+          </div>
+          @if (current.kind === 'create') {
+            <div class="field">
+              <label class="field__label" for="s-password">Mật khẩu</label>
+              <input
+                id="s-password"
+                class="field__input"
+                type="password"
+                autocomplete="new-password"
+                formControlName="password"
+                aria-describedby="s-password-help"
+              />
+              <span class="field__help" id="s-password-help">Từ 10 đến 128 ký tự.</span>
+            </div>
+          }
+          <div class="field">
+            <label class="field__label" for="s-role">Vai trò</label>
+            <btm-select inputId="s-role" formControlName="roleId">
+              @for (role of assignableRoles(); track role.id) {
+                <btm-option [value]="role.id">{{ role.name }}</btm-option>
+              }
+            </btm-select>
+          </div>
+          <fieldset class="perm-group">
+            <legend class="field__label">Cơ sở được giao</legend>
+            @for (branch of branches(); track branch.id) {
+              <label class="check">
+                <input
+                  type="checkbox"
+                  [attr.value]="branch.id"
+                  [checked]="branchIds().includes(branch.id)"
+                  (change)="toggleBranch(branch.id, $event)"
+                />
+                {{ branch.name }}
+              </label>
+            }
+          </fieldset>
+          @if (current.kind === 'edit') {
+            <label class="check">
+              <input id="s-active" type="checkbox" formControlName="isActive" />
+              Cho phép đăng nhập
+            </label>
+            <button
+              id="s-reset"
+              hlmBtn
+              variant="outline"
+              type="button"
+              (click)="reset(current.account)"
+            >
+              Đặt lại mật khẩu…
+            </button>
+          }
+        }
+      </form>
+    </div>
+    <div class="hlm-sheet__footer">
+      @if (editingAccount()) {
+        <button
+          hlmBtn
+          variant="danger"
+          type="button"
+          class="sheet-delete"
+          [disabled]="saving()"
+          (click)="remove()"
+        >
+          Xóa tài khoản
+        </button>
+      }
+      <button hlmBtn variant="outline" type="button" (click)="close()">Hủy</button>
+      <button hlmBtn type="submit" form="staff-form" [disabled]="saving()">
+        @if (saving()) {
+          Đang lưu…
+        } @else {
+          @switch (current.kind) {
+            @case ('create') {
+              Tạo tài khoản
+            }
+            @case ('edit') {
+              Lưu tài khoản
+            }
+            @case ('reset') {
+              Đặt mật khẩu mới
+            }
+          }
+        }
+      </button>
+    </div>
+  </div>
+}

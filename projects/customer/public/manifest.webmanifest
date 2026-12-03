@@ -1,0 +1,16 @@
+{
+  "name": "Bếp Thầy Mao",
+  "short_name": "Bếp Thầy Mao",
+  "description": "Xôi nóng giao tận nơi — Sống trọn từng vị ngon.",
+  "start_url": "/dat-mon",
+  "display": "standalone",
+  "background_color": "#fbf6ec",
+  "theme_color": "#7b1725",
+  "icons": [
+    {
+      "src": "/images/logo-bep-thay-mao.webp",
+      "sizes": "192x192",
+      "type": "image/webp"
+    }
+  ]
+}

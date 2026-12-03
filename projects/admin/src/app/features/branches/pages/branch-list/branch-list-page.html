@@ -1,0 +1,105 @@
+<header class="page-head">
+  <h1 tabindex="-1">Danh sách cơ sở</h1>
+  <div class="page-head__actions">
+    <div hlmToggleGroup aria-label="Kiểu hiển thị cơ sở">
+      <button hlmToggleItem [pressed]="viewMode() === 'table'" (click)="viewMode.set('table')">
+        Bảng
+      </button>
+      <button hlmToggleItem [pressed]="viewMode() === 'grid'" (click)="viewMode.set('grid')">
+        Thẻ lưới
+      </button>
+    </div>
+    <a hlmBtn routerLink="/owner/branches/new">Tạo cơ sở mới</a>
+  </div>
+</header>
+
+<div class="summary-strip" aria-label="Tóm tắt cơ sở">
+  <div class="summary-pill">
+    <span class="summary-pill__label">Tổng cơ sở</span>
+    <span class="summary-pill__value">{{ summary().total }}</span>
+  </div>
+  <div class="summary-pill summary-pill--ok">
+    <span class="summary-pill__label">Đang nhận đơn (trang này)</span>
+    <span class="summary-pill__value">{{ summary().active }}</span>
+  </div>
+  <div class="summary-pill summary-pill--brand">
+    <span class="summary-pill__label">Đang mở theo giờ</span>
+    <span class="summary-pill__value">{{ summary().openNow }}</span>
+  </div>
+</div>
+<adm-data-list
+  [list]="list"
+  searchLabel="Tìm theo tên, địa chỉ, điện thoại, quản lý"
+  [hasFilters]="true"
+  [active]="active()"
+  emptyHeading="Chưa có cơ sở nào"
+  emptyBody="Tạo cơ sở đầu tiên để cấp tài khoản cho quản lý."
+>
+  <label filters class="list-filter">
+    Nhận đơn
+    <btm-select [value]="list.query.value('isActive')" (valueChange)="setActive($event)">
+      <btm-option value="">Tất cả</btm-option>
+      <btm-option value="true">{{ activeLabels['true'] }}</btm-option>
+      <btm-option value="false">{{ activeLabels['false'] }}</btm-option>
+    </btm-select>
+  </label>
+  @if (viewMode() === 'grid') {
+    <div grid class="branch-grid">
+      @for (branch of list.rows(); track branch.id) {
+        <article hlmCard class="branch-card">
+          <div class="branch-card__head">
+            <a class="branch-link" [routerLink]="['/owner/branches', branch.id]">{{
+              branch.name
+            }}</a>
+            <span hlmBadge [variant]="branch.isActive ? 'success' : 'neutral'">
+              {{ branch.isActive ? (isOpenNow(branch) ? 'Đang mở' : 'Ngoài giờ') : 'Đã tắt' }}
+            </span>
+          </div>
+          <p class="branch-card__meta">{{ branch.address }}</p>
+          <p class="branch-card__meta">{{ branch.phone }}</p>
+          <div class="branch-card__foot">
+            <span class="branch-card__hours">{{
+              formatOpeningHours(branch.openTime, branch.closeTime)
+            }}</span>
+            <a hlmBtn variant="outline" size="sm" [routerLink]="['/owner/branches', branch.id]">
+              Chỉnh sửa
+            </a>
+          </div>
+        </article>
+      }
+    </div>
+  } @else {
+    <table hlmTable [stack]="true">
+      <thead>
+        <tr>
+          <th scope="col">Cơ sở</th>
+          <th scope="col">Giờ nhận đơn</th>
+          <th scope="col">Trạng thái</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (branch of list.rows(); track branch.id) {
+          <tr>
+            <th scope="row" data-span="full">
+              <a class="branch-link" [routerLink]="['/owner/branches', branch.id]">{{
+                branch.name
+              }}</a>
+              <p>{{ branch.address }}</p>
+              <p>{{ branch.phone }}</p>
+            </th>
+            <td data-label="Giờ nhận đơn">
+              {{ formatOpeningHours(branch.openTime, branch.closeTime) }}
+            </td>
+            <td data-label="Trạng thái">
+              <span hlmBadge [variant]="branch.isActive ? 'success' : 'neutral'">
+                <btm-icon [name]="branch.isActive ? 'check-circle' : 'prohibit'" />{{
+                  branch.isActive ? 'Đang nhận đơn' : 'Đã tắt'
+                }}
+              </span>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</adm-data-list>

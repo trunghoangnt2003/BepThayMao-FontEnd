@@ -1,0 +1,25 @@
+@if (loading()) {
+  <p role="status" aria-busy="true">Đang tải trạng thái liên kết…</p>
+} @else if (loadFailure()) {
+  <adm-banner kind="error">{{ loadMessage() }}</adm-banner>
+  <button hlmBtn variant="outline" type="button" (click)="load()">Thử lại</button>
+} @else {
+  @if (failure()) {
+    <adm-banner kind="error">{{ failureMessage() }}</adm-banner>
+  }
+  @if (status()?.linked) {
+    <p>
+      Tài khoản này đã gắn với Telegram
+      @if (status()?.telegramUsername; as name) {
+        <b>&#64;{{ name }}</b>
+      }
+      . Bạn bấm được Nhận đơn và Hủy trong group của cơ sở.
+    </p>
+    <button hlmBtn variant="danger" type="button" [disabled]="busy()" (click)="unlink()">
+      Hủy liên kết
+    </button>
+  } @else {
+    <p>Liên kết tài khoản của bạn với Telegram để bấm Nhận đơn hoặc Hủy ngay dưới tin đơn mới.</p>
+    <button hlmBtn type="button" [disabled]="busy()" (click)="openCode()">Tạo mã liên kết</button>
+  }
+}

@@ -1,0 +1,255 @@
+/* Hallmark · shape: scroll story xôi gà · theme: Đỏ mận (D, theo bản thử Biển Hiệu Phố 2026-11-16) · signature: ảnh thật tách năm lớp rơi vào bát theo nhịp cuộn, thẻ đỏ ở cuối · scope: phần kể chuyện trang giới thiệu */
+/* Hallmark · critique: tĩnh và đủ chữ khi tắt animation hoặc JS; GSAP chỉ thêm khi MotionPreference bật; màu qua token --lp-* */
+:host {
+  display: block;
+}
+.xr {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 16px var(--space-md) 24px;
+}
+.xr__h {
+  margin: 0;
+  color: var(--lp-red);
+  font-family: var(--lp-font-sign);
+  font-size: clamp(22px, 6vw, 40px);
+  font-weight: 700;
+  line-height: 1.05;
+  text-align: center;
+  text-wrap: balance;
+}
+/* Khẩu hiệu viết tay trên, câu đối xứng dưới: lấp khoảng trống của khung ghim trên điện thoại cao. */
+.xr__top,
+.xr__bot {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin: 0;
+  text-align: center;
+}
+.xr__script {
+  color: var(--lp-red-2);
+  font-family: var(--lp-font-script);
+  font-size: clamp(26px, 7.5vw, 34px);
+  font-weight: 700;
+  line-height: 1.1;
+}
+.xr__script--leaf {
+  color: var(--lp-leaf);
+  font-size: clamp(22px, 6.5vw, 30px);
+}
+.swash {
+  width: 120px;
+  height: 10px;
+  background: var(--lp-gold);
+  mask: var(--lp-swash) center / 100% 100% no-repeat;
+}
+.swash--flip {
+  transform: scaleX(-1);
+}
+.xr__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+  color: var(--lp-red);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.xr__meta i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--lp-gold);
+}
+/* Lá chuối mờ ở góc khung, chỉ trang trí; chỉ hiện khi khung ghim (có vùng cắt). */
+.leaf {
+  display: none;
+}
+.art {
+  position: relative;
+  width: min(92vw, 560px);
+  aspect-ratio: 1024 / 683;
+}
+.art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 18px 30px rgba(28, 25, 23, 0.18));
+}
+.veil {
+  fill: rgba(255, 253, 249, 0.38);
+}
+.steam path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 5;
+  stroke-linecap: round;
+  opacity: 0.75;
+}
+.caps {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  max-width: 520px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cap {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 2px 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--lp-line);
+  border-radius: 10px;
+  background: var(--lp-surface);
+  box-shadow: var(--lp-shadow);
+}
+.cap b {
+  grid-row: span 2;
+  color: var(--lp-red);
+  font-family: var(--lp-font-sign);
+  font-size: 20px;
+  font-weight: 700;
+}
+.cap strong {
+  font-size: 16px;
+}
+.cap span {
+  color: var(--lp-ink-2);
+  font-size: 14px;
+}
+.cap--final {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  border-color: var(--lp-red);
+  background: var(--lp-red);
+  color: #fff;
+}
+.cap--final span {
+  color: var(--lp-gold);
+}
+.cap--final strong,
+.cap--final span {
+  grid-column: 1;
+}
+.cap--final .btn {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  min-height: 44px;
+  padding-inline: 18px;
+  border: 0;
+  background: var(--lp-gold);
+  color: var(--lp-on-gold);
+  font-weight: 700;
+}
+.cap--final .btn:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+/* Khung đang ghim (landing-motion thêm .lp--motion): chú thích chồng lên nhau, ảnh và chú thích gom gọn, căn giữa theo chiều dọc khung. */
+:host-context(.lp--motion) .xr {
+  position: absolute;
+  inset: 0;
+  grid-template-rows: minmax(0, 1fr) auto auto auto minmax(0, 1fr);
+  align-content: stretch;
+  gap: 12px;
+  overflow: hidden;
+  padding-block: 8px 16px;
+  /* Ẩn tới khi GSAP hiện lớp này: không để lớp phủ chặn nút Đặt món ngay / Xem cơ sở của hero. */
+  visibility: hidden;
+  pointer-events: auto;
+}
+:host-context(.lp--motion) .xr__top,
+:host-context(.lp--motion) .xr__bot {
+  position: relative;
+  z-index: 1;
+  align-self: center;
+}
+:host-context(.lp--motion) .leaf {
+  display: block;
+  position: absolute;
+  width: 150px;
+  height: 150px;
+  border-radius: 0 100% 0 100%;
+  background: linear-gradient(135deg, var(--lp-leaf), var(--lp-leaf-2));
+  opacity: 0.14;
+  pointer-events: none;
+}
+:host-context(.lp--motion) .leaf--1 {
+  top: -40px;
+  left: -50px;
+  transform: rotate(20deg);
+}
+:host-context(.lp--motion) .leaf--2 {
+  right: -40px;
+  bottom: -50px;
+  transform: rotate(-15deg);
+}
+:host-context(.lp--motion) .leaf--3 {
+  bottom: 40px;
+  left: -70px;
+  width: 110px;
+  height: 110px;
+  opacity: 0.1;
+}
+:host-context(.lp--motion) .art {
+  align-self: center;
+  justify-self: center;
+  width: auto;
+  max-width: 92vw;
+  height: 100%;
+  max-height: 60svh;
+}
+:host-context(.lp--motion) .caps {
+  position: relative;
+  height: auto;
+  min-height: 72px;
+}
+:host-context(.lp--motion) .cap {
+  position: absolute;
+  inset: 0 0 auto;
+}
+
+@media (min-width: 56.25rem) {
+  .cap strong {
+    font-size: 20px;
+  }
+  .cap span {
+    font-size: 16px;
+  }
+  .cap b {
+    font-size: 28px;
+  }
+  :host-context(.lp--motion) .xr {
+    right: 0;
+    left: 0;
+    align-content: stretch;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    column-gap: 48px;
+    max-width: 1180px;
+    margin: 0 auto;
+  }
+  :host-context(.lp--motion) .xr__h {
+    grid-column: 1 / -1;
+  }
+  /* Màn rộng đã dàn hai cột, không có khoảng trống trên dưới: giữ bố cục cũ. */
+  :host-context(.lp--motion) .xr__top,
+  :host-context(.lp--motion) .xr__bot,
+  :host-context(.lp--motion) .leaf {
+    display: none;
+  }
+  :host-context(.lp--motion) .caps {
+    align-self: center;
+    height: auto;
+    min-height: 120px;
+  }
+}
