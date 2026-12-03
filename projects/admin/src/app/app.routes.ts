@@ -30,6 +30,15 @@ export const routes: Routes = [
   },
   { path: '', pathMatch: 'full', canActivate: [homeGuard], children: [] },
   {
+    path: 'account/password',
+    canActivate: [authGuard],
+    title: 'Đổi mật khẩu',
+    loadComponent: () =>
+      import('./features/auth/pages/change-password/change-password-page').then(
+        (m) => m.ChangePasswordPage,
+      ),
+  },
+  {
     path: 'login',
     canActivate: [loginGuard],
     title: 'Đăng nhập',

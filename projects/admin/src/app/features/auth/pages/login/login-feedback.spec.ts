@@ -69,6 +69,12 @@ describe('login session and password controls', () => {
       'Phiên đăng nhập đã hết hạn. Đăng nhập lại để tiếp tục.',
     );
   });
+  it('confirms a password change and asks for the new password', () => {
+    const { html } = setup(of(pair), 'password-changed');
+    expect(html.querySelector('[role="status"]')?.textContent).toContain(
+      'Đã đổi mật khẩu. Đăng nhập lại bằng mật khẩu mới.',
+    );
+  });
   it('toggles password visibility with accessible state', () => {
     const { fixture, html } = setup(of(pair));
     const toggle = html.querySelector<HTMLButtonElement>('[aria-label="Hiện mật khẩu"]');

@@ -24,6 +24,7 @@ import type {
 } from 'rxjs';
 
 import type {
+  ChangeMyPasswordRequest,
   LoginRequest,
   StaffAccessDto,
   TokenPair
@@ -227,9 +228,47 @@ export class AuthService {
       }
     );
   }
+/**
+ * Cần mật khẩu hiện tại; thu hồi mọi phiên, kể cả phiên đang dùng, nên phải đăng nhập lại.
+ * @summary Tự đổi mật khẩu của tài khoản đang đăng nhập
+ */
+ changeMyPassword<TData = void>(changeMyPasswordRequest: ChangeMyPasswordRequest, options?: HttpClientBodyOptions): Observable<TData>;
+ changeMyPassword<TData = void>(changeMyPasswordRequest: ChangeMyPasswordRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ changeMyPassword<TData = void>(changeMyPasswordRequest: ChangeMyPasswordRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  changeMyPassword<TData = void>(
+    changeMyPasswordRequest: ChangeMyPasswordRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.post<TData>(
+      `/api/v1/me/password`,
+      changeMyPasswordRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.post<TData>(
+      `/api/v1/me/password`,
+      changeMyPasswordRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.post<TData>(
+      `/api/v1/me/password`,
+      changeMyPasswordRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
 };
 
 export type LoginClientResult = NonNullable<TokenPair>
 export type RefreshTokenClientResult = NonNullable<TokenPair>
 export type LogoutClientResult = NonNullable<void>
 export type GetMyStaffAccessClientResult = NonNullable<StaffAccessDto>
+export type ChangeMyPasswordClientResult = NonNullable<void>

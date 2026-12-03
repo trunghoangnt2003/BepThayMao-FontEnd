@@ -61,6 +61,15 @@ export class AuthSessionService implements TokenRefresher {
     );
   }
 
+  /** Server thu hồi mọi phiên, kể cả phiên này: xoá token cục bộ để buộc đăng nhập lại. */
+  changePassword(currentPassword: string, newPassword: string): Observable<void> {
+    return this.api.changeMyPassword({ currentPassword, newPassword }).pipe(
+      tap(() => {
+        this.store.clear();
+      }),
+    );
+  }
+
   logout(): Observable<void> {
     return this.api.logout().pipe(
       catchError(() => of(undefined)),

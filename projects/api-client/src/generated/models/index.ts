@@ -22,6 +22,7 @@ export * from './cancellationKind';
 export * from './cancelOrderRequest';
 export * from './cancelReasonCode';
 export * from './categoryInputRequest';
+export * from './changeMyPasswordRequest';
 export * from './changeOrderStatusRequest';
 export * from './confirmPaymentRequest';
 export * from './createBranchRequest';

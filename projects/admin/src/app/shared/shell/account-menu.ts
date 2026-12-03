@@ -1,5 +1,6 @@
 import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { Component, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { LineIconComponent } from '../icon/line-icon';
 
 /**
@@ -8,7 +9,7 @@ import { LineIconComponent } from '../icon/line-icon';
  */
 @Component({
   selector: 'adm-account-menu',
-  imports: [CdkMenuTrigger, CdkMenu, CdkMenuItem, LineIconComponent],
+  imports: [CdkMenuTrigger, CdkMenu, CdkMenuItem, LineIconComponent, RouterLink],
   template: `
     <button
       class="account"
@@ -25,6 +26,9 @@ import { LineIconComponent } from '../icon/line-icon';
     </button>
     <ng-template #menu>
       <div class="hlm-menu account-menu" cdkMenu>
+        <a class="hlm-menu__item" routerLink="/account/password" cdkMenuItem>
+          <adm-line-icon name="lock" />Đổi mật khẩu
+        </a>
         <button
           class="hlm-menu__item"
           type="button"
